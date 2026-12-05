@@ -98,6 +98,8 @@ If the team is substantially stronger in Python, revisit the language decision b
 
 Pin compatible package versions and runtime versions during the first integration spike. Do not install unbounded `latest` versions or copy older Solana/A2A tutorials without checking compatibility.
 
+**Pinned versions (S0-09, 2026-12-05T18:57:03Z):** [stack-pins.md](stack-pins.md) lists the exact tested versions, the spike-only versions, and the choices above that are still assumptions. It also records architecture changes found by the spikes. Among them: HTTP is currently served with `node:http`, not Express. In addition, the Devnet network check must use the full genesis hash, and the memo program must be set explicitly. The model choice is not pinned until S0-07.
+
 **Not needed for the MVP:** LangChain, LangGraph, CrewAI, Redis, Kafka, Kubernetes, a vector database, RAG, fine-tuning, a custom blockchain, or an escrow program.
 
 ## 3. Main Architecture Decisions

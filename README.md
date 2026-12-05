@@ -268,6 +268,7 @@ for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
 evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
 S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
 The Devnet transfer spike (S0-08) is complete (PR #10).
-Next: stack pinning (S0-09) and the
+Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)
+(S0-09; the model choice waits for S0-07). Next: the
 remaining S0 feasibility/approval requirements before persistence, model work,
 or settlement.
