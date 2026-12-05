@@ -49,6 +49,12 @@ importers:
 
   apps/web: {}
 
+  packages/config:
+    dependencies:
+      '@aetherx/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+
   packages/db: {}
 
   packages/domain: {}
