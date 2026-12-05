@@ -7,6 +7,7 @@
     { "path": "packages/llm" },
     { "path": "packages/solana" },
     { "path": "packages/test-support" },
+    { "path": "packages/config" },
     { "path": "apps/api" },
     { "path": "apps/service-agent" },
     { "path": "apps/payment-worker" },
