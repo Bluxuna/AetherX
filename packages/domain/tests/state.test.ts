@@ -55,6 +55,16 @@ describe("fixture-only guarded job lifecycle", () => {
     })).toBe("PAYMENT_CONFIRMED");
   });
 
+  it("allows a new attempt after an unknown one only with conclusive non-execution and fresh authorization (S3-08)", () => {
+    const all = { conclusiveNonExecution: true, noLivePaymentAttempt: true, signingAuthorized: true } as const;
+    expect(transitionJob("PAYMENT_UNKNOWN", "PAYMENT_PENDING", all)).toBe("PAYMENT_PENDING");
+    for (const missing of ["conclusiveNonExecution", "noLivePaymentAttempt", "signingAuthorized"] as const) {
+      expect(() => transitionJob("PAYMENT_UNKNOWN", "PAYMENT_PENDING", { ...all, [missing]: false }), missing).toThrow();
+    }
+    // A first attempt still needs only the signing authorization.
+    expect(transitionJob("RESULT_VALIDATED", "PAYMENT_PENDING", { signingAuthorized: true })).toBe("PAYMENT_PENDING");
+  });
+
   it("requires safe pre-authorization cancellation/rejection", () => {
     expect(() => transitionJob("WORKING", "CANCELED")).toThrow();
     expect(transitionJob("WORKING", "CANCELED", { noLivePaymentAttempt: true })).toBe("CANCELED");

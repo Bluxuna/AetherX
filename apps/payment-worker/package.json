@@ -5,12 +5,15 @@
   "type": "module",
   "dependencies": {
     "@aetherx/config": "workspace:*",
+    "@aetherx/db": "workspace:*",
     "@aetherx/protocol": "workspace:*",
     "@aetherx/solana": "workspace:*",
-    "@solana/kit": "8.6.0"
+    "@solana/kit": "8.6.0",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@aetherx/test-support": "workspace:*",
-    "@solana-program/token": "0.18.0"
+    "@solana-program/token": "0.18.0",
+    "@types/pg": "8.23.1"
   }
 }
