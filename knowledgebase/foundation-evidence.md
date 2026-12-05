@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T14:00:48Z.
-**Branch:** Original foundation source `giorgi/foundation-protocol`, merged into `main`; current offline registry work `giorgi/s1-07-offline-registry`.
+**Updated at UTC:** 2026-12-05T14:26:18Z.
+**Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Original foundation and CI merged into `main`; local shared-branch checks and GitHub CI results are recorded. The offline S1-07 registry is committed, locally verified, and pushed on its feature branch. No registry merge, task acceptance, or sprint-gate acceptance is claimed.
+**Status:** Foundation, CI, offline registry, and configuration are merged into fetched `origin/main` at `3cf4784` (PR #4). The agreement feature and correction `78832ff` are committed/pushed; all 197 combined tests pass. Feature PR CI and Nini's review remain pending. Main is unchanged; no task/gate acceptance is claimed.
 
 ## Merge status
 
@@ -49,6 +49,13 @@ were rerun and no new workflow run was triggered.
 **Recorded at UTC:** 2026-12-05T13:57:43Z. **Branch:** `giorgi/s1-07-offline-registry`.
 **Commit:** `b65c22e32e6f181d6a11b7977ce356e68e05ac73`, pushed to `origin/giorgi/s1-07-offline-registry`.
 **Owner:** Giorgi. **Status:** IN_REVIEW for the approved offline portion only.
+
+**Later merge observation (2026-12-05T14:09:56Z):** Local `main` and
+`origin/main` identify registry PR #3 merge `16342f5`, which includes `b65c22e`
+and publication record `ab8185e`. The working tree was clean before the next
+agreement batch. This is local Git evidence, not a fresh remote/GitHub review
+lookup or full S1-07 acceptance. The original publication receipt below remains
+historical.
 
 The user answered “yes” to the explicit one-task offline registry plan, including
 its before-S0-GATE exception, code, tests, and tracking. SC-02 records this scope;
@@ -122,6 +129,105 @@ All apps remain disabled. No SDK/card compatibility, model quality, live
 integration, payment, or full S1-07 acceptance is proven. Nini must review the
 offline batch; later authorized transport work must satisfy remaining criteria.
 Counts remain 0/96 accepted numbered tasks and 0/8 gates.
+
+## Offline agreement selection and acceptance (S1-09/S1-10)
+
+**Recorded at UTC:** 2026-12-05T14:13:21Z.
+**Owner:** Giorgi. **Branch:** `giorgi/s1-09-s1-10-offline-agreements`.
+**Base:** locally inspected registry merge `16342f5`.
+**Status:** Originally uncommitted; later published as `0ed0eaf`. IN_REVIEW for the approved offline portions only.
+
+### Implemented behavior
+
+- `apps/api/src/offer-selection.ts` validates bounded signed offer responses
+  against pinned provider identities, expected participants/job/version, request
+  fields, exact asset/source/destination terms, deadlines, and a trusted fixture
+  policy snapshot. It compares canonical base-unit amounts using `bigint`,
+  returns coarse rejection reasons, selects the cheapest eligible offer, and
+  breaks ties by ordinal provider ID. Duplicate provider responses fail; no
+  eligible offers stop acceptance.
+- `apps/api/src/acceptance.ts` rechecks selection at acceptance time, adds the
+  agreement nonce/version, and freezes a copied agreement and nested payment
+  terms. Canonical accepted JSON and its hash remain fixed. Its term-matching
+  guard rejects changed price, recipient, mint, version, scope, deadline, or
+  other offer fields. This is not immutable persistent storage.
+- `packages/test-support/src/index.ts` adds public fixture terms with injected
+  time. Existing fixed-date fixtures remain unchanged. Fixture input hashes and
+  addresses are synthetic; no real accounts or chain records are claimed.
+- `packages/test-support/demo-agreements.mjs` runs four terminal scenarios after
+  `pnpm build`: `success`, `changed-terms`, `no-offers`, and `wrong-signature`.
+  Identity keys are ephemeral and never printed or persisted. The runner is
+  separate from disabled application entry points and imports compiled modules.
+
+### Verification and review
+
+With Node.js `24.14.0` and pnpm `8.15.0`, fresh `pnpm check` passed:
+strict type checks, lint, build, **4 test files / 165 passing tests**, no failures
+or skips. The **62 new cases** in
+`packages/test-support/tests/agreements.test.ts` cover selection, exact large
+amounts, request/payment mismatches, policy exclusions/caps, invalid budgets and
+clock, signature tampering, unknown identities, unsupported protocol/extension,
+duplicate/oversized JSON, expiry, version conflicts, immutable acceptance,
+changed terms, nonce binding, policy rechecking, and all four CLI scenarios.
+
+The `changed-terms` runner was also executed directly. It selected provider A at
+`"2500000"`, rejected an injected `"4000000"` price, and retained the original
+amount with cap `"5000000"`. `git diff --check` passed before the final
+documentation update. No fresh dependency audit or GitHub run is claimed.
+
+Review method: inline inspection of authentication-to-selection-to-acceptance
+paths, immutable snapshots, bounded inputs, and negative tests. Review caught
+numeric available-budget coercion; the runtime now requires a canonical string,
+with a regression test. An initial test package-resolution error and a lint
+error were fixed before the successful check. No manifest, lockfile, dependency,
+provider runtime, payment worker, UI, or CI configuration changed.
+
+### Limits and handoff
+
+SC-04 (originally SC-03) authorizes this offline portion before S0-GATE, not full task/gate
+acceptance. S1-09 still needs independently queried A2A providers; durable
+acceptance/replay/authorization follow in S2. There is no network, model,
+database, real budget reservation, work dispatch, signing authorization, or
+payment operation. The price-change rejection is at the acceptance layer, not
+proof of the S0-03/S3 signing-boundary failure demo. No payment signature exists.
+
+Nini's review and later authorized integration remain pending. Keep task/gate
+checkboxes unchanged: 0/96 tasks and 0/8 gates accepted.
+
+### Later configuration synchronization
+
+At 2026-12-05T14:24:48Z, the user authorized correcting merge readiness and
+publishing the feature correction. The existing agreement feature commit
+`0ed0eaf` was already published. Fetched `origin/main` identifies config PR #4
+merge `3cf4784`; the feature branch now contains its code in the pending merge
+snapshot. No source or tests from either batch were altered by the correction.
+
+Actual Git merge found conflicts in `knowledgebase/init.md` and `sprints.md`,
+despite an earlier read-only dry-run reporting no text conflicts. Resolution
+preserves both histories and keeps Nini's configuration approval as SC-03;
+Giorgi's agreement approval and references are now SC-04. Configuration
+publication/review status was corrected without accepting a task or gate.
+
+`pnpm install --frozen-lockfile --offline` passed with no lockfile changes.
+Combined `pnpm check` passed with strict type checks, lint, build, 5 test files,
+**197 tests passed**, no failed/skipped tests. Counts are 103 original
+foundation/registry tests, 32 configuration tests, and 62 agreement tests.
+Config PR/main CI evidence and review are in the sprint
+[synchronization record](sprints.md#s1-03-configuration-review-and-feature-synchronization).
+
+Correction commit/push and feature PR CI are pending at this record. A read-only
+lookup found no open PR for the feature branch. Main remains at `3cf4784`;
+Nini's agreement review and full integration criteria remain pending. No live
+operation, payment, or task/gate acceptance occurred.
+
+**Publication receipt (2026-12-05T14:26:18Z):** Correction merge commit
+`78832ff224cbad0fea08a7395364f69bdd9a7699` was pushed successfully to
+`origin/giorgi/s1-09-s1-10-offline-agreements`, advancing it from `0ed0eaf`.
+Both parent histories remain intact; no force-push occurred. Final pre-push
+`pnpm check` passed with 197 tests, and 103 local links, unchanged task/gate
+counts, and unique SC-01–SC-04 IDs were validated. This supersedes the pending
+correction-publication status above; feature PR CI/review are still pending.
+Local `main` and fetched `origin/main` remain at `3cf4784`.
 
 ## First push recheck
 

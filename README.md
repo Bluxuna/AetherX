@@ -8,7 +8,9 @@ authorize money or hold payment keys.
 
 Local foundation only. The TypeScript workspace, strict commerce contracts,
 canonical agreement hashing, Ed25519 identity signatures, and guarded domain
-state transitions exist and have deterministic offline tests.
+state transitions exist and have deterministic offline tests. The coordinator
+also has offline signed-offer selection and immutable acceptance, with a runnable
+terminal agreement demo.
 
 The API, dashboard, service-agent runtime, database, model adapter, and payment
 worker are disabled skeletons. No A2A transport, login, durable budget controls,
@@ -49,11 +51,35 @@ or stale output on a clean checkout.
 No `dev`, server, migration, wallet, payment, Compose, or deployment command
 exists yet. Running a skeleton entry point does not start a service.
 
+## Run the offline agreement demo
+
+Build first, then run one scenario from the repository root:
+
+```sh
+pnpm build
+node packages/test-support/demo-agreements.mjs success
+node packages/test-support/demo-agreements.mjs changed-terms
+node packages/test-support/demo-agreements.mjs no-offers
+node packages/test-support/demo-agreements.mjs wrong-signature
+```
+
+The demo compares two signed in-process fixture offers, selects the cheapest
+eligible provider, freezes accepted terms, and prints the agreement hash.
+`changed-terms` visibly rejects a price change from `"2500000"` to `"4000000"`
+while the fixture cap remains `"5000000"`. `wrong-signature` rejects provider A
+and selects valid provider B; `no-offers` stops without acceptance.
+
+These are synthetic policy/account fixtures, not user spending authorization.
+Ephemeral agent identity keys stay in memory; no payment key is created or used.
+There are no network requests, independent A2A processes, model calls, database
+writes, work dispatch, or transactions. This demonstrates acceptance-layer term
+binding, not the later signing boundary or a completed S0-03 payment demo.
+
 ## Workspace
 
 | Path | Current purpose |
 | --- | --- |
-| `apps/api/` | Disabled coordinator/API boundary. |
+| `apps/api/` | Disabled HTTP API; offline authenticated offer selection and immutable agreement acceptance. |
 | `apps/service-agent/` | Disabled shared provider source; later launched twice with distinct identities. |
 | `apps/payment-worker/` | Disabled settlement boundary; no key loading or signing. |
 | `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
@@ -125,6 +151,9 @@ deployment. Unknown payments must never trigger blind repayment.
 
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
 versions, check results, known limits, and the review handoff. All sprint gates
-remain unaccepted. Next resolve S0 feasibility/approval requirements and obtain
+remain unaccepted. The original offline agreement batch passed 165 tests;
+combined configuration/agreement checks now pass 197 tests. See the
+[agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
+Next resolve S0 feasibility/approval requirements and obtain
 Nini's review of the foundation before integrating independent A2A processes,
 persistence, model work, or settlement.

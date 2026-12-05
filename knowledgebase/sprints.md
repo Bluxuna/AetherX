@@ -151,11 +151,12 @@ The final column names the gate coordinator; individual task owners are defined 
 | S1-04 | Implemented: bounded versioned commerce schemas. | IN_REVIEW; merged-main checks recorded; Nini's code review remains. |
 | S1-05 | Implemented: canonical agreement bytes and hashes. | IN_REVIEW; merged-main checks recorded; Nini's code review remains. |
 | S1-06 | Implemented: Ed25519 identity envelopes and signature checks. | IN_REVIEW; merged-main checks recorded; Nini's code review remains. |
-| S1-07 | Partial offline implementation committed and pushed as `b65c22e` on `giorgi/s1-07-offline-registry`: immutable trusted registry, normalized metadata/offer checks, public-key binding, and 39 registry tests. Fresh pre-push `pnpm check`: 103 tests passed. | IN_REVIEW for the approved offline portion; push did not require prior review. Full task remains unchecked pending acceptance and later transport/card integration. |
+| S1-07 | Partial offline implementation committed as `b65c22e`, now included in locally inspected PR #3 merge `16342f5`: immutable trusted registry, metadata/offer checks, public-key binding, and 39 registry tests. Original pre-push check: 103 tests passed. | IN_REVIEW for the approved offline portion. Local merge observation is not review/acceptance or transport/card integration. |
 | S1-11 | Implemented: guarded fixture-only domain transitions. | IN_REVIEW; merged-main checks recorded; Nini's code review remains. |
 | S0-04 | Partial: local build approval recorded; live model/Devnet operations remain excluded. | IN_REVIEW for the recorded local scope; not accepted. |
-| S1-03 | Implemented on branch `nini/s1-03-config-readiness` (2026-12-05T14:00:32Z): `packages/config` validates per-process startup configuration, fails with variable names only, rejects forbidden secrets per process, and prints secret-free readiness reports (`config:check`). `.env.example` holds placeholders only. Apps do not call it yet; dependency connectivity checks are not implemented. Not yet committed, pushed, or run on GitHub. | IN_PROGRESS; needs commit/push, green CI, Giorgi's review, and merge. Acceptance also awaits S0-GATE or an explicit early-acceptance exception (SC-03). |
+| S1-03 | Implemented in `ba23a2b`, merged through PR #4 at `3cf4784`: per-process validation, forbidden-secret rejection, and secret-free readiness. PR/main GitHub CI passed; technical review for Giorgi found no blocking code defect. Apps do not call it yet; dependency connectivity checks are not implemented. | IN_REVIEW; merged and technically reviewed, not accepted. S0-GATE or an explicit early-acceptance exception remains pending under SC-03. |
 | S1-12 | Implemented in `a829f3d`; merged through PR #2 into `main` at `375dd12`. PR and main GitHub CI runs passed; OpenCode's review for Giorgi is recorded below. | IN_REVIEW; technical review and CI verification complete. Acceptance awaits S0-GATE or an explicit early-acceptance exception; SC-01 does not include full S1-12. |
+| S1-09–S1-10 | Offline portions published as `0ed0eaf`; synchronization/correction `78832ff` is committed and pushed, including config merge `3cf4784`. Combined config/agreement check: 197 passed. | IN_REVIEW on `giorgi/s1-09-s1-10-offline-agreements`; feature PR CI and Nini's review remain pending. Independent A2A querying and later persistence/authorization remain deferred under SC-04. No main merge or task/gate acceptance. |
 
 **Recorded pre-push verification (2026-12-05T13:16:37Z):** `pnpm check` passed with 64 tests, 0 failures, and 0 skips; type checks, lint, and build passed. `pnpm audit` reported no known vulnerabilities. `git diff --check` passed. A bounded scan of all 59 repository-visible files found no private environment files, generated/private paths, or tested private-key/API-key/GitHub-token patterns. This is not a full security audit. Application checks have not been rerun on merged `main` during this documentation update.
 
@@ -178,6 +179,64 @@ The final column names the gate coordinator; individual task owners are defined 
 
 **Database decision:** The current foundation needs no database. PostgreSQL remains planned for durable permissions, concurrent reservations, replay handling, and payment recovery in S2. Deferring database setup for the current offline foundation does not remove those tasks or approve database-free payment execution.
 
+#### S1-09–S1-10 offline agreement demo
+
+**Recorded at UTC:** 2026-12-05T14:13:21Z. **Owner:** Giorgi.
+**Branch:** `giorgi/s1-09-s1-10-offline-agreements`; originally uncommitted, later published as `0ed0eaf`.
+**Base:** locally inspected registry PR #3 merge `16342f5`.
+
+SC-04 permits signed fixture-offer selection and immutable acceptance before
+S0-GATE. The terminal runner in `packages/test-support/demo-agreements.mjs`
+demonstrates success, no eligible offers, wrong signatures, and changed terms.
+It does not dispatch work or start providers/API/payment services.
+
+Fresh `pnpm check` passed with 165 tests (62 new cases), strict type checks,
+lint, and build. The changed-price scenario was also run directly: `"4000000"`
+was blocked against the accepted `"2500000"` despite a `"5000000"` cap.
+This is acceptance-layer evidence, not signing-boundary verification or full
+S0-03/S1-09/S1-10 acceptance. See
+[implementation evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10)
+and [run instructions](../README.md#run-the-offline-agreement-demo).
+
+Next: Nini reviews the offline batch; later authorized S1-08 transport integrates
+two independent A2A providers. Keep all task/gate checkboxes unchanged.
+
+#### S1-03 configuration review and feature synchronization
+
+**Recorded at UTC:** 2026-12-05T14:24:48Z.
+
+- Nini's config commit `ba23a2b5c8d2d4e9ffbe0a9c6f20a821568bf17f` is merged
+  through PR #4 at `3cf47844760be6463d96d6426b400c9513104331`.
+- Independently retrieved [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47529300609)
+  and [main CI](https://github.com/Bluxuna/AetherX/actions/runs/47529317659)
+  both report completed/success for those exact commits.
+- OpenCode reviewed the implementation for Giorgi: per-process required/
+  forbidden variables, error/report redaction, Devnet literals, placeholder
+  rejection, CLI exit codes, tests, and manifest/lockfile consistency.
+  No blocking code defect was found; stale IN_PROGRESS/publication tracking
+  was identified and corrected. Startup wiring/connectivity remain deferred.
+- The user published Giorgi's agreement batch as `0ed0eaf`. This correction
+  integrates fetched `origin/main` at `3cf4784` into the feature branch, not
+  the feature into `main`. Actual Git merge found conflicts in `init.md` and
+  `sprints.md` that an earlier read-only dry-run missed. Both histories were
+  preserved; Nini keeps SC-03, Giorgi's agreement approval is now SC-04.
+- `pnpm install --frozen-lockfile --offline` passed with no lockfile changes.
+  Combined `pnpm check` passed with 5 test files and 197 tests: original 103
+  foundation/registry cases, 32 config cases, and 62 agreement cases.
+- The correction's commit/push and feature PR CI are pending at this record.
+  A read-only PR lookup found no open PR for this feature branch. Nini's
+  agreement review remains pending. No main merge or task/gate acceptance.
+
+**Publication receipt (2026-12-05T14:26:18Z):** Committed and pushed
+`78832ff224cbad0fea08a7395364f69bdd9a7699` to
+`origin/giorgi/s1-09-s1-10-offline-agreements`. Its parents are the published
+agreement commit `0ed0eaf` and config merge `3cf4784`; both histories are
+preserved without force-push. Final pre-push `pnpm check` passed with 197 tests;
+103 local Markdown links, 96 unchecked tasks, 8 unchecked gates, and 4 unique
+approval IDs were verified. This receipt supersedes the pending correction
+publication statements above. Feature PR CI and Nini's review remain pending.
+Both `main` and `origin/main` remain at `3cf4784`. No main merge or acceptance.
+
 ## Activity Board
 
 Add a row when claiming an unchecked task. Remove the placeholder row when the first real entry is added.
@@ -188,9 +247,10 @@ Add a row when claiming an unchecked task. Remove the placeholder row when the f
 | S0-04 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; knowledgebase; merge recorded, tracking update uncommitted | Local build approval recorded in SC-01; review scope. User-reported push and PR #1 merge recorded; external model/Devnet operations remain unauthorized. |
 | S1-01–S1-02 | IN_REVIEW | Nini accountable; Giorgi / OpenCode covers approved foundation batch | 2026-12-05T13:35:16Z | `main` at `2702511`; root manifests, apps, packages, AGENTS.md | Foundation merged through PR #1. Merged-main checks passed on Nini's machine at `a3a02eb` (2026-12-05T13:40:35Z, 64 tests). Record Nini's code review before acceptance; no gate acceptance yet. |
 | S1-04–S1-06, S1-11 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; packages/protocol, packages/domain | Foundation merged through PR #1. Merged-main checks passed on Nini's machine at `a3a02eb` (2026-12-05T13:40:35Z, 64 tests). Record Nini's code review before acceptance. |
-| S1-07 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:00:48Z | `giorgi/s1-07-offline-registry` at `b65c22e`; packages/protocol, packages/test-support, README, knowledgebase; committed and pushed | Fresh pre-push `pnpm check` passed with 103 tests. Feature branch published without waiting for Nini's review at the user's request. No PR or merge performed; acceptance and real card/transport integration remain deferred. |
+| S1-07 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:13:21Z | `b65c22e` included in locally inspected `main` at registry PR #3 merge `16342f5`; packages/protocol, packages/test-support | Original pre-push check had 103 tests. Local merge evidence recorded; no fresh GitHub review lookup or acceptance. Real card/transport integration remains deferred. |
 | S1-12 | IN_REVIEW | Nini accountable; OpenCode reviewed for Giorgi | 2026-12-05T13:48:41Z | `main` at `375dd12`, PR #2; `.github/workflows/ci.yml` and accompanying docs; this tracking update uncommitted | PR and main CI passed; technical review found no blocking CI code defect. Do not repeat implementation or push. Acceptance awaits S0-GATE or an explicit early-acceptance exception. |
-| S1-03 | IN_PROGRESS | Nini / Claude Code | 2026-12-05T14:11:36Z | `nini/s1-03-config-readiness`, rebased onto `main` at `16342f5` (includes S1-07 PR #3); `packages/config/`, `.env.example`, `package.json`, `tsconfig.json`, `pnpm-lock.yaml`, README.md, AGENTS.md, architecture §11, `init.md`, this file; uncommitted | Self-review fixes applied; local `pnpm check` passed (135 tests, including S1-07). Next: commit, push, open PR, confirm green CI, request Giorgi's review. Giorgi wires `loadConfig` into `apps/api` and `apps/service-agent` when those processes start. |
+| S1-09–S1-10 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:26:18Z | `giorgi/s1-09-s1-10-offline-agreements`; committed/pushed correction `78832ff`, includes `3cf4784` | Conflicts resolved; both histories and SC-03/SC-04 preserved. Frozen offline install and combined check passed with 197 tests. Open feature PR, obtain green CI and Nini's review. No main merge or task/gate acceptance. |
+| S1-03 | IN_REVIEW | Nini accountable; OpenCode reviewed for Giorgi | 2026-12-05T14:23:19Z | `ba23a2b`, config PR #4 merge `3cf4784`; packages/config and supporting files | PR/main CI passed; technical review found no blocking code defect. Startup wiring/connectivity remain deferred. Do not repeat implementation/push/merge; acceptance awaits S0-GATE or an explicit early-acceptance exception under SC-03. |
 
 ## S0 — Scope, Approval, and Dependency Validation
 
@@ -498,6 +558,7 @@ Add a handoff when an agent stops, work changes owner, or a task remains incompl
 | S0-03 | Giorgi / OpenCode to user and Nini for scenario review | 2026-12-05T13:52:21Z | Added the first demo scenario proposal and navigation link in `knowledgebase/sprints.md` and `init.md`; uncommitted on `main`. No implementation or product-scope change. | Static comparison with existing schemas and product/architecture boundaries; no application tests or external operations. | Confirm exact sample terms and review before acceptance. Keep endpoints, mint/accounts, quality, and live permissions unresolved until verified. No payment attempted or unresolved signature. |
 | S1-07 | Giorgi / OpenCode to Nini for offline registry review | 2026-12-05T13:57:43Z | Uncommitted `giorgi/s1-07-offline-registry`: `packages/protocol/src/registry.ts`, exports, registry tests, `packages/test-support/src/index.ts`, README and knowledgebase. Existing S0-03 edits preserved. See [registry evidence](foundation-evidence.md#offline-provider-registry-s1-07). | `pnpm check`: type checks, lint, build, 3 test files and 103 passing tests; 39 new registry cases. Inline review fixed empty query/fragment marker handling and used valid alternate destination fixtures. | Review snapshot immutability, public-key binding, endpoint restrictions, and negative cases. No full S1-07 acceptance: future transport must enforce redirects/DNS/network rules and verify real A2A card compatibility. No payment attempted or unresolved signature. |
 | S0-03, S1-07 | Giorgi / OpenCode to user for feature integration | 2026-12-05T14:00:48Z | Committed and pushed `b65c22e32e6f181d6a11b7977ce356e68e05ac73` to `origin/giorgi/s1-07-offline-registry`; includes registry, fixtures/tests, documentation, and preserved S0-03 proposal. This publication receipt follows that commit. | Fresh `pnpm check` passed (103 tests); staged diff/whitespace checks and bounded credential-pattern scan of all 9 intended files passed. Git push reported successful creation of the remote feature branch. | No PR, merge, task acceptance, live model, or payment operation performed. Review is not a prerequisite for feature push; remaining task/gate criteria still apply. No unresolved payment signature. |
+| S1-09–S1-10 | Giorgi / OpenCode to Nini for offline review | 2026-12-05T14:13:21Z | Uncommitted `giorgi/s1-09-s1-10-offline-agreements`: API selection/acceptance modules, public test-support fixtures, terminal runner/tests, README, and knowledgebase. | `pnpm check`: 165 passed, type checks/lint/build passed. Four CLI scenarios run by tests; changed-terms runner also executed directly. Inline review added numeric-budget rejection. | Review frozen snapshots, signature/context/policy filters, and negative cases. Full tasks/gates remain unchecked; A2A and S2 integration require prerequisites/approval. No commit, push, payment attempt, or unresolved signature. |
 | S1-03 | Nini / Claude Code to Nini (commit/push) and Giorgi (review) | 2026-12-05T14:00:32Z | Branch `nini/s1-03-config-readiness` (uncommitted). New `packages/config`: profiles for `api`, `service-agent`, `payment-worker` with required and forbidden variables (only the payment worker may receive `PAYMENT_KEY_FILE`; it may not receive `OPENAI_API_KEY` or `DEMO_CREDENTIAL`; the service agent may not receive `DEMO_CREDENTIAL`). Checks: missing/blank, unreplaced `REPLACE` placeholders, Devnet-only network, pinned genesis hash, https RPC without a mainnet host, base58 mint, postgres URL, absolute key path, demo credential length. `ConfigError` and readiness reports list variable names and reasons only. CLI `config:check` exits 0/1/2. `.env.example` now documents one private env file per process. | `pnpm check`: type checks, lint, build, 3 test files, 95 tests passed (31 new). Mutation check: disabling readiness redaction failed 4 tests, then restored. CLI against `.env.example` returned `ready: false` with exit 1 and no values. GitHub CI has not run this branch. | Commit/push, open PR, record CI run and Giorgi's review. Later: Giorgi calls `loadConfig` at `api`/`service-agent` startup and extends profiles with provider identity variables (S1-07/S1-08); Nini wires the payment worker (S3-03) and Compose env files (S7-01); connectivity checks belong to S2–S4 and S6-09. The web dashboard has no runtime configuration. No payment operation. |
 | S1-03 | Nini / Claude Code (self-review) to Nini (commit/push) and Giorgi (review) | 2026-12-05T14:11:36Z | Self-review of the uncommitted branch found and fixed three issues: (1) branch was based on `2015a1d` while PR #3 merged; moved the uncommitted work onto `16342f5`, kept both sides of the `sprints.md`/`init.md` conflicts, and renumbered this task's scope change to SC-03 because Giorgi's S1-07 already uses SC-02; (2) CLI tests built the script path with `URL.pathname`, which fails in checkouts whose path has spaces or non-ASCII characters; now `fileURLToPath`; (3) `OPENAI_MODEL` is shown in readiness reports, so a pasted `sk-` API key now fails as "looks like an API key" and is reported as `[invalid]`. | `pnpm check` on `16342f5` plus this work: 4 test files, 135 passed (32 config tests). Tests also passed from a copy under a path containing a space and Georgian letters; the previous `pathname` code failed 3 CLI tests there. GitHub CI has not run this branch. | Commit/push, open PR, record CI run and Giorgi's review. Nini's reviews of the foundation (PR #1) and S1-07 (PR #3) remain pending. No payment operation. |
 
@@ -514,6 +575,10 @@ Record approved scope changes here with their task IDs, rationale, effect on gat
 **Later feature-publication approval (2026-12-05T14:00:48Z):** The user said “does not need nini`s review do what is needed to push.” This authorized preparing, committing, and pushing the existing S0-03/S1-07 feature changes to the inspected GitHub remote without waiting for review. The agent committed/pushed only the feature branch; no main-branch merge, task/gate acceptance, live operation, or deployment was performed. This receipt records completed publication, not approval for unrelated future pushes.
 
 **SC-03 — Early local S1-03 implementation (2026-12-05).** Nini, the accountable owner, asked to start the next step (S1-03) on a new branch after Giorgi's S1-12 review. This covers local, offline configuration validation, tests, and documentation only; no new external dependency, live service, credential, wallet, or transaction. Like S1-12, acceptance still awaits S0-GATE or an explicit early-acceptance exception agreed by both teammates.
+
+**SC-04 — Approved next offline agreement batch (2026-12-05T14:09:56Z; originally SC-03).** After the proposed local demo plan, the user said “follow sprints and do my tasks” and supplied a 103-test `pnpm check` result. This authorizes Giorgi's next offline S1-09/S1-10 development: signed fixture-offer selection, immutable acceptance, terminal demonstration, tests, and documentation using existing dependencies before S0-GATE. The batch stops at acceptance rather than starting S4 delivery or Nini's runtime/infrastructure work. This is not acceptance of full tasks or gates. No network integration, model call, database setup, wallet, transaction, commit, push, or deployment was authorized by that initial approval. At batch start, local `main` identified registry PR #3 merge `16342f5`. Renumbered on 2026-12-05T14:23:19Z to preserve Nini's SC-03 configuration approval.
+
+**Feature synchronization/publication approval (2026-12-05T14:23:19Z).** After the merge-readiness review identified the duplicate approval ID, the user said “do correctly which must be done?” This permits correcting agreement references to SC-04, preserving Nini's S1-03 evidence, synchronizing the existing feature branch with fetched `origin/main`, running offline checks, and committing/pushing the correction to the feature branch. It does not approve a merge into `main`, new live operations, or acceptance of any task/gate.
 
 Potential later work is not part of the sprint completion target: escrow/fair exchange, enforceable on-chain delegation, production identity/custody, broad third-party interoperability, x402 adapters, and open discovery. These require separate architecture, security review, and approval. Mainnet work is not part of this hackathon.
 
@@ -535,8 +600,13 @@ Append entries for task claims, accepted completions, reopened work, blockers, s
 | 2026-12-05T13:55:16Z | Giorgi / OpenCode | S1-07 | Recorded SC-02 approval and claimed offline registry work on `giorgi/s1-07-offline-registry`. Preserved existing S0-03 documentation edits. | Node.js `24.14.0`, pnpm `8.15.0` inspected; no implementation or passing checks claimed at task start. |
 | 2026-12-05T13:57:43Z | Giorgi / OpenCode | S1-07 | Implemented approved offline registry portion and moved it to IN_REVIEW. Updated implementation evidence, architecture/README status, and index. Full task and all gates remain unchecked. | `pnpm check` passed with 103 tests; existing 64 tests and 39 new registry cases. No dependency changes, live calls, account/key provisioning, transaction, commit, push, or deployment. |
 | 2026-12-05T14:00:48Z | Giorgi / OpenCode | S0-03, S1-07 | At the user's explicit push request, committed intended feature changes as `b65c22e` and pushed `giorgi/s1-07-offline-registry` to `origin`. Added publication receipt; preserved all acceptance checkboxes. | Fresh 103-test `pnpm check`, staged whitespace/diff inspection, and bounded 9-file credential scan passed. Push succeeded; no PR or merge created. No review, live operation, or full task acceptance invented. |
+| 2026-12-05T14:09:56Z | Giorgi / OpenCode | S1-09–S1-10 | Recorded agreement approval (originally SC-03, now SC-04) and claimed the next offline batch on `giorgi/s1-09-s1-10-offline-agreements`, based on registry merge `16342f5`. | Clean working tree before changes; Node.js `24.14.0`, pnpm `8.15.0`. User supplied 103-test check evidence; no new passing checks claimed yet. |
+| 2026-12-05T14:13:21Z | Giorgi / OpenCode | S1-09–S1-10 | Implemented the approved offline portions and terminal agreement demo; moved to IN_REVIEW and updated evidence/navigation. Recorded local registry PR #3 merge without claiming remote review or acceptance. | Fresh `pnpm check`: 165 tests passed, type checks/lint/build passed. Changed-price runner directly verified. Uncommitted; no dependency changes, live operations, task acceptance, or gate acceptance. |
 | 2026-12-05T14:00:32Z | Nini / Claude Code | S1-03 | Claimed S1-03 as IN_PROGRESS on `nini/s1-03-config-readiness`, recorded SC-03, and added `packages/config` with per-process validation, secret-free readiness, `config:check`, tests, and documentation. | Local `pnpm check` passed with 95 tests; uncommitted, not pushed or run on GitHub. 0/96 tasks and 0/8 gates accepted. |
 | 2026-12-05T14:11:36Z | Nini / Claude Code | S1-03 | Self-review fixes: rebased uncommitted work onto `main` at `16342f5`, merged tracking conflicts keeping both sides, renumbered the S1-03 scope change to SC-03, made CLI tests path-safe, and rejected API keys in `OPENAI_MODEL`. | `pnpm check` passed with 135 tests; space/Georgian-path run passed. Uncommitted; not pushed or run on GitHub. 0/96 tasks and 0/8 gates accepted. |
+| 2026-12-05T14:23:19Z | Giorgi / OpenCode | S1-03, S1-09–S1-10 | Started feature synchronization with fetched config PR #4 merge `3cf4784`. Resolved documentation conflicts preserving both histories; renamed only Giorgi's agreement approval SC-04 and corrected config publication/review status. | Existing feature commit `0ed0eaf` is published. Config PR/main CI success and technical review are recorded; combined local checks and correction push are pending. No main merge or task/gate acceptance. |
+| 2026-12-05T14:24:48Z | Giorgi / OpenCode | S1-03, S1-09–S1-10 | Recorded config review/CI evidence and verified the locally synchronized feature snapshot. Preserved Nini's config code, both task histories, and all unchecked gates. | Frozen offline install and `pnpm check` passed with 197 tests. Correction commit/push and feature PR CI pending at this record; no open feature PR found. No main merge or task/gate acceptance. |
+| 2026-12-05T14:26:18Z | Giorgi / OpenCode | S1-09–S1-10 | Committed and pushed synchronization/correction `78832ff` to the feature branch; recorded actual publication evidence. | Final pre-push check passed with 197 tests; links/counts/approval IDs verified. Main remains at `3cf4784`; feature PR CI and Nini's review pending. No force-push, main merge, live operation, or task/gate acceptance. |
 
 ## Release Checklist Mapping
 
