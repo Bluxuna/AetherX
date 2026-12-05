@@ -1,0 +1,27 @@
+{
+  "name": "aetherx",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@8.15.0",
+  "engines": {
+    "node": "24.14.0",
+    "pnpm": "8.15.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -b && tsc -p tsconfig.tests.json --noEmit",
+    "lint": "eslint .",
+    "test": "pnpm build && vitest run",
+    "build": "tsc -b",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@aetherx/test-support": "workspace:*",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.10.1",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

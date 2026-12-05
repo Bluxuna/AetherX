@@ -1,0 +1,40 @@
+# Repository instructions
+
+## Knowledgebase first
+
+- Always read `knowledgebase/init.md` and `knowledgebase/sprints.md` before starting work.
+- Read the relevant product and architecture sections before changing behavior.
+- Treat the knowledgebase as the source of truth for product scope, task ownership, approval boundaries, and handoffs. Check code and tests before claiming implementation exists.
+- Update the knowledgebase when implementation, decisions, blockers, or verification change. Keep `sprints.md` claims, checkboxes, evidence, counts, and handoffs consistent.
+- Update `init.md` when adding evidence documents or changing repository status. Keep both product languages aligned when changing product scope.
+- Preserve existing claims and unrelated changes. Re-read tracking files before updating them.
+
+## Ownership and safety
+
+- Person 0 is Giorgi; Person 1 is Nini. Use the allocation in `knowledgebase/sprints.md`.
+- Work only within approved scope. The initial foundation batch permits local setup and offline tests before S0-GATE; it does not approve live integration.
+- Never use mainnet or real funds. Model calls, wallet creation, Devnet transactions, publication, pushes, and deployment require separate approval.
+- Keep payment keys out of API, provider, web, model inputs, logs, fixtures, and version control.
+- Use canonical base-unit strings and `bigint` for money, never floating-point amounts.
+- Keep provider task completion, result validation, and finalized payment separate.
+- Do not release unknown-payment reservations or create replacement signatures without conclusive non-execution and fresh authorization.
+
+## Workspace and commands
+
+- Node.js `24.14.0`, pnpm `8.15.0`; exact package versions are in manifests and `pnpm-lock.yaml`.
+- `pnpm install --frozen-lockfile`: install the recorded dependency graph.
+- `pnpm typecheck`: strict TypeScript checks across apps/packages/tests.
+- `pnpm lint`: ESLint checks.
+- `pnpm test`: deterministic offline protocol/domain tests.
+- `pnpm build`: compile apps/packages with TypeScript project references.
+- `pnpm check`: run all four checks.
+- No live-service or payment command exists yet. Application entry points are intentionally disabled skeletons.
+
+## Layout
+
+- `apps/api`, `apps/service-agent`: Giorgi's coordinator and provider runtime boundaries.
+- `packages/protocol`, `packages/domain`, `packages/llm`: Giorgi's contracts, state rules, and future model adapter.
+- `apps/web`, `apps/payment-worker`, `infra`, bootstrap scripts, CI: Nini's areas.
+- `packages/db`, `packages/solana`: shared areas with module ownership in the backlog.
+- Put offline fixtures in `packages/test-support`; never add actual credentials or signed payment bytes.
+- Do not invent unverified SDK, model, database, or Solana compatibility. These remain S0 spike work.

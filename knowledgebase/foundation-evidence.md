@@ -1,0 +1,170 @@
+# Local Foundation — Implementation and Verification Evidence
+
+**Recorded at UTC:** 2026-12-05T13:10:52Z.
+**Branch:** `giorgi/foundation-protocol`.
+**Commit:** Uncommitted working changes; no push, merge, or external publication.
+**Actor:** OpenCode working for Giorgi (Person 0).
+**Status:** Implemented and locally verified; awaiting Nini's cross-review and integration acceptance. No sprint gate is accepted.
+
+## First push recheck
+
+**Updated at UTC:** 2026-12-05T13:16:37Z. The user requested a sprint update and
+said they will push to GitHub, then approved the local readiness work with
+“do what is needed.”
+
+The current branch is `giorgi/foundation-protocol`; configured remote `origin`
+points to `git@github.com:Bluxuna/AetherX.git`. These are inspected local Git
+settings, not proof of remote access or a successful push.
+
+Fresh `pnpm check` passed with 64 tests, no failures/skips, strict type checks,
+lint, and build. Fresh `pnpm audit` reported no known vulnerabilities.
+`git diff --check` passed. A bounded scan of 59 repository-visible files found
+no private environment files, generated/private paths, or tested private-key,
+API-key, or GitHub-token patterns; this does not replace a full secrets audit.
+
+The foundation is ready for the user to review, stage, commit, and push for
+Nini's review. No commit, push, PR, or merge was made by the agent. Six numbered
+tasks have locally verified implementation; all remain `IN_REVIEW`, not
+accepted. Partial configuration/CI work and all integration gates remain
+unchecked. See the current sprint readiness section for the status breakdown.
+
+No database is required to run current offline checks. PostgreSQL remains a
+later prerequisite for durable financial execution; no database-free payment
+workflow is approved or implemented.
+
+## Approval and ownership
+
+The user requested knowledgebase-first work, Giorgi's assigned tasks, and the
+project skeleton. The proposed first batch explicitly included repository
+instructions, local TypeScript/pnpm setup, protocol/domain foundations,
+offline tests, README, and knowledgebase updates. The user approved that batch
+with “do all this.”
+
+SC-01 in [sprints.md](sprints.md#scope-changes-and-follow-up-work) records the
+early-work exception. Giorgi temporarily covers Nini's S1-01–S1-02 skeleton and
+navigation implementation without changing accountable ownership. S1-04–S1-06
+and S1-11 remain Giorgi's work.
+
+This is not approval for live model calls, wallet creation, Devnet transactions,
+pushes, hosting, deployment, or submission. S0 constraints/spikes remain open.
+
+## Implemented files and behavior
+
+| Task | Files | Locally verified behavior |
+| --- | --- | --- |
+| S1-01 | Root `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, TypeScript/ESLint/Vitest configuration, app/package manifests and entry points | Eleven workspace projects including root; strict checks and project-reference compilation. Four apps and six shared packages follow planned boundaries. |
+| S1-02 | `AGENTS.md`, `README.md` | Knowledgebase-first instructions, ownership, approvals, actual commands, disabled-service boundaries, and maintenance rules. |
+| S1-04 | `packages/protocol/src/schemas.ts`, `json.ts` | Strict request/offer/acceptance/delivery/receipt/envelope schemas; exact positive u64 amounts; explicit unsupported versions; bounded text/JSON; duplicate-key rejection; exported JSON Schemas. |
+| S1-05 | `packages/protocol/src/canonical.ts` | RFC 8785 canonical accepted bytes, SHA-256 agreement binding, random 256-bit nonces, no Unicode normalization, lone-surrogate rejection. |
+| S1-06 | `packages/protocol/src/signatures.ts` | Node Ed25519 identity signatures; pinned-key/context verification; sender/recipient/job/version/timestamp/nonce binding; tampering and expired/future messages rejected. |
+| S1-11 | `packages/domain/src/index.ts` | Pure fixture-only transition rules; independent result acceptance and payment commitment guards; unresolved payments cannot cancel, expire, or restart settlement. |
+| Supporting offline checks | `packages/protocol/tests/protocol.test.ts`, `packages/domain/tests/state.test.ts`, `packages/test-support/src/index.ts` | Deterministic contracts and negative cases; ephemeral identity keys generated in memory, no payment keys. |
+
+`.env.example`, `.gitignore`, and the `infra/`, `scripts/`, and
+`.github/workflows/` boundary README files support the skeleton. They do not
+complete S1-03 readiness/configuration or S1-12 CI.
+
+The API, dashboard, service agent, payment worker, database, model adapter, and
+Solana integration export disabled markers only. They do not run services.
+Fixture addresses have valid byte encodings but are not provisioned or verified
+accounts. Receipt validation checks a contract, not a blockchain transaction.
+
+## Exact versions
+
+| Component | Version |
+| --- | --- |
+| Node.js | `24.14.0` |
+| pnpm | `8.15.0` |
+| TypeScript | `5.9.3` |
+| Node.js types | `24.10.1` |
+| Zod | `4.6.7` |
+| canonicalize | `5.1.0` |
+| ESLint / @eslint/js | `10.16.0` / `10.0.1` |
+| typescript-eslint | `8.74.0` |
+| Vitest | `5.1.2` |
+| AetherX protocol / extension | `1` / `urn:aetherx:commerce:v1` |
+
+Manifest versions are exact; the lockfile pins the dependency graph. Registry
+engine/peer metadata and actual local checks confirm this foundation's
+compatibility. A2A, Express, React/Vite, PostgreSQL clients, OpenAI, and Solana
+SDKs are deliberately not installed before their integration tasks.
+
+## Commands actually run
+
+| Command/check | Observed result |
+| --- | --- |
+| `pnpm install` | Created workspace links and the lockfile. |
+| `pnpm install --frozen-lockfile` | Passed with no resolution change. |
+| `pnpm check` | Type checking, linting, offline tests, and compilation passed. |
+| `pnpm test` | 64 passed, 0 failed, 0 skipped; two test files. Builds packages before tests. |
+| `pnpm audit` | No known vulnerabilities in the recorded graph at verification time. |
+| Independent Python canonical JSON/SHA-256 comparison | Fixture agreement hash matched the golden value below. |
+| Final `pnpm check` and `git diff --check` (2026-12-05T13:12:47Z record) | Passed after implementation/documentation updates; 64 tests passed. |
+| Repository-visible file validation | 86 local Markdown links/anchors resolved; 96 unique tasks and 8 gates remain unchecked; no trailing whitespace or private-key/API-key pattern matches across 59 files. This is a bounded pattern scan, not a full secrets audit. |
+
+A clean source snapshot, excluding `.git`, `node_modules`, ignored build files,
+and private configuration, was copied to
+`/tmp/opencode/aetherx-foundation-m9p7p099`. The snapshot had no preexisting
+dependencies or compiled output. Frozen installation, standalone tests,
+`pnpm check`, and audit all passed there. This is a same-machine clean-source
+check using the existing pnpm cache, not a fresh-machine release test.
+
+Golden hash for `agreementFixture()`:
+
+```text
+9cfbf7eb8df6133a05fb405fc69428cc9383c2331d86a3b731ec22990ee0c6de
+```
+
+The independent comparison used Python `json.dumps` with sorted keys, compact
+separators, and UTF-8, then `hashlib.sha256`. The fixture contains no floating
+point values. Unicode fixtures separately check RFC 8785 behavior and reject
+lone surrogates.
+
+## Review and fixes
+
+Review method: inline code inspection of all new runtime/configuration files,
+negative tests, dependency metadata/audit, and clean-source reproduction. No
+independent teammate review has happened.
+
+- Initial older Zod pin produced a high-severity audit advisory
+  `GHSA-mrhx-c7xc-m3w5`; upgraded to `4.6.7`.
+- Initial ESLint pin was deprecated; moved to verified compatible ESLint 10 and
+  typescript-eslint versions.
+- Initial canonicalize CommonJS typings failed NodeNext type checking; the
+  current ESM release passes.
+- Zod refinements initially attempted `BigInt` on invalid decimal/exponent
+  strings; guarded conversion now rejects them as validation failures.
+- Receipt signatures now validate decoded byte length rather than assuming
+  every valid 64-byte signature has 87–88 base58 characters.
+- Added explicit nested agreement-version rejection and a golden hash fixture.
+- Standalone tests now compile workspace dependencies first, preventing stale
+  or missing fixture imports.
+
+No unresolved local check failure was observed. pnpm 8 emits Node's
+`DEP0169` deprecation warning during installation/audit; no global tool was
+upgraded. A future toolchain change belongs to coordinated foundation work.
+
+## Remaining limits and handoff
+
+1. Nini must review the foundation before acceptance/merge. All claimed tasks
+   remain unchecked and in review; validation is not shared-branch acceptance.
+2. Confirm S0 team capacity, schedule, full rules, scenario, user feedback, and
+   any separate model/Devnet permissions. No requirements or approvals were invented.
+3. The first local output contract uses `product-content:v1`, bounded `ka`/`en`
+   strings, and decimals `0–9`. These are reviewable foundation choices, not
+   proof that the full first scenario or one exact mint has been agreed.
+4. Exported JSON Schemas cannot express every custom runtime refinement.
+   Consumers must use runtime checks for u64/base58 bounds, Unicode,
+   participant binding, deadline ordering, and agreement hashes.
+5. Signature verification does not implement registry discovery, durable replay
+   checks, user authorization, or record ownership. Persist replay outcomes
+   atomically with state changes in later S2 repositories.
+6. Domain evidence flags are internal fixture inputs, not grants of authority.
+   Durable locked records must supply evidence in real execution.
+7. No A2A, model, PostgreSQL, Solana RPC, account, payment, browser, or Compose
+   integration was tested. No real model usage, token cost, bilingual quality,
+   concurrency, crash recovery, or settlement safety is claimed.
+8. Failed payment retry remains disabled in this foundation. The later worker
+   must reconcile unresolved attempts and require fresh authorization before
+   any permitted replacement.
+9. No payment was attempted; there are no unresolved transaction signatures.
