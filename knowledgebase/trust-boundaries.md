@@ -1,6 +1,6 @@
 # AetherX — Trust and Revocation Boundaries (S0-10)
 
-**Status:** Proposed by Nini (Person 1) on 2026-12-05 for S0-10. IN_REVIEW: each decision in [§6](#6-decisions-to-accept) needs explicit acceptance from both Giorgi and Nini before S0-10 is complete.
+**Status:** Proposed by Nini (Person 1) on 2026-12-05 for S0-10. ACCEPTED at 2026-12-05T16:53:27Z: both Giorgi and Nini accepted every decision in [§6](#6-decisions-to-accept). Giorgi's acceptance was reported by Nini (see SC-07 in [sprints.md](sprints.md#scope-changes-and-follow-up-work)).
 **Nature:** Agreed product/security boundary, not implementation evidence. It changes no code and authorizes no live operation.
 **Sources:** [Architecture](aetherx-architecture.md) §4, §6, §7, §8.3 and §14; [product concept](aetherx-agentic-payments.md) §7, §8 and §11.
 
@@ -83,19 +83,19 @@ This document states what the MVP protects, who must be trusted for that protect
 
 ## 6. Decisions to accept
 
-S0-10 is complete when both teammates accept every row. Record acceptance as the UTC date and initials, or record the requested change.
+S0-10 is complete when both teammates accept every row. Record acceptance with the UTC date, or record the requested change. A later change to any row needs a new acceptance from both.
 
 | ID | Decision | Giorgi | Nini |
 | --- | --- | --- | --- |
-| TB-1 | Spending limits are backend-enforced; the payment worker, API, database, and operators are trusted parties. | Pending | Pending |
-| TB-2 | Only the payment worker holds the Devnet payment key; identity, model, and demo-login secrets follow the key table in §1. | Pending | Pending |
-| TB-3 | The durable signing authorization (S2-09) is the revocation cutoff; revocation after it cannot recall a payment. | Pending | Pending |
-| TB-4 | Any change to accepted terms requires a new offer, acceptance, and authorization; accepted terms are never edited. | Pending | Pending |
-| TB-5 | Unknown payments keep their reservation; no automatic rebuild or re-sign; a new attempt needs conclusive non-execution plus fresh authorization; otherwise manual investigation. | Pending | Pending |
-| TB-6 | Network fees are tracked separately from the test-token budget. | Pending | Pending |
-| TB-7 | Payment follows structural validation without a human quality gate; quality is not guaranteed; exposure is bounded by the per-job cap. | Pending | Pending |
-| TB-8 | Providers carry post-delivery non-payment risk; no escrow or disputes in the MVP. | Pending | Pending |
-| TB-9 | Devnet and an original test token only; the UI and documents must not imply real funds, production custody, or guaranteed quality. | Pending | Pending |
+| TB-1 | Spending limits are backend-enforced; the payment worker, API, database, and operators are trusted parties. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-2 | Only the payment worker holds the Devnet payment key; identity, model, and demo-login secrets follow the key table in §1. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-3 | The durable signing authorization (S2-09) is the revocation cutoff; revocation after it cannot recall a payment. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-4 | Any change to accepted terms requires a new offer, acceptance, and authorization; accepted terms are never edited. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-5 | Unknown payments keep their reservation; no automatic rebuild or re-sign; a new attempt needs conclusive non-execution plus fresh authorization; otherwise manual investigation. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-6 | Network fees are tracked separately from the test-token budget. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-7 | Payment follows structural validation without a human quality gate; quality is not guaranteed; exposure is bounded by the per-job cap. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-8 | Providers carry post-delivery non-payment risk; no escrow or disputes in the MVP. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
+| TB-9 | Devnet and an original test token only; the UI and documents must not imply real funds, production custody, or guaranteed quality. | Accepted 2026-12-05 (reported by Nini) | Accepted 2026-12-05 |
 
 ## 7. What this does not do
 

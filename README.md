@@ -17,7 +17,8 @@ and receives a signed synthetic bilingual result.
 The API, dashboard, service-agent runtime, database, model adapter, and payment
 worker production entry points remain disabled skeletons. A2A transport exists
 only for loopback fixtures; login, durable budget controls, RPC verification,
-transactions, and a user-facing workflow do not exist yet.
+transactions, and a user-facing workflow do not exist yet. An isolated A2A
+spike (`spikes/a2a`) separately checks SDK discovery and envelope byte integrity.
 
 Start with [knowledgebase/init.md](knowledgebase/init.md), then read the
 [backlog](knowledgebase/sprints.md) and [repository instructions](AGENTS.md).
@@ -137,6 +138,7 @@ startup is enabled. Do not expose these providers publicly.
 | `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
 | `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures, without supplied secrets or external services. |
 | `infra/`, `scripts/` | Documented ownership boundaries; no runnable infrastructure yet. |
+| `spikes/` | Isolated S0 feasibility spikes, not product code ([rules](spikes/README.md)). `spikes/a2a`: two provider processes and a buyer exchange signed envelopes over A2A JSON-RPC on loopback. |
 
 ## Configuration and safety
 
@@ -197,9 +199,10 @@ adapter separately validates SDK cards, rejects redirects, and restricts fetches
 to pinned loopback URLs. Non-local discovery and DNS/network protection remain
 future work. Matching registry terms does not authorize spending.
 
-Mainnet and real funds are prohibited. The approved initial batch excludes live
-model calls, wallet setup, Devnet transactions, pushes, publication, and
-deployment. Unknown payments must never trigger blind repayment.
+Mainnet and real funds are prohibited. SC-07 approves only Nini's A2A and
+Devnet test-token spikes (keys outside the repository); live model calls,
+publication, and deployment remain excluded. Unknown payments must never
+trigger blind repayment.
 
 ## Verification and next work
 
@@ -217,6 +220,9 @@ combined configuration/agreement checks passed 197 tests. Current local A2A
 checks pass 246 tests, including 38 new transport/provider/integration cases. See the
 [agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
 See [local A2A evidence](knowledgebase/foundation-evidence.md#local-a2a-fixture-integration-s1-08)
-for the SC-05 exception, actual compatibility checks, and limitations. Next
-resolve remaining S0 feasibility/approval requirements before persistence,
-model work, or settlement.
+for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
+evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
+S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
+Next: the Devnet transfer spike (S0-08), then stack pinning (S0-09) and the
+remaining S0 feasibility/approval requirements before persistence, model work,
+or settlement.

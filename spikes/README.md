@@ -1,0 +1,39 @@
+# Integration spikes (S0-05)
+
+Isolated S0 feasibility experiments. They prove that a dependency works with
+this repository; they are **not product code**. Apps and packages must not
+import from `spikes/`. Findings move into the product only through the normal
+backlog tasks (for example S1-08 for A2A transport, S3-04 for transfers).
+
+Approval: [SC-07](../knowledgebase/sprints.md#scope-changes-and-follow-up-work).
+Evidence: [spike evidence](../knowledgebase/spike-evidence.md).
+
+## Rules
+
+- Exact-pinned dependencies only, recorded in `pnpm-lock.yaml`. Each spike is a
+  private workspace package that `pnpm check` type-checks, lints, and builds.
+- Solana Devnet and an original test token only. No mainnet, real funds, or
+  real USDC. No model calls in these spikes.
+- **Keys never enter the repository.** Spike identity keys are ephemeral and
+  stay in memory. Devnet keypairs (S0-08) live outside the checkout in
+  `~/.aetherx-devnet/` with file mode `0600`; scripts must refuse a key path
+  inside the repository. `.gitignore` also blocks `*.keypair.json` and
+  `spikes/**/keys/` as a second line of defence.
+- Print only public data (public keys, endpoints, signatures, explorer links).
+  Never print, log, or commit private keys or signed transaction bytes.
+- Loopback only for A2A spikes; no public hosting.
+
+## A2A spike (S0-06)
+
+`spikes/a2a` starts two provider processes, each with its own ephemeral
+Ed25519 identity key. A third process acts as the buyer. It discovers each
+provider through its A2A agent card and sends a buyer-signed `REQUEST` over
+A2A JSON-RPC. It then verifies each provider-signed `OFFER` against the public
+key pinned at process start.
+
+```sh
+pnpm build
+pnpm --filter @aetherx/spike-a2a spike
+```
+
+The command prints a JSON report and exits non-zero if any check fails.
