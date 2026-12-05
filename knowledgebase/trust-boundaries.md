@@ -23,7 +23,7 @@ This document states what the MVP protects, who must be trusted for that protect
 
 **Limits that contain that risk.** Devnet only (mainnet is refused); an original AetherX test token, not real USDC; the payment wallet holds only the demo amount; the fee payer holds only the SOL needed for the demo.
 
-- *Implemented today:* `packages/config` refuses to start any process except the payment worker with `PAYMENT_KEY_FILE`, and refuses model and demo-login secrets in the payment worker. Configuration requires `devnet` and the pinned Devnet genesis hash.
+- *Implemented today:* when called, `packages/config` rejects `PAYMENT_KEY_FILE` for the API and service-agent profiles and rejects model and demo-login secrets for the payment-worker profile. The API and payment-worker profiles require the `devnet` literal and configured pinned Devnet genesis hash; the service-agent profile does not require Solana configuration. Production entry points do not call this validator yet (S1-03), and configuration checks do not verify an RPC's actual network or enforce key isolation.
 - *Planned:* worker isolation with restricted DB and network access and no generic signing endpoint (S3-03); separate DB roles (S2-01); secrets audit (S6-07).
 - *Not guaranteed:* trustless custody, enforceable on-chain delegation, key rotation, or protection from a malicious operator.
 
@@ -36,7 +36,7 @@ This document states what the MVP protects, who must be trusted for that protect
 | Before signing authorization | New authorization is blocked; safe cancellation releases the reservation (S2-11). |
 | After signing authorization | The payment continues through reconciliation. Revocation cannot recall it; the UI must say "authorized before revocation". |
 
-**Rechecked immediately before signing.** Policy revision, validity window, revocation, caps, allowlisted provider and destination, and the exact accepted agreement bytes. Any change to price, recipient, mint, scope, or deadline requires a new offer, acceptance, and authorization. Accepted terms are never edited in place. Human approval re-enters quoting (`NEEDS_APPROVAL → QUOTING`).
+**Rechecked before durable signing authorization.** Policy revision, validity window, revocation, caps, allowlisted provider and destination, and exact accepted agreement bytes are checked in the serialized policy-lock path. Immediately before signing, the worker verifies the persisted authorization and exact transaction/accepted terms. A later revocation does not retrospectively invalidate an authorization that already crossed the cutoff; the worker continues its authorized attempt through reconciliation. Any change to price, recipient, mint, scope, or deadline requires a new offer, acceptance, and authorization. Accepted terms are never edited in place. Human approval re-enters quoting (`NEEDS_APPROVAL → QUOTING`).
 
 - *Implemented today:* the domain contract requires durable signing-authorization evidence before `PAYMENT_PENDING`; the immutable acceptance check rejects changed offer terms (`apps/api/src/acceptance.ts`); offer selection enforces revocation, `validUntil`, destination allowlist, per-job cap, and available budget on a fixture policy; envelopes live at most 10 minutes and are bound to the accepted agreement (`assertEnvelopeMatchesAgreement`).
 - *Planned:* durable policies, reservations, and the serialized authorization/revocation path (S2-04, S2-08, S2-09); the UI showing the cutoff (S5-10).
@@ -100,3 +100,13 @@ S0-10 is complete when both teammates accept every row. Record acceptance with t
 ## 7. What this does not do
 
 It does not change product scope or code, and it does not approve wallet creation, Devnet transactions, model calls, or deployment. Those operations remain under blocker B-03 and S0-04.
+
+## 8. Technical review record
+
+**Reviewed at UTC:** 2026-12-05T17:08:12Z. **Reviewer:** OpenCode for Giorgi, using current source and the cited architecture/product boundaries. This is technical review, not either teammate's risk acceptance. The review snapshot did not contain the acceptance record; synchronization preserves Nini's SC-07 acceptance in §6. No decision is reopened by these wording corrections.
+
+- **S0-10-R1 (P2), corrected:** configuration validation is implemented, but production startup wiring is not. Section 1 now states the actual process-profile behavior and separates configured Devnet literals from runtime network verification and key isolation.
+- **S0-10-R2 (P2), corrected:** Section 2 now separates serialized pre-cutoff policy checks from pre-signing transaction checks. Revocation after the durable authorization cutoff cannot be treated as retroactive cancellation.
+- **Accepted risks, not implementation guarantees:** TB-7 explicitly permits payment for structurally valid but poor output; TB-8 leaves providers exposed without escrow. The accepted entries in §6 are preserved; changing either decision would require new teammate acceptance.
+- **Rules conflict:** the newly verified main GAIA rules mention callbacks and refunds, while this proposal excludes refunds/disputes. See the [official requirements mapping](sprints.md#s0-02-official-requirements-mapping). An organizer clarification or separately approved scope change is required; this review does not claim compliance or expand the MVP.
+- **Verification limits:** static code/document review only. No new application test, model call, wallet setup, transaction, publication, or deployment.

@@ -13,6 +13,7 @@ import { acceptSelectedOffer } from "./acceptance.js";
 import type { ImmutableAcceptance } from "./acceptance.js";
 import { selectOffer } from "./offer-selection.js";
 import type { FixtureSelectionPolicy, OfferResponse } from "./offer-selection.js";
+import { assertPinnedProviderCard } from "./provider-transport.js";
 
 /** Only literal IPv4 loopback fixture endpoints are supported by this adapter. */
 export function localEndpoint(endpoint: string): URL {
@@ -82,19 +83,7 @@ export async function connectLocalProvider(registry: ProviderRegistry, providerI
   const fetchImpl = fixtureFetch(pinned.endpoint, token);
   const response = await fetchImpl(`${endpoint.origin}/.well-known/agent-card.json`);
   const card = AgentCard.fromJSON(parseStrictJson(await response.text()));
-  const extension = card.capabilities?.extensions;
-  if (card.name !== providerId || card.supportedInterfaces.length !== 1 ||
-    card.supportedInterfaces[0]?.url !== pinned.endpoint ||
-    card.supportedInterfaces[0]?.protocolBinding !== "JSONRPC" ||
-    card.supportedInterfaces[0]?.protocolVersion !== "1.0" ||
-    card.supportedInterfaces[0]?.tenant ||
-    extension?.length !== 1 || extension[0]?.uri !== COMMERCE_EXTENSION || !extension[0]?.required ||
-    !card.defaultInputModes.includes("application/json") ||
-    !card.defaultOutputModes.includes("application/json") ||
-    !card.skills.some((skill) => skill.id === pinned.serviceId)) {
-    throw new Error("A2A card differs from pinned fixture capabilities");
-  }
-  registry.validateMetadata(providerId, extension[0].params);
+  assertPinnedProviderCard(registry, providerId, card);
   return new ClientFactory({
     transports: [new JsonRpcTransportFactory({ fetchImpl })],
     preferredTransports: ["JSONRPC"]
