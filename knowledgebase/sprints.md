@@ -12,7 +12,7 @@ This covers the full agreed MVP, not a production financial platform. Mainnet, r
 
 1. Read [init.md](init.md) and the relevant architecture sections.
 2. Check the [progress snapshot](#progress-snapshot), [activity board](#activity-board), and [blocker register](#blocker-register).
-3. Select an unchecked task whose prerequisites and implementation approval are satisfied.
+3. Find your assigned task in the [team allocation](#team-allocation), then check its prerequisites and implementation approval.
 4. Claim the task on the activity board before changing its implementation.
 5. Complete its acceptance condition and the [definition of done](#definition-of-done).
 6. Update its checkbox, evidence record, progress snapshot, and change log together.
@@ -24,7 +24,8 @@ Do not start code, dependency installation, wallet setup, external publication, 
 
 - Task IDs such as `S3-04` are stable. Do not renumber existing IDs when adding work.
 - `[ ]` means not done; `[x]` means accepted with evidence. Never check a task solely because code was written.
-- Unchecked tasks without an activity-board entry default to `TODO` and `Unassigned`.
+- Unchecked tasks without an activity-board entry default to `TODO`; their owner comes from the team allocation below. Assignment does not mean work has started.
+- Each task has one accountable owner. The other teammate reviews it; collaborators are recorded in the activity board or handoff.
 - Activity states are `IN_PROGRESS`, `BLOCKED`, and `IN_REVIEW`. Record owner and the latest UTC update there.
 - Completed tasks leave the activity board and receive a completion-evidence entry.
 - `BLOCKED`, deferred, failed, or partially completed work stays unchecked.
@@ -38,11 +39,83 @@ Do not start code, dependency installation, wallet setup, external publication, 
 
 ### Scheduling and Dependencies
 
-Sprints are ordered delivery milestones. Calendar dates, durations, estimates, and actual owners must be set after team capacity and the hackathon deadline are confirmed in `S0-01`; none are invented here.
+Sprints are ordered delivery milestones. Owners are assigned below. Calendar dates, durations, and estimates must be set after capacity and the hackathon deadline are confirmed in `S0-01`; none are invented here.
 
 The default dependency is the previous sprint's accepted gate. Within a sprint, tasks are listed in a suggested build order; a task also requires any components or explicitly named tasks it consumes. Independent documentation, fixtures, and UI mockups may proceed earlier with approval, but they do not prove an integration gate.
 
 The architecture's Gates 0–4 correspond to S0–S4. Architecture Gate 5 spans S5–S6. Architecture Gate 6 corresponds to S7.
+
+## Team Allocation
+
+**Person 0 = Giorgi. Person 1 = Nini.** This table is the source of truth for numbered task ownership. It assigns every existing numbered task exactly once without changing task IDs, acceptance criteria, or completion state.
+
+| Person | Primary responsibilities | Review responsibilities |
+| --- | --- | --- |
+| Giorgi — Person 0 | Agent protocol, coordinator/backend, AI, authentication, spending policies, result validation, and independent receipt verification. | Review Nini's transaction construction, worker isolation, recovery, UI financial claims, and infrastructure changes. |
+| Nini — Person 1 | Workspace/infrastructure, database migrations, payment worker and submission/recovery, dashboard, CI, and release packaging. | Review Giorgi's agreement signatures, authorization, budgets, model containment, and receipt verification. |
+
+`Sx-04–Sx-08` includes every task from 04 through 08 in that sprint. A comma separates distinct assignments.
+
+| Sprint | Giorgi — Person 0 | Nini — Person 1 | Gate coordinator |
+| --- | --- | --- | --- |
+| S0 | `S0-01–S0-04`, `S0-07`, `S0-11` | `S0-05–S0-06`, `S0-08–S0-10`, `S0-12` | Giorgi |
+| S1 | `S1-04–S1-11` | `S1-01–S1-03`, `S1-12` | Giorgi |
+| S2 | `S2-02–S2-08` | `S2-01`, `S2-09–S2-12` | Giorgi |
+| S3 | `S3-09–S3-11` | `S3-01–S3-08`, `S3-12` | Nini |
+| S4 | `S4-01–S4-09`, `S4-12` | `S4-10–S4-11` | Giorgi |
+| S5 | `S5-04`, `S5-11` | `S5-01–S5-03`, `S5-05–S5-10`, `S5-12` | Nini |
+| S6 | `S6-01–S6-02`, `S6-06`, `S6-08`, `S6-11–S6-12` | `S6-03–S6-05`, `S6-07`, `S6-09–S6-10` | Giorgi |
+| S7 | `S7-02–S7-04`, `S7-07`, `S7-11–S7-12` | `S7-01`, `S7-05–S7-06`, `S7-08–S7-10` | Giorgi |
+
+**Allocation baseline:** Giorgi owns 48 numbered tasks; Nini owns 48. These counts are not equal-effort estimates. Rebalance with both teammates' agreement if actual workload or skills differ, and record the change.
+
+Both teammates review every sprint gate. The coordinator collects evidence and updates the gate only after both have accepted it; a coordinator is not the gate's sole implementer or approver.
+
+### Component and Shared-File Ownership
+
+The following paths are proposed implementation locations, not existing code.
+
+| Area | Editing lead | Collaboration boundary |
+| --- | --- | --- |
+| `apps/api/`, `apps/service-agent/`, `packages/protocol/`, `packages/domain/`, `packages/llm/` | Giorgi | Nini supplies infrastructure/provider fixtures and reviews financial/security behavior. |
+| `apps/web/`, `apps/payment-worker/`, `infra/`, `.github/workflows/`, bootstrap/preflight scripts | Nini | Giorgi supplies authenticated API contracts and reviews permission/payment behavior. |
+| `packages/db/` migrations, roles, work leases, and settlement persistence | Nini | Agree schema and transaction boundaries with Giorgi before changes. |
+| `packages/db/` user/job/policy/message/provider repositories and reservation logic | Giorgi | Use Nini's agreed migrations; coordinate shared exports and lock ordering. |
+| `packages/solana/` construction, submission, and reconciliation | Nini | Giorgi owns receipt verification and its negative tests; keep separate modules and agree exports. |
+| Root manifests, lockfile, runtime configuration, and shared build files | Nini | Giorgi requests dependency changes; only one teammate regenerates the lockfile at a time. |
+| `knowledgebase/sprints.md`, `init.md`, architecture/concept updates, and README | Task owner | Coordinate edits; the author of a task PR updates its status/evidence after review, and the gate coordinator updates aggregate state. |
+
+Task ownership means end-to-end accountability, not permission to overwrite another teammate's work. For `S5-06`, Nini owns the approval UI/integration; Giorgi supplies or reviews backend acceptance/authorization changes. For `S2-09` and `S2-11`, Nini implements the payment-side ordering/release boundary together with Giorgi's policy/reservation contracts.
+
+### Two-Person Delivery Order
+
+1. **S0:** Giorgi confirms requirements, scenario, and authorization. After `S0-04`, Nini prepares `S0-05`; A2A/Devnet spikes and Giorgi's model spike can then run independently.
+2. **S1:** Nini lands the workspace/configuration foundation first. Giorgi then lands schemas/state contracts before protocol consumers; Nini develops CI and approved UI fixtures in parallel.
+3. **S2:** Agree schema, authorization cutoff, and lock order together. Nini lands migrations; Giorgi builds repositories/policies while Nini builds durable work and payment-side boundaries.
+4. **S3:** Nini lands transaction construction and durable payment interfaces. Giorgi develops receipt verification/negative tests against fixtures, then both test the actual integrated worker and accounting.
+5. **S4:** Giorgi builds live extraction/provider execution. Nini prepares evaluation fixtures and can start assigned S5 UI work against agreed API fixtures; live UI integration still requires its dependencies.
+6. **S5:** Giorgi supplies the authenticated event API and integration tests; Nini connects the dashboard and approval/result/receipt views. Merge backend contract changes before dependent UI changes.
+7. **S6–S7:** Run cross-review and failure rehearsals together. Nini packages the release and gathers payment/video evidence; Giorgi aligns docs, requirements, team information, and the approved submission.
+
+Early fixture/mock work never completes a live integration task or acceptance gate. Do not bypass sprint dependencies, implementation approval, or unknown-payment restrictions to keep a teammate busy.
+
+### Branch, Review, and Push Workflow
+
+This is a proposed workflow, not a record of branches or remotes already configured. No commits, pushes, PRs, or deployments have been made by assigning these tasks.
+
+- Use one feature branch per task or explicitly listed, tightly related task group: for example, `giorgi/s1-04-commerce-schemas` or `nini/s3-04-token-transfer`.
+- Start from the team's current shared integration branch after checking branch/remote configuration. Do not assume the base branch or remote is named `main` or `origin`.
+- Record owner, task IDs, branch, and affected files in the activity board before implementation.
+- Make small, scoped commits that reference task IDs. Include implementation, relevant tests, and necessary documentation; never include secrets, payment-key files, or unrelated edits.
+- Before pushing, inspect the diff and run the applicable checks. Push only your feature branch to the verified remote after push authorization.
+- Open a PR against the verified integration branch; request the other teammate's review. Include task IDs, checks actually run, acceptance evidence, and remaining limitations.
+- Push/review transitions a task to `IN_REVIEW`, not `[x]`. Mark complete only after acceptance, merge into the shared branch, and verification there; record the merged commit.
+- Merge prerequisite PRs first. A dependent branch/PR must name its prerequisite and cannot claim integration against missing changes.
+- Never force-push the shared branch, overwrite the other teammate's branch, or reset/discard their work. Coordinate conflicts in migrations, lockfiles, schemas, and backlog updates.
+- Synchronize current backlog changes before editing them. Preserve the other teammate's claims/evidence and update counts after merge.
+- New public publication, hosting, or final submission remains separately authorized; ordinary task assignment does not grant it.
+
+**First handoff:** Giorgi owns `S0-01–S0-04`; Nini waits for build/setup authorization before `S0-05`. Both can discuss constraints and review documents now. No task is marked started merely by this assignment.
 
 ## Progress Snapshot
 
@@ -50,14 +123,16 @@ Update this table when tasks or sprint status change. Counts include numbered ta
 
 | Sprint | Goal | State | Completed tasks | Gate accepted | Dates / owner |
 | --- | --- | --- | --- | --- | --- |
-| [S0](#s0--scope-approval-and-dependency-validation) | Scope, approval, and feasibility | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S2](#s2--persistence-authentication-and-permissions) | Durable jobs and financial permissions | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S3](#s3--solana-settlement-and-recovery) | Real Devnet settlement and safe recovery | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S4](#s4--live-ai-and-service-execution) | Bounded AI work and result acceptance | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S5](#s5--dashboard-approvals-and-receipts) | Complete user-facing workflow | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S6](#s6--security-integration-and-demo-hardening) | Adversarial checks and reliable demo | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
-| [S7](#s7--reproducible-release-and-hackathon-submission) | Reproducible release and submission | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S0](#s0--scope-approval-and-dependency-validation) | Scope, approval, and feasibility | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+| [S2](#s2--persistence-authentication-and-permissions) | Durable jobs and financial permissions | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+| [S3](#s3--solana-settlement-and-recovery) | Real Devnet settlement and safe recovery | NOT_STARTED | 0 / 12 | No | Unscheduled / Nini |
+| [S4](#s4--live-ai-and-service-execution) | Bounded AI work and result acceptance | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+| [S5](#s5--dashboard-approvals-and-receipts) | Complete user-facing workflow | NOT_STARTED | 0 / 12 | No | Unscheduled / Nini |
+| [S6](#s6--security-integration-and-demo-hardening) | Adversarial checks and reliable demo | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+| [S7](#s7--reproducible-release-and-hackathon-submission) | Reproducible release and submission | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+
+The final column names the gate coordinator; individual task owners are defined in the team allocation.
 
 **Overall baseline:** 0 / 96 numbered tasks complete; 0 / 8 gates accepted. These counts are not effort estimates.
 
@@ -67,7 +142,7 @@ Add a row when claiming an unchecked task. Remove the placeholder row when the f
 
 | Task ID | Status | Owner / agent | Updated at UTC | Branch / files | Next action or blocker |
 | --- | --- | --- | --- | --- | --- |
-| — | No tasks claimed | Unassigned | — | — | Confirm scope and authorization in S0. |
+| — | No tasks claimed | Owners assigned above | — | — | Giorgi confirms S0 scope/authorization; Nini prepares setup only after approval. |
 
 ## S0 — Scope, Approval, and Dependency Validation
 
@@ -299,13 +374,13 @@ These are planning prerequisites, not observed application failures. Replace `Pe
 
 | Blocker ID | Affected tasks | Status | Missing information / dependency | Owner | Next action |
 | --- | --- | --- | --- | --- | --- |
-| B-01 | S0-01 | Pending | Team capacity and deadline | Unassigned | Confirm with the team and schedule sprints. |
-| B-02 | S0-02, S7-11 | Pending | Main GAIA requirements and submission channel | Unassigned | Obtain supplied rules and map compliance. |
-| B-03 | S0-04, all implementation | Pending | Explicit authorization for build and external test operations | Unassigned | Record approval before starting those actions. |
-| B-04 | S0-06, S0-09 | Pending | A2A SDK/protocol compatibility in this repository | Unassigned | Run and record the approved integration spike. |
-| B-05 | S0-07, S4 | Pending | Model access, limits, and Georgian quality | Unassigned | Verify availability and sample output. |
-| B-06 | S0-08, S3 | Pending | Devnet RPC, test accounts/assets, and fee funding | Unassigned | Verify approved test-only bootstrap and transfer. |
-| B-07 | S0-11 | Pending | Real user coordination feedback | Unassigned | Run an authorized workflow walkthrough or document unresolved demand assumptions. |
+| B-01 | S0-01 | Pending | Team capacity and deadline | Giorgi | Confirm with Nini and schedule sprints. |
+| B-02 | S0-02, S7-11 | Pending | Main GAIA requirements and submission channel | Giorgi | Obtain supplied rules and map compliance. |
+| B-03 | S0-04, all implementation | Pending | Explicit authorization for build and external test operations | Giorgi | Record approval before starting those actions. |
+| B-04 | S0-06, S0-09 | Pending | A2A SDK/protocol compatibility in this repository | Nini | Run and record the approved integration spike; Giorgi reviews protocol assumptions. |
+| B-05 | S0-07, S4 | Pending | Model access, limits, and Georgian quality | Giorgi | Verify availability and sample output with Nini's evaluation review. |
+| B-06 | S0-08, S3 | Pending | Devnet RPC, test accounts/assets, and fee funding | Nini | Verify approved test-only bootstrap and transfer; Giorgi reviews receipt evidence. |
+| B-07 | S0-11 | Pending | Real user coordination feedback | Giorgi | Run an authorized workflow walkthrough or document unresolved demand assumptions. |
 
 When blocked work resumes, record what changed and the evidence that resolves the blocker. Do not remove the historical blocker silently.
 
@@ -334,6 +409,7 @@ Append entries for task claims, accepted completions, reopened work, blockers, s
 | Revision / time | Actor | Task IDs | Update | Evidence / next action |
 | --- | --- | --- | --- | --- |
 | Initial baseline | Documentation agent | All sprints | Created eight sprint checklists with 96 numbered tasks, eight gates, and progress/evidence/handoff records. No implementation completion claimed. | Validated task IDs, acceptance criteria, initial counts, and 59 local links/anchors across this file and `init.md`; confirm S0 prerequisites before implementation. |
+| Team allocation revision | Documentation agent | All sprints | Assigned Person 0 Giorgi and Person 1 Nini; added exhaustive ownership, cross-review, component boundaries, delivery handoffs, and branch/push guidance. All task/gate checkboxes remain unchanged. | Verify every numbered task has exactly one owner; no application code, commits, pushes, or external publication performed. |
 
 ## Release Checklist Mapping
 

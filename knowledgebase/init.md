@@ -7,7 +7,7 @@ This file is the navigation entry point for agents and contributors. Use the lin
 1. Read the [English product concept](aetherx-agentic-payments.md) for the problem, intended users, MVP, and scope.
 2. Use the [Georgian product concept](aetherx-agentic-payments.ka.md) when Georgian explanations are needed. It translates the same concept; it is not a separate product design.
 3. Read the relevant sections of the [architecture and technology plan](aetherx-architecture.md) before proposing or implementing technical changes.
-4. Read [sprints.md](sprints.md) for checkable tasks, prerequisites, current claims, blockers, completion evidence, and handoffs.
+4. Read [sprints.md](sprints.md) for Giorgi/Nini task ownership, checkable tasks, prerequisites, current claims, blockers, completion evidence, and handoffs.
 5. Inspect actual code, dependency files, and repository instructions before implementation. These documents describe plans, not proof that features exist.
 
 ## File Map
@@ -20,7 +20,7 @@ All paths in this table are relative to `knowledgebase/`.
 | [aetherx-agentic-payments.md](aetherx-agentic-payments.md) | English | Approved idea: personal-agent coordination, paid service agreements, user permissions, meaningful Solana integration, MVP, demo, hackathon criteria, and limitations. |
 | [aetherx-agentic-payments.ka.md](aetherx-agentic-payments.ka.md) | Georgian | Georgian version of the product concept, with corresponding numbered sections. |
 | [aetherx-architecture.md](aetherx-architecture.md) | English | Proposed technology stack, component boundaries, A2A extension, identity, signing, state/data model, budget controls, Devnet settlement/recovery, model design, alternatives, repository layout, build gates, tests, and sources. |
-| [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, checkable stable task IDs, dependencies, acceptance conditions, progress, active ownership, blockers, evidence, handoffs, scope changes, and update log. |
+| [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, stable checkable task IDs, Giorgi/Nini ownership, dependencies, acceptance conditions, progress, blockers, evidence, handoffs, branch/push workflow, scope changes, and update log. |
 
 ## Topic Lookup
 
@@ -42,6 +42,7 @@ All paths in this table are relative to `knowledgebase/`.
 | Where should future implementation files live? | Architecture, [§11 Proposed Repository Structure and Files Affected](aetherx-architecture.md#11-proposed-repository-structure-and-files-affected). These paths are proposed, not existing code. |
 | In what order should we build, and what proves each step works? | Architecture, [§12 Build Plan with Independent Verification Gates](aetherx-architecture.md#12-build-plan-with-independent-verification-gates). |
 | What tasks are done, active, blocked, or available next? | Sprint backlog, [Progress Snapshot](sprints.md#progress-snapshot), [Activity Board](sprints.md#activity-board), and [Blocker Register](sprints.md#blocker-register). |
+| Which tasks belong to Giorgi or Nini, and how should they push changes? | Sprint backlog, [Team Allocation](sprints.md#team-allocation), [Component and Shared-File Ownership](sprints.md#component-and-shared-file-ownership), [Two-Person Delivery Order](sprints.md#two-person-delivery-order), and [Branch, Review, and Push Workflow](sprints.md#branch-review-and-push-workflow). |
 | How should agents claim tasks, mark completion, and leave updates? | Sprint backlog, [Tracking Rules](sprints.md#tracking-rules), [Definition of Done](sprints.md#definition-of-done), [Completion Evidence](sprints.md#completion-evidence), [Agent Handoffs](sprints.md#agent-handoffs), and [Change Log](sprints.md#change-log). |
 | What must be tested? | Architecture, [§13 Verification Matrix](aetherx-architecture.md#13-verification-matrix); product concept, [§13 Acceptance Checks and Submission Evidence](aetherx-agentic-payments.md#13-acceptance-checks-and-submission-evidence). |
 | What should the demo show? | Product concept, [§10 Demo Plan](aetherx-agentic-payments.md#10-demo-plan). |
