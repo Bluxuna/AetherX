@@ -251,8 +251,9 @@ user's SC-06 tracking exception, without an additional teammate approval:
 S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12. S1-03 startup wiring and S1-07
 non-local transport protection were incomplete at that record. Nini's PR #9
 records acceptance of S0-10 and S1-03, bringing progress to **12/96** tasks:
-Giorgi **7/48**, Nini **5/48**. The protected transport and session handlers
-remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
+Giorgi **7/48**, Nini **5/48**. S0-05 and S0-06 then completed through PR #9,
+bringing progress to **14/96** (Nini **7/48**). The protected transport and
+session handlers remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
 does not authorize live work or payments.
 
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
@@ -265,6 +266,7 @@ See [local A2A evidence](knowledgebase/foundation-evidence.md#local-a2a-fixture-
 for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
 evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
 S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
-Next: the Devnet transfer spike (S0-08), then stack pinning (S0-09) and the
+The Devnet transfer spike (S0-08) is verified on Devnet and completes on merge.
+Next: stack pinning (S0-09) and the
 remaining S0 feasibility/approval requirements before persistence, model work,
 or settlement.

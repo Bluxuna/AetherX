@@ -12,6 +12,7 @@
     { "path": "apps/service-agent" },
     { "path": "apps/payment-worker" },
     { "path": "apps/web" },
-    { "path": "spikes/a2a" }
+    { "path": "spikes/a2a" },
+    { "path": "spikes/devnet" }
   ]
 }

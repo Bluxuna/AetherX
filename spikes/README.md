@@ -37,3 +37,28 @@ pnpm --filter @aetherx/spike-a2a spike
 ```
 
 The command prints a JSON report and exits non-zero if any check fails.
+
+## Devnet transfer spike (S0-08)
+
+`spikes/devnet` creates an original 6-decimal test mint on Devnet. It sends one
+`transferChecked` with an `aetherx:v1:<agreement hash>` memo, then verifies the
+finalized transaction with plain JSON-RPC. Keys stay in `~/.aetherx-devnet`
+(mode `0600`), outside the repository.
+
+```sh
+pnpm build
+pnpm --filter @aetherx/spike-devnet spike         # Devnet; payer needs test SOL
+pnpm --filter @aetherx/spike-devnet spike:local   # rehearsal on solana-test-validator
+```
+
+The public Devnet RPC no longer serves airdrops. Fund the printed payer address
+at https://faucet.solana.com.
+
+For the local rehearsal, first start the validator with its ledger outside the
+repository:
+
+```sh
+solana-test-validator --ledger /tmp/aetherx-test-ledger --reset --bind-address 127.0.0.1
+```
+
+The local report is labelled as not being S0-08 evidence.

@@ -1,0 +1,19 @@
+{
+  "name": "@aetherx/spike-devnet",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "S0-08 isolated Devnet test-token transfer spike. Not product code. Devnet only.",
+  "scripts": {
+    "spike": "node dist/run.js",
+    "spike:local": "SPIKE_NETWORK=local node dist/run.js"
+  },
+  "dependencies": {
+    "@aetherx/protocol": "workspace:*",
+    "@aetherx/test-support": "workspace:*",
+    "@solana-program/memo": "0.16.0",
+    "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.18.0",
+    "@solana/kit": "8.6.0"
+  }
+}
