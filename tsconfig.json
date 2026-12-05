@@ -1,0 +1,15 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/protocol" },
+    { "path": "packages/domain" },
+    { "path": "packages/db" },
+    { "path": "packages/llm" },
+    { "path": "packages/solana" },
+    { "path": "packages/test-support" },
+    { "path": "apps/api" },
+    { "path": "apps/service-agent" },
+    { "path": "apps/payment-worker" },
+    { "path": "apps/web" }
+  ]
+}

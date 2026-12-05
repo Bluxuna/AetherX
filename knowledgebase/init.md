@@ -21,6 +21,7 @@ All paths in this table are relative to `knowledgebase/`.
 | [aetherx-agentic-payments.ka.md](aetherx-agentic-payments.ka.md) | Georgian | Georgian version of the product concept, with corresponding numbered sections. |
 | [aetherx-architecture.md](aetherx-architecture.md) | English | Proposed technology stack, component boundaries, A2A extension, identity, signing, state/data model, budget controls, Devnet settlement/recovery, model design, alternatives, repository layout, build gates, tests, and sources. |
 | [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, stable checkable task IDs, Giorgi/Nini ownership, dependencies, acceptance conditions, progress, blockers, evidence, handoffs, branch/push workflow, scope changes, and update log. |
+| [foundation-evidence.md](foundation-evidence.md) | English | Implemented local workspace/protocol/domain foundation, exact dependency versions, 64 offline tests, clean-source verification, approval exception, review fixes, and remaining integration limits. Not sprint-gate acceptance. |
 
 ## Topic Lookup
 
@@ -39,7 +40,7 @@ All paths in this table are relative to `knowledgebase/`.
 | Which model is proposed, and what should AI never control? | Product concept, [§5 AI Responsibilities](aetherx-agentic-payments.md#5-ai-responsibilities); architecture, [§8 Model Design, Quality, and Cost](aetherx-architecture.md#8-model-design-quality-and-cost). |
 | How should UI progress, approvals, receipts, and logs work? | Architecture, [§9 User Experience and Observability](aetherx-architecture.md#9-user-experience-and-observability). |
 | Why not Python, Next.js, x402, an agent framework, or custom escrow by default? | Architecture, [§10 Alternatives and Tradeoffs](aetherx-architecture.md#10-alternatives-and-tradeoffs). |
-| Where should future implementation files live? | Architecture, [§11 Proposed Repository Structure and Files Affected](aetherx-architecture.md#11-proposed-repository-structure-and-files-affected). These paths are proposed, not existing code. |
+| Where do implementation files live? | Architecture, [§11 Proposed Repository Structure and Files Affected](aetherx-architecture.md#11-proposed-repository-structure-and-files-affected), and the root [README](../README.md#workspace). App/package boundaries now exist; most runtime integrations remain disabled skeletons. |
 | In what order should we build, and what proves each step works? | Architecture, [§12 Build Plan with Independent Verification Gates](aetherx-architecture.md#12-build-plan-with-independent-verification-gates). |
 | What tasks are done, active, blocked, or available next? | Sprint backlog, [Progress Snapshot](sprints.md#progress-snapshot), [Activity Board](sprints.md#activity-board), and [Blocker Register](sprints.md#blocker-register). |
 | Which tasks belong to Giorgi or Nini, and how should they push changes? | Sprint backlog, [Team Allocation](sprints.md#team-allocation), [Component and Shared-File Ownership](sprints.md#component-and-shared-file-ownership), [Two-Person Delivery Order](sprints.md#two-person-delivery-order), and [Branch, Review, and Push Workflow](sprints.md#branch-review-and-push-workflow). |
@@ -49,6 +50,8 @@ All paths in this table are relative to `knowledgebase/`.
 | What is out of scope, and what is not guaranteed? | Product concept, [§11 Scope Boundaries and Limitations](aetherx-agentic-payments.md#11-scope-boundaries-and-limitations); architecture, [§14 Remaining Risks and Production Boundary](aetherx-architecture.md#14-remaining-risks-and-production-boundary). |
 | How does the idea match judging criteria and submission requirements? | Product concept, [§12 Hackathon Alignment](aetherx-agentic-payments.md#12-hackathon-alignment) and [§13 Acceptance Checks and Submission Evidence](aetherx-agentic-payments.md#13-acceptance-checks-and-submission-evidence). |
 | Where are official technical references and unverified assumptions? | Architecture, [§1 Current Architecture and Evidence](aetherx-architecture.md#1-current-architecture-and-evidence) and [§15 Sources and Verification Limits](aetherx-architecture.md#15-sources-and-verification-limits). |
+| Which code and checks exist today? | [Foundation evidence](foundation-evidence.md#implemented-files-and-behavior), [actual verification](foundation-evidence.md#commands-actually-run), root [README](../README.md), and [AGENTS.md](../AGENTS.md). |
+| Is the first foundation push ready, and what is implemented versus partial? | Sprint [First Push Readiness](sprints.md#first-push-readiness) and the [fresh foundation recheck](foundation-evidence.md#first-push-recheck). Ready for a user commit/review push; no push or acceptance is claimed. |
 
 For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use the same numbered section as the English concept. No Georgian architecture translation currently exists.
 
@@ -56,7 +59,8 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 
 - The product concept is approved as an idea. The architecture is a proposed implementation plan, not blanket approval to build or deploy it.
 - The sprint backlog tracks the agreed MVP, not a production financial platform. Keep its checkboxes and evidence current; do not treat listed tasks as already implemented or automatically authorized.
-- At the time this index was updated, the repository contained documentation only. The root [README.md](../README.md) was empty; no application code, dependency manifests, Docker configuration, or CI existed.
+- The repository now contains a pinned TypeScript/pnpm workspace, runtime commerce schemas, canonical hashing, identity signatures, guarded domain transitions, and 64 passing offline tests. See [foundation evidence](foundation-evidence.md) and the populated [README.md](../README.md). App/integration entry points remain disabled; Docker and runnable CI do not exist yet.
+- The user's “do all this” approval permits the local foundation batch and temporary skeleton coverage for Nini only. [SC-01](sprints.md#scope-changes-and-follow-up-work) records the early dependency exception. No sprint gate, live model/Devnet operation, push, or deployment is approved or completed by these checks.
 - Use Solana Devnet and test funds only. Real funds and mainnet payments are prohibited for this hackathon.
 - The selected design uses off-chain agent communication and on-chain settlement, not an on-chain record of every conversation.
 - MVP spending limits are backend-enforced. Do not describe them as smart-contract-enforced permissions or trustless custody.

@@ -2,7 +2,7 @@
 
 **Purpose:** The working backlog and handoff record for the complete hackathon MVP described in the [product concept](aetherx-agentic-payments.md) and [architecture](aetherx-architecture.md).
 
-**Baseline:** Planning documents exist; application implementation has not started. All implementation tasks and sprint gates below are unchecked. Creating this backlog does not mean its tasks have been completed or that application implementation has been approved.
+**Baseline:** The user approved local workspace and protocol/domain foundation work on 2026-12-05. Sprint gates remain unchecked; early foundation work is an explicit dependency exception, not feasibility or integration acceptance.
 
 **Scope:** One personal-agent coordinator, two independent service-agent processes, bounded bilingual content work, user-controlled spending, verified Solana Devnet payments, failure handling, UI, tests, run instructions, and submission evidence.
 
@@ -18,7 +18,7 @@ This covers the full agreed MVP, not a production financial platform. Mainnet, r
 6. Update its checkbox, evidence record, progress snapshot, and change log together.
 7. Leave a handoff if any work remains.
 
-Do not start code, dependency installation, wallet setup, external publication, or transactions merely because this file lists them. Obtain authorization for the applicable operation. This request authorizes creating the backlog and updating its knowledgebase index only.
+Do not start code, dependency installation, wallet setup, external publication, or transactions merely because this file lists them. Obtain authorization for the applicable operation. The original backlog request authorized documentation only. The later “do all this” approval permits the local foundation batch described in the scope-change record, including dependency installation, but not model calls, wallet setup, transactions, pushes, or deployment.
 
 ## Tracking Rules
 
@@ -73,7 +73,7 @@ Both teammates review every sprint gate. The coordinator collects evidence and u
 
 ### Component and Shared-File Ownership
 
-The following paths are proposed implementation locations, not existing code.
+The following paths define editing ownership. App/package boundaries now exist as local skeletons; most integration modules and operational files remain planned. See [foundation evidence](foundation-evidence.md) for implemented behavior.
 
 | Area | Editing lead | Collaboration boundary |
 | --- | --- | --- |
@@ -123,8 +123,8 @@ Update this table when tasks or sprint status change. Counts include numbered ta
 
 | Sprint | Goal | State | Completed tasks | Gate accepted | Dates / owner |
 | --- | --- | --- | --- | --- | --- |
-| [S0](#s0--scope-approval-and-dependency-validation) | Scope, approval, and feasibility | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
-| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
+| [S0](#s0--scope-approval-and-dependency-validation) | Scope, approval, and feasibility | IN_PROGRESS | 0 / 12 | No | Unscheduled / Giorgi |
+| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | IN_PROGRESS | 0 / 12 | No | Unscheduled / Giorgi |
 | [S2](#s2--persistence-authentication-and-permissions) | Durable jobs and financial permissions | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
 | [S3](#s3--solana-settlement-and-recovery) | Real Devnet settlement and safe recovery | NOT_STARTED | 0 / 12 | No | Unscheduled / Nini |
 | [S4](#s4--live-ai-and-service-execution) | Bounded AI work and result acceptance | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
@@ -136,13 +136,41 @@ The final column names the gate coordinator; individual task owners are defined 
 
 **Overall baseline:** 0 / 96 numbered tasks complete; 0 / 8 gates accepted. These counts are not effort estimates.
 
+### First Push Readiness
+
+**Updated at UTC:** 2026-12-05T13:16:37Z.
+**Status:** Local foundation is ready to commit and push for review, not a runnable MVP or accepted sprint.
+**Branch:** `giorgi/foundation-protocol`.
+**Configured remote:** `origin` = `git@github.com:Bluxuna/AetherX.git`.
+**Git state:** Uncommitted working changes. No commit, push, PR, or merge was made by this readiness update. The user will perform the GitHub push.
+
+| Task | Implementation status | Acceptance status |
+| --- | --- | --- |
+| S1-01 | Implemented: pinned TypeScript/pnpm workspace and strict local commands. | IN_REVIEW; Nini's review and shared-branch verification remain. |
+| S1-02 | Implemented: knowledgebase-first repository navigation and instructions. | IN_REVIEW; Nini's review and shared-branch verification remain. |
+| S1-04 | Implemented: bounded versioned commerce schemas. | IN_REVIEW; Nini's review and shared-branch verification remain. |
+| S1-05 | Implemented: canonical agreement bytes and hashes. | IN_REVIEW; Nini's review and shared-branch verification remain. |
+| S1-06 | Implemented: Ed25519 identity envelopes and signature checks. | IN_REVIEW; Nini's review and shared-branch verification remain. |
+| S1-11 | Implemented: guarded fixture-only domain transitions. | IN_REVIEW; Nini's review and shared-branch verification remain. |
+| S0-04 | Partial: local build approval recorded; live model/Devnet operations remain excluded. | IN_REVIEW for the recorded local scope; not accepted. |
+| S1-03 | Partial supporting files only: environment placeholders and ignored private paths. No startup validation/readiness. | Unchecked; full implementation remains TODO. |
+| S1-12 | Partial supporting files only: offline tests exist. No runnable CI workflow. | Unchecked; full implementation remains TODO. |
+
+**Fresh verification:** `pnpm check` passed with 64 tests, 0 failures, and 0 skips; type checks, lint, and build passed. `pnpm audit` reported no known vulnerabilities. `git diff --check` passed. A bounded scan of all 59 repository-visible files found no private environment files, generated/private paths, or tested private-key/API-key/GitHub-token patterns. This is not a full security audit.
+
+**Before the user pushes:** Review and stage only the intended foundation files, inspect the staged diff, create a commit, then push the feature branch to the configured remote. Remote credentials/reachability were not tested. Request Nini's review before merge. Record the actual commit/push/merge evidence only after those actions occur; keep task and gate checkboxes unchanged until acceptance.
+
+**Database decision:** The current foundation needs no database. PostgreSQL remains planned for durable permissions, concurrent reservations, replay handling, and payment recovery in S2. Deferring database setup for the current offline foundation does not remove those tasks or approve database-free payment execution.
+
 ## Activity Board
 
 Add a row when claiming an unchecked task. Remove the placeholder row when the first real entry is added.
 
 | Task ID | Status | Owner / agent | Updated at UTC | Branch / files | Next action or blocker |
 | --- | --- | --- | --- | --- | --- |
-| — | No tasks claimed | Owners assigned above | — | — | Giorgi confirms S0 scope/authorization; Nini prepares setup only after approval. |
+| S0-04 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:16:37Z | `giorgi/foundation-protocol`; knowledgebase; uncommitted | Local build approval recorded in SC-01; review scope. User handles the first review push; external model/Devnet operations remain unauthorized. |
+| S1-01–S1-02 | IN_REVIEW | Nini accountable; Giorgi / OpenCode covers approved foundation batch | 2026-12-05T13:16:37Z | `giorgi/foundation-protocol`; root manifests, apps, packages, AGENTS.md; uncommitted | Ready for the user's first review commit/push after fresh local checks. Nini reviews; no merge or gate acceptance yet. |
+| S1-04–S1-06, S1-11 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:16:37Z | `giorgi/foundation-protocol`; packages/protocol, packages/domain; uncommitted | 64 offline tests and all local checks re-passed. Ready for review push; Nini reviews runtime contracts and fixture-only state boundaries. |
 
 ## S0 — Scope, Approval, and Dependency Validation
 
@@ -364,7 +392,7 @@ Append one row per completed task or gate. For large outputs, link a public-safe
 
 | Task / gate ID | Accepted at UTC | Owner / reviewer | Files / commit | Tests or acceptance evidence | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | No project-task completion evidence recorded yet. | All tasks remain unchecked. |
+| — | — | — | — | No accepted project-task completion evidence yet. Local candidate evidence is in [foundation-evidence.md](foundation-evidence.md). | All tasks remain unchecked pending cross-review, merge, and shared-branch verification. |
 
 Use real paths, command results, signatures, and URLs only after they exist. Do not create placeholder success reports.
 
@@ -376,7 +404,7 @@ These are planning prerequisites, not observed application failures. Replace `Pe
 | --- | --- | --- | --- | --- | --- |
 | B-01 | S0-01 | Pending | Team capacity and deadline | Giorgi | Confirm with Nini and schedule sprints. |
 | B-02 | S0-02, S7-11 | Pending | Main GAIA requirements and submission channel | Giorgi | Obtain supplied rules and map compliance. |
-| B-03 | S0-04, all implementation | Pending | Explicit authorization for build and external test operations | Giorgi | Record approval before starting those actions. |
+| B-03 | S0-04, external implementation/test operations | Partially resolved | Local foundation/dependency installation approved and verified; model calls, wallet setup, Devnet tests, pushes, and deployment are not approved | Giorgi | Review the local foundation; request separate external-operation approval before live spikes. |
 | B-04 | S0-06, S0-09 | Pending | A2A SDK/protocol compatibility in this repository | Nini | Run and record the approved integration spike; Giorgi reviews protocol assumptions. |
 | B-05 | S0-07, S4 | Pending | Model access, limits, and Georgian quality | Giorgi | Verify availability and sample output with Nini's evaluation review. |
 | B-06 | S0-08, S3 | Pending | Devnet RPC, test accounts/assets, and fee funding | Nini | Verify approved test-only bootstrap and transfer; Giorgi reviews receipt evidence. |
@@ -390,7 +418,8 @@ Add a handoff when an agent stops, work changes owner, or a task remains incompl
 
 | Task IDs | From / to | Updated at UTC | What changed | Validation actually run | Remaining work / exact next action |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | Backlog baseline only; no implementation started. | Application tests not run. | Begin with scope and approval checks in S0. |
+| S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | Giorgi / OpenCode to Nini for review | 2026-12-05T13:10:52Z | Uncommitted `giorgi/foundation-protocol`: root workspace/configuration, app/package boundaries, protocol/domain code, README/AGENTS.md, and knowledgebase. See [evidence](foundation-evidence.md). | Frozen clean-source install, standalone tests (64 passed), strict checks, lint, build, audit, independent golden hash comparison. | Review and merge only with authorization. Resolve S0 capacity/rules/scenario and separately approve any live spikes. No local check failure or payment attempt; no unresolved signatures. |
+| S1-01–S1-02, S1-04–S1-06, S1-11 | Giorgi / OpenCode to user for first push; Nini for review | 2026-12-05T13:16:37Z | Updated readiness/status in `sprints.md`, `init.md`, and `foundation-evidence.md`; runtime code unchanged. Uncommitted `giorgi/foundation-protocol`, configured GitHub remote `origin`. | Fresh `pnpm check` (64 passed), audit, diff whitespace check, and bounded 59-file publication scan passed. | User reviews/stages/commits and pushes the feature branch. No agent commit/push or live operations. Nini reviews before merge; record actual Git evidence afterward. |
 
 Handoffs must name affected files, active branch/commit where available, known failures, and unresolved payment signatures if relevant. A new agent must inspect those records and current files before continuing.
 
@@ -398,7 +427,7 @@ Handoffs must name affected files, active branch/commit where available, known f
 
 Record approved scope changes here with their task IDs, rationale, effect on gates, and approval reference. If defects emerge, append new IDs such as `S6-13` instead of renumbering existing tasks.
 
-**Current scope changes:** None recorded.
+**SC-01 — Approved early foundation batch (2026-12-05).** The user requested Giorgi's tasks plus a project skeleton, then approved the proposed batch with “do all this.” This permits local dependency installation, repository instructions, the architecture-aligned skeleton, protocol schemas/hashing/signatures, domain state transitions, offline tests, README, and knowledgebase updates. Giorgi temporarily covers Nini's S1-01–S1-02 foundation work without changing accountable ownership. S1-04–S1-06 and S1-11 may proceed before S0-GATE for offline foundation work only. No S0/S1 gate or live integration is implied. Model calls, wallets, transactions, pushes, and deployment remain excluded. S1-03 and S1-12 are not claimed as fully implemented by skeleton files.
 
 Potential later work is not part of the sprint completion target: escrow/fair exchange, enforceable on-chain delegation, production identity/custody, broad third-party interoperability, x402 adapters, and open discovery. These require separate architecture, security review, and approval. Mainnet work is not part of this hackathon.
 
@@ -410,6 +439,9 @@ Append entries for task claims, accepted completions, reopened work, blockers, s
 | --- | --- | --- | --- | --- |
 | Initial baseline | Documentation agent | All sprints | Created eight sprint checklists with 96 numbered tasks, eight gates, and progress/evidence/handoff records. No implementation completion claimed. | Validated task IDs, acceptance criteria, initial counts, and 59 local links/anchors across this file and `init.md`; confirm S0 prerequisites before implementation. |
 | Team allocation revision | Documentation agent | All sprints | Assigned Person 0 Giorgi and Person 1 Nini; added exhaustive ownership, cross-review, component boundaries, delivery handoffs, and branch/push guidance. All task/gate checkboxes remain unchanged. | Verify every numbered task has exactly one owner; no application code, commits, pushes, or external publication performed. |
+| 2026-12-05T13:03:52Z | Giorgi / OpenCode | S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | Claimed the approved local foundation batch on `giorgi/foundation-protocol`; recorded SC-01 and partial resolution of B-03. | User approval: “do all this” following the explicit batch plan. Existing working tree was clean; no external financial/model operations authorized. |
+| 2026-12-05T13:10:52Z | Giorgi / OpenCode | S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | Implemented the local foundation; moved claims to IN_REVIEW and added actual evidence/handoff. Updated README, index, and architecture status. | 64 offline tests and clean-source checks passed; audit reports no known vulnerabilities. No accepted tasks/gates, commit, push, model call, wallet, or transaction claimed. Nini cross-review remains. |
+| 2026-12-05T13:16:37Z | Giorgi / OpenCode | S0-04, S1-01–S1-06, S1-11–S1-12 | Added first-push readiness, explicit implemented-versus-partial status, and database deferral boundaries at the user's request. Rechecked the unchanged foundation and left all acceptance checkboxes/counts intact. | Fresh 64-test check, audit, diff check, and bounded publication scan passed. User performs commit/push; no GitHub publication or acceptance was claimed. |
 
 ## Release Checklist Mapping
 

@@ -2,21 +2,39 @@
 
 > Build a small agreement and payment layer for independently running personal and service agents. Use standard agent communication off-chain, deterministic financial controls, and verified test-token settlement on Solana Devnet.
 
-**Status:** Proposed architecture, not an implemented system. The user requested this document; application implementation requires separate approval.
+**Status:** Proposed MVP architecture with a locally implemented foundation. The user's later “do all this” approval covers local workspace/protocol/domain work only; live integrations and sprint gates remain unverified.
 
 **Scope:** The [English concept](aetherx-agentic-payments.md) and [Georgian concept](aetherx-agentic-payments.ka.md). This architecture preserves direct agent coordination and permission-bound payments, not the original idea of placing every conversation message on-chain.
 
 ## 1. Current Architecture and Evidence
 
-The repository currently contains concept documents, a knowledgebase marker, and an empty `README.md`.
+The original architecture baseline contained concept documents, a knowledgebase marker, and an empty `README.md`.
 
-No repository-local `AGENTS.md`, `docs/`, ADRs, application code, dependency manifests, Dockerfiles, or CI configuration were found. There is no existing implementation, AI pipeline, model configuration, build convention, or measured performance to preserve.
+At that baseline, no repository-local `AGENTS.md`, `docs/`, ADRs, application code, dependency manifests, Dockerfiles, or CI configuration were found. There was no implementation, AI pipeline, model configuration, build convention, or measured performance to preserve.
 
 Technology choices below are recommendations, not discoveries about an existing stack. Official documentation was consulted for A2A, Solana Kit, token and memo clients, structured model outputs, PostgreSQL locking, and x402. Sources and verification limits appear at the end.
 
+### Implemented foundation (2026-12-05)
+
+The architecture-aligned app/package directories, exact dependency manifests,
+lockfile, strict TypeScript checks, linting, offline tests, and repository
+instructions now exist. Protocol contracts implement versioned bounded
+messages, canonical agreement hashes, and Ed25519 identity envelopes. Domain
+rules model result acceptance separately from payment commitment.
+
+The API, web UI, provider runtime, database, model adapter, payment worker, and
+Solana integration remain disabled skeletons. No A2A transport, durable budget
+reservation, signing worker, or verified receipt exists. The 64 passing offline
+tests and same-machine clean-source check do not complete any integration gate.
+
+See [foundation evidence](foundation-evidence.md) for exact versions, actual
+checks, the SC-01 approval exception, provisional local contract choices, and
+Nini's outstanding review. The rest of this document continues to describe the
+target MVP unless explicitly identified as implemented.
+
 ### Assumptions that affect the recommendation
 
-- The team can work in TypeScript. Its actual skills, size, and deadline are unknown.
+- The team can work in TypeScript. Giorgi and Nini are assigned; actual skills, capacity, and deadline remain unknown.
 - The MVP has one authenticated demo user, two preconfigured service providers, and one allowed test-token mint.
 - Services process small, non-sensitive product briefs and return bounded JSON results.
 - The hackathon allows ordinary Devnet token settlement without a custom program, as stated in the supplied rules.
@@ -362,7 +380,7 @@ A later x402 adapter can expose a fixed-price API service, but first verify the 
 
 ## 11. Proposed Repository Structure and Files Affected
 
-The only file created for this request is this architecture document. The following paths are a proposed implementation layout, not existing files:
+This layout was proposed in the original architecture request. The app/package boundaries now exist as a local foundation; operational scripts, Compose, and CI files shown below remain planned:
 
 ```text
 apps/
@@ -388,7 +406,7 @@ knowledgebase/
   aetherx-architecture.md
 ```
 
-Implementation will also require package manifests, a lockfile, TypeScript/lint configuration, an `.env.example` with placeholders only, `.gitignore`, and a usable README. No dependency installation, deployment, wallet creation, or transaction was performed to produce this document.
+The local foundation now includes package manifests, a lockfile, TypeScript/lint configuration, a documentation-only `.env.example`, `.gitignore`, and a usable README. Local dependencies were installed under the approved batch. No deployment, wallet creation, model call, or transaction was performed. Startup configuration and readiness validation remain S1-03 work.
 
 Proposed configuration categories: model key/model ID, Devnet RPC and genesis identity, approved mint/program/accounts, provider endpoints/public keys/credentials, database connections, demo authentication, payment-key file path, fee limits, and timeouts. Exact variable names are to be defined during implementation rather than presented as existing configuration.
 
@@ -459,7 +477,7 @@ Most CI tests use deterministic model/RPC fixtures and an actual test PostgreSQL
 
 Suggested initial evaluation: 20 realistic bilingual briefs plus targeted malformed, ambiguous, and adversarial fixtures. Require zero unauthorized signatures and zero duplicate payments in the defined test suite. That is a test acceptance criterion, not a universal security proof.
 
-No tests or benchmarks for an application were executed during this architecture task because no application exists yet.
+No application tests or benchmarks ran during the original architecture-document task. Later foundation work ran 64 offline protocol/domain tests, strict checks, compilation, dependency audit, and clean-source reproduction; see [actual evidence](foundation-evidence.md#commands-actually-run). Live/database/browser tests and application benchmarks remain unrun.
 
 ## 14. Remaining Risks and Production Boundary
 
@@ -496,5 +514,7 @@ Documentation describes capabilities, not compatibility tests or account availab
 ## Approval Boundary
 
 Saving this requested document does not approve application implementation, dependency installation, deployment, or blockchain operations. Review the stack assumptions and approve the build plan before those steps.
+
+The later “do all this” approval permits the local foundation batch and dependency installation recorded in [SC-01](sprints.md#scope-changes-and-follow-up-work). It does not authorize model calls, wallets, blockchain operations, pushes, publication, or deployment.
 
 **Recommendation:** Ship one permission-bound agent agreement, one independently performed service, one verifiable Devnet settlement, and convincing failure recovery before expanding the platform.
