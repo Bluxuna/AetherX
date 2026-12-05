@@ -10,3 +10,7 @@ coverage/
 secrets/
 playwright-report/
 test-results/
+
+# Spike/Devnet key material must never be committed (see spikes/README.md)
+*.keypair.json
+spikes/**/keys/

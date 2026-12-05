@@ -30,8 +30,9 @@
 - `pnpm check`: run all four checks.
 - `pnpm config:check <api|service-agent|payment-worker>`: validate a process's environment and print a secret-free readiness report (after `pnpm build`).
 - CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile` and `pnpm check` on pull requests and pushes to `main`, with no secrets.
-- No live-service or payment command exists yet. Application entry points are intentionally disabled skeletons.
+- No live-service or payment command exists in the product yet. Application entry points are intentionally disabled skeletons.
 - `node apps/api/local-a2a-demo.mjs <scenario>` (after build): SC-05-approved local fixture launcher; two separate loopback A2A providers. No model, database, payment, or production startup. Never expose the fixture providers publicly.
+- `pnpm --filter @aetherx/spike-a2a spike`: run the isolated S0-06 A2A spike (SC-07; loopback only, after `pnpm build`).
 
 ## Layout
 
@@ -41,4 +42,5 @@
 - `packages/db`, `packages/solana`: shared areas with module ownership in the backlog.
 - `packages/config`: Nini's per-process runtime configuration. Add a variable there (with its process profile) and to `.env.example` together; tests enforce that they match.
 - Put offline fixtures in `packages/test-support`; never add actual credentials or signed payment bytes.
-- Do not invent unverified SDK, model, database, or Solana compatibility. These remain S0 spike work.
+- `spikes/`: Nini's isolated S0 feasibility spikes. Not product code; apps/packages must not import them. Follow `spikes/README.md` (keys outside the repository, public output only).
+- Do not invent unverified SDK, model, database, or Solana compatibility. Record spike findings in `knowledgebase/spike-evidence.md`.
