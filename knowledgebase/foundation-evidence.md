@@ -21,6 +21,11 @@ independently prove the current remote state or Nini's approval. No application
 checks were rerun on merged `main` during this update. The 64-test results below
 remain pre-push evidence, not a new shared-branch verification run.
 
+**Later merged-main run (2026-12-05T13:40:35Z, Nini's machine):** on `main`
+at `a3a02eb`, Node.js `24.14.0` and pnpm `8.15.0`, frozen install, `pnpm check`
+(64 passed, 0 failed), and `pnpm audit` (no known vulnerabilities) passed. See
+the sprint readiness section. Nini's code review is still not recorded.
+
 The six implemented tasks remain `IN_REVIEW` until review evidence and checks
 on merged `main` are recorded. Counts remain 0/96 accepted tasks and 0/8 gates.
 The agent made no commit, push, deployment, model call, or payment operation.

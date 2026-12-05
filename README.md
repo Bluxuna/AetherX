@@ -61,7 +61,8 @@ exists yet. Running a skeleton entry point does not start a service.
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
-| `infra/`, `scripts/`, `.github/workflows/` | Documented ownership boundaries; no runnable infrastructure or CI yet. |
+| `.github/workflows/` | Offline CI (`ci.yml`): `pnpm check` on pull requests and pushes to `main`, without secrets or live services. |
+| `infra/`, `scripts/` | Documented ownership boundaries; no runnable infrastructure yet. |
 
 ## Configuration and safety
 
