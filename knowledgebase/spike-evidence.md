@@ -200,4 +200,4 @@ At Nini's request (2026-12-05T18:43:34Z), the spike keys moved from `~/.aetherx-
 ## Remaining S0 work
 
 - S0-08 Devnet transfer (Nini, SC-07): verified on Devnet at 2026-12-05T18:12:16Z; completed through PR #10 (`a9a1a82`).
-- S0-09 pins the chosen stack after S0-06–S0-08; S0-12 assembles feasibility evidence.
+- S0-09: versions and spike-driven architecture changes are recorded in [stack-pins.md](stack-pins.md) (2026-12-05T18:57:03Z); the model choice waits for S0-07. S0-12 assembles feasibility evidence.
