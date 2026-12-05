@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T13:57:43Z.
+**Updated at UTC:** 2026-12-05T14:00:48Z.
 **Branch:** Original foundation source `giorgi/foundation-protocol`, merged into `main`; current offline registry work `giorgi/s1-07-offline-registry`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Original foundation and CI merged into `main`; local shared-branch checks and GitHub CI results are recorded. The offline S1-07 registry is uncommitted and locally verified on its feature branch. Nini's review remains pending. No task or sprint gate is accepted.
+**Status:** Original foundation and CI merged into `main`; local shared-branch checks and GitHub CI results are recorded. The offline S1-07 registry is committed, locally verified, and pushed on its feature branch. No registry merge, task acceptance, or sprint-gate acceptance is claimed.
 
 ## Merge status
 
@@ -47,12 +47,23 @@ were rerun and no new workflow run was triggered.
 ## Offline provider registry (S1-07)
 
 **Recorded at UTC:** 2026-12-05T13:57:43Z. **Branch:** `giorgi/s1-07-offline-registry`.
-**Commit:** Uncommitted. **Owner:** Giorgi. **Status:** IN_REVIEW for the approved offline portion only.
+**Commit:** `b65c22e32e6f181d6a11b7977ce356e68e05ac73`, pushed to `origin/giorgi/s1-07-offline-registry`.
+**Owner:** Giorgi. **Status:** IN_REVIEW for the approved offline portion only.
 
 The user answered “yes” to the explicit one-task offline registry plan, including
 its before-S0-GATE exception, code, tests, and tracking. SC-02 records this scope;
 it does not approve live integration, deployment, commits/pushes, or payments.
 Existing uncommitted S0-03 documentation was preserved.
+
+**Publication receipt (2026-12-05T14:00:48Z):** The user later authorized
+preparing and pushing the feature changes without waiting for Nini's review.
+Fresh `pnpm check` passed with 103 tests; staged whitespace/diff inspection
+and a bounded credential/private-key-pattern scan of all 9 intended files
+passed. The inspected remote is `git@github.com:Bluxuna/AetherX.git`.
+`git push -u origin giorgi/s1-07-offline-registry` successfully created the
+remote feature branch at `b65c22e`. The S0-03 proposal was included and preserved.
+No PR or merge was performed. This receipt follows the implementation commit;
+it supersedes historical uncommitted/no-push statements for current status.
 
 ### Implemented registry behavior
 
