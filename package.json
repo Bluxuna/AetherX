@@ -14,7 +14,8 @@
     "test": "pnpm build && vitest run",
     "build": "tsc -b",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
-    "config:check": "node packages/config/dist/cli.js"
+    "config:check": "node packages/config/dist/cli.js",
+    "infra:check": "node infra/check-isolation.ts"
   },
   "devDependencies": {
     "@aetherx/test-support": "workspace:*",

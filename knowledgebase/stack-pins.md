@@ -34,7 +34,12 @@ Evidence: `pnpm check` on `main` (457 tests, nine files) and the GitHub Actions 
 | Agent transport | `@a2a-js/sdk` | `1.3.0` (A2A protocol `1.0`, JSON-RPC binding) | `apps/api`, `apps/service-agent`; local A2A tests and S0-06 spike |
 | JWT (transitive) | `jose` | `6.3.0` | Only runtime dependency of the A2A SDK |
 | HTTP server | `node:http` / `node:https` | built in | Local A2A providers, session routes, pinned HTTPS transport |
-| Solana client | `@solana/kit` / `@solana-program/token` / `@solana-program/memo` | `8.6.0` / `0.18.0` / `0.16.0` | `packages/solana` network checks and narrow transfer construction (S3-02/S3-04, offline tests since 2026-12-05T19:09:39Z); live use is the S0-08 spike below |
+| Solana client | `@solana/kit` / `@solana-program/token` / `@solana-program/memo` | `8.6.0` / `0.18.0` / `0.16.0` | `packages/solana` network checks and narrow transfer construction (S3-02/S3-04); `apps/payment-worker` key loading and signing uses `@solana/kit` (S3-03, offline tests since 2026-12-05T19:23:24Z); live use is the S0-08 spike below |
+| Database server | `postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` | PostgreSQL `18.7` | S2-01 schema and role tests (local container and the CI service), `infra/compose.yaml` (since 2026-12-05T19:41:52Z) |
+| Database client | `pg` / `@types/pg` | `8.23.1` / `8.23.1` | `packages/db` migration runner and tests; no ORM yet |
+| Container runtime image | `node:24.14.0-alpine@sha256:7fddd9ddeae8196abf4a3ef2de34e11f7b1a722119f91f28ddf1e99dcafdf114` | Node `24.14.0` | `infra/compose.yaml` egress proxy and payment worker; runs `infra/egress-proxy/proxy.ts` directly (built-in type stripping) |
+| Worker egress | `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY` | built into Node `24.14.0` | Checked locally: `fetch` sends `CONNECT host:443` to the proxy and does no DNS of its own; without the flag it connects directly |
+| Local orchestration | Docker Compose | `v5.4.0` (developer machine) | `pnpm infra:check` only; CI does not run Compose |
 
 ## Tested in a spike only
 
@@ -60,12 +65,12 @@ These come from [architecture §2](aetherx-architecture.md#2-recommended-stack).
 | Area | Architecture choice | Needed by | Note |
 | --- | --- | --- | --- |
 | **Model** | OpenAI Node SDK, Responses API structured outputs; candidate `gpt-6.1-terra` | S0-07, S4 | **Not pinned.** Availability, price, and Georgian quality are unverified. S0-07 is Giorgi's task, and model calls need separate approval (see the [permission record](sprints.md#s0-04-next-scope-and-permission-record)). |
-| Database | PostgreSQL with Kysely and `pg` | S2 | The A2A SDK's optional store peers accept `kysely ^0.28.17 \|\| ^0.29.0` and `pg ^8.0.0`; pick versions inside those ranges if the SDK store is used. |
+| Database access layer | Kysely | S2 | PostgreSQL and `pg` are now tested (above); Kysely is not installed. The A2A SDK's optional store peers accept `kysely ^0.28.17 \|\| ^0.29.0` and `pg ^8.0.0`; `pg` `8.23.1` is inside that range. |
 | Web UI | React, Vite, Tailwind CSS | S5 | `apps/web` has no dependencies yet. |
 | HTTP tests | Supertest | S2, S5 | Current HTTP tests use real loopback requests instead (`apps/api/tests/session-routes.test.ts`). |
 | End-to-end tests | Playwright | S5, S6 | Not installed. |
 | Logs | Pino with redaction | S2, S6 | Not installed. |
-| Deployment | Docker Compose | S6, S7 | `infra/` has only a README. |
+| Deployment | Full Docker Compose stack with built images | S6, S7 | `infra/compose.yaml` has only the S3-03 isolation slice (PostgreSQL, egress proxy, payment worker). |
 
 ## Architecture changes found by the spikes
 

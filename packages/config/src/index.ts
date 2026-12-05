@@ -80,7 +80,7 @@ const VARIABLES = {
   },
   PAYMENT_KEY_FILE: {
     sensitivity: "secret",
-    // The path is validated only; no process loads or reads the key yet (S3-03).
+    // Only the payment worker reads this file (apps/payment-worker/src/key.ts, S3-03).
     check: (value) => isAbsolute(value) ? undefined : "must be an absolute file path"
   }
 } as const satisfies Record<string, VariableSpec>;

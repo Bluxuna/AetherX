@@ -40,8 +40,11 @@ pnpm check
 ```
 
 `pnpm check` runs strict type checking, linting, tests, and compilation.
-The tests require no supplied credentials, model access, PostgreSQL, wallets, or
-RPC. Local A2A tests bind ephemeral IPv4 loopback ports and generate temporary
+The tests require no supplied credentials, model access, wallets, or RPC. The
+PostgreSQL schema and role tests (`packages/db`) are skipped unless
+`AETHERX_TEST_DATABASE_URL` points to a throwaway local server; CI always runs
+them against a pinned PostgreSQL service. See the
+[local test-database command](knowledgebase/persistence-evidence.md#running-the-database-tests-locally). Local A2A tests bind ephemeral IPv4 loopback ports and generate temporary
 service credentials and agent identity keys in memory.
 Build output lives under each app/package's ignored `dist/` directory.
 
@@ -57,6 +60,11 @@ pnpm audit
 
 `pnpm test` builds workspace packages first so fixture imports cannot use missing
 or stale output on a clean checkout.
+
+`pnpm infra:check` (needs Docker) verifies the payment worker's Compose
+isolation in `infra/compose.yaml`: internal networks, egress only through a proxy
+allowlisted to the Devnet RPC, and the key mounted only in the worker. It uses
+throwaway placeholder secrets and never contacts Devnet.
 
 No `dev`, server, migration, wallet, payment, Compose, or deployment command
 exists yet. Running a skeleton entry point does not start a service.
@@ -133,15 +141,18 @@ startup is enabled. Do not expose these providers publicly.
 | --- | --- |
 | `apps/api/` | Disabled production HTTP API; offline selection/acceptance, local A2A demo, protected HTTPS adapter, and injected session authentication core. |
 | `apps/service-agent/` | Disabled production entry point; IPC-only loopback fixture providers with distinct identities. |
-| `apps/payment-worker/` | Disabled settlement boundary; no key loading or signing. |
+| `apps/payment-worker/` | Payment-key loading (outside the repository, owner-only) and the only, narrow settlement signer; process startup still disabled, no broadcast. |
 | `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
 | `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
-| `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
-| `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures, without supplied secrets or external services. |
-| `infra/`, `scripts/` | Documented ownership boundaries; no runnable infrastructure yet. |
+| `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles) and the migration runner; no repositories use them yet. |
+| `packages/solana/` | Offline Devnet network/account checks and narrow `transferChecked` + memo construction. |
+| `packages/llm/` | Disabled future model boundary. |
+| `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures and the PostgreSQL tests against a pinned PostgreSQL service, without secrets. |
+| `infra/` | `compose.yaml` payment-worker isolation slice (PostgreSQL, egress proxy, worker), the egress proxy, and `check-isolation.ts`. The full stack is S7-01. |
+| `scripts/` | Documented ownership boundary. |
 | `spikes/` | Isolated S0 feasibility spikes, not product code ([rules](spikes/README.md)). `spikes/a2a`: two provider processes and a buyer exchange signed envelopes over A2A JSON-RPC on loopback. |
 
 ## Configuration and safety
@@ -253,7 +264,8 @@ non-local transport protection were incomplete at that record. Nini's PR #9
 records acceptance of S0-10 and S1-03, bringing progress to **12/96** tasks:
 Giorgi **7/48**, Nini **5/48**. S0-05 and S0-06 then completed through PR #9,
 bringing progress to **14/96** (Nini **7/48**); S0-08 completed through PR #10,
-giving **15/96** (Nini **8/48**). The protected transport and
+giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, giving
+**17/96** (Nini **10/48**). The protected transport and
 session handlers remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
 does not authorize live work or payments.
 
@@ -269,8 +281,11 @@ evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
 S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
 The Devnet transfer spike (S0-08) is complete (PR #10).
 `packages/solana` now has offline Devnet network/account checks and narrow
-transfer construction (S3-02/S3-04, IN_REVIEW; no signing or broadcast); see
-[settlement evidence](knowledgebase/settlement-evidence.md).
+transfer construction (S3-02/S3-04, complete). `apps/payment-worker` now loads the
+payment key and signs only that narrow transfer; its database role and Compose
+network isolation are in place (S3-03 with S2-01, in review; no broadcast). See
+[settlement evidence](knowledgebase/settlement-evidence.md) and
+[persistence evidence](knowledgebase/persistence-evidence.md).
 Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)
 (S0-09; the model choice waits for S0-07). Next: the
 remaining S0 feasibility/approval requirements before persistence, model work,

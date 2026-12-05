@@ -2,5 +2,15 @@
   "name": "@aetherx/payment-worker",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@aetherx/config": "workspace:*",
+    "@aetherx/protocol": "workspace:*",
+    "@aetherx/solana": "workspace:*",
+    "@solana/kit": "8.6.0"
+  },
+  "devDependencies": {
+    "@aetherx/test-support": "workspace:*",
+    "@solana-program/token": "0.18.0"
+  }
 }
