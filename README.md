@@ -21,7 +21,8 @@ has not contacted a live provider. Session authentication and injectable HTTP
 login/session/logout handlers have offline and loopback integration tests, but
 production startup and durable session storage are not wired.
 Durable budget controls, RPC verification, transactions, and a user-facing
-workflow do not exist yet.
+workflow do not exist yet. An isolated A2A
+spike (`spikes/a2a`) separately checks SDK discovery and envelope byte integrity.
 
 Start with [knowledgebase/init.md](knowledgebase/init.md), then read the
 [backlog](knowledgebase/sprints.md) and [repository instructions](AGENTS.md).
@@ -141,6 +142,7 @@ startup is enabled. Do not expose these providers publicly.
 | `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
 | `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures, without supplied secrets or external services. |
 | `infra/`, `scripts/` | Documented ownership boundaries; no runnable infrastructure yet. |
+| `spikes/` | Isolated S0 feasibility spikes, not product code ([rules](spikes/README.md)). `spikes/a2a`: two provider processes and a buyer exchange signed envelopes over A2A JSON-RPC on loopback. |
 
 ## Configuration and safety
 
@@ -206,13 +208,18 @@ tests inject DNS and request implementations; no live TLS/provider verification
 or production startup has occurred. Infrastructure egress controls remain
 future work. Matching registry terms does not authorize spending.
 
-Mainnet and real funds are prohibited. The approved initial batch excludes live
-model calls, wallet setup, Devnet transactions, pushes, publication, and
-deployment. Unknown payments must never trigger blind repayment.
+Mainnet and real funds are prohibited. SC-07 approves only Nini's A2A and
+Devnet test-token spikes (keys outside the repository); live model calls,
+publication, and deployment remain excluded. Unknown payments must never
+trigger blind repayment.
 
 ## Verification and next work
 
-Current uncommitted session/transport branch passes `pnpm check` with **457 tests**.
+The published session/transport commit `45f4a7d` and PR #9 main `bd455a5` are
+synchronized in a verified local feature-branch merge snapshot. Frozen
+installation and `pnpm check` passed with **457 tests**; the isolated A2A spike
+passed **11/11** checks. Both source trees and Nini's task acceptance are
+preserved. The local merge is being finalized; GitHub main has not been merged.
 `apps/api/src/session-routes.ts` provides `POST /auth/login`,
 `GET`/`HEAD /auth/session`, and `POST /auth/logout`, with bounded JSON requests,
 body deadlines, strict paths/methods, no-store responses, and session/CSRF guards.
@@ -238,12 +245,15 @@ The earlier uncommitted S1-07 transport check passed with **337 tests**
 S1-07 remains IN_REVIEW pending review/merge/acceptance; no live endpoint,
 model, wallet, payment, commit, or push was performed.
 
-Current local `main` at PR #8 merge `730f624` passed `pnpm check` with 246 tests
+Historical local `main` at PR #8 merge `730f624` passed `pnpm check` with 246 tests
 on 2026-12-05. The backlog records ten technically complete tasks under the
 user's SC-06 tracking exception, without an additional teammate approval:
 S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12. S1-03 startup wiring and S1-07
-non-local transport protection remain incomplete. All eight sprint gates remain
-unchecked; technical completion does not authorize live work or payments.
+non-local transport protection were incomplete at that record. Nini's PR #9
+records acceptance of S0-10 and S1-03, bringing progress to **12/96** tasks:
+Giorgi **7/48**, Nini **5/48**. The protected transport and session handlers
+remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
+does not authorize live work or payments.
 
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
 versions, check results, known limits, and the review handoff. All sprint gates
@@ -252,6 +262,9 @@ combined configuration/agreement checks passed 197 tests. Current local A2A
 checks pass 246 tests, including 38 new transport/provider/integration cases. See the
 [agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
 See [local A2A evidence](knowledgebase/foundation-evidence.md#local-a2a-fixture-integration-s1-08)
-for the SC-05 exception, actual compatibility checks, and limitations. Next
-resolve remaining S0 feasibility/approval requirements before persistence,
-model work, or settlement.
+for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
+evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
+S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
+Next: the Devnet transfer spike (S0-08), then stack pinning (S0-09) and the
+remaining S0 feasibility/approval requirements before persistence, model work,
+or settlement.

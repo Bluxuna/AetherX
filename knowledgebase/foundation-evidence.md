@@ -1,17 +1,31 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T18:00:51Z.
+**Updated at UTC:** 2026-12-05T18:16:39Z.
 **Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
 **Status:** Local `main` and `origin/main` are at PR #8 merge `730f62422da3f8cdeb545212b4037c300e893fd6`, containing A2A commit `6448876` and trust-proposal PR #7 merge `25eef38`. Fresh `pnpm check` passed with type checks, lint, build, and 246 tests across six files. Ten tasks are technically complete under SC-06; [per-task completion evidence](sprints.md#completion-evidence) records scope and ownership. S1-03/S1-07 remain partial; production entry points remain disabled and all gates remain unchecked. No new teammate sign-off, GitHub CI lookup, commit, push, model call, wallet, or payment occurred. Dated records below, including zero-completion and uncommitted statements, are historical and superseded by this status.
 
-**Current branch status:** Uncommitted `giorgi/s1-07-pinned-transport` from documentation commit `20cd0f1` implements the SC-07 HTTPS adapter with 337 passing tests. S1-07 is IN_REVIEW, not accepted/merged. The preceding main-status paragraph and dated records are historical; the transport evidence below describes current implementation and verification limits.
+**Current branch status at that record:** Uncommitted `giorgi/s1-07-pinned-transport` from documentation commit `20cd0f1` implements the SC-10 HTTPS adapter (originally branch-local SC-07) with 337 passing tests. S1-07 is IN_REVIEW, not accepted/merged. The preceding main-status paragraph and dated records are historical; the transport evidence below describes implementation and verification limits.
 
 **Latest branch status:** Uncommitted `giorgi/s2-02-offline-sessions` from `20cd0f1` carries the earlier S1-07 and S0 changes intact and adds the SC-08 session core. Final `pnpm check`: 421 tests passed across eight files, type checks/lint/build passed. S2-02 is IN_REVIEW for its offline portion; production routes and durable storage remain disabled. Previous branch statements are historical, not claims that these changes were committed or published.
 
 **Current integration status:** The same uncommitted branch adds SC-09 session HTTP handlers and actual Node HTTPS rejection evidence. `pnpm check` passed with 457 tests across nine files, type checks/lint/build passed. Local route integration exists; production entry points and durable storage remain disabled. This supersedes older statements that no HTTP handlers exist, not the separate production-startup boundary.
+
+## Feature synchronization with main PR #9
+
+**Recorded at UTC:** 2026-12-05T18:16:39Z. **Branch:** `giorgi/s2-02-offline-sessions`.
+**Verified merge parents:** published feature `45f4a7dda0a0c0b72950ceae6292191f3851d65f` and fetched main `bd455a5004f502293d15b65854a6701cb94b493e`.
+
+- The user authorized local synchronization, conflict resolution, verification, and a local merge; they will handle the GitHub main merge. No feature push or GitHub merge is performed here.
+- Actual Git merge reported conflicts in README, index, and sprints. Resolution preserves both histories, Nini's S0-10/S1-03 acceptance, her spike files, and Giorgi's source/tests and S0 research. The automatically merged trust document retains all 18 acceptance entries; its stale review-Pending wording is identified as a historical snapshot.
+- Nini keeps canonical SC-07. Giorgi's colliding transport approval becomes SC-10, with its original branch-local ID, date, and published commit recorded; SC-08/SC-09 remain unchanged.
+- `pnpm install --frozen-lockfile --offline` initially failed because required tarballs were absent from the cache. `pnpm install --frozen-lockfile` then passed, without regenerating the merged lockfile.
+- `pnpm check` passed on the combined snapshot: type checks, lint, build, nine files, **457 tests**.
+- `pnpm --filter @aetherx/spike-a2a spike` passed **11/11** loopback checks, with separate buyer/provider PIDs `228709`, `228716`, `228717`; endpoints were distinct loopback ports. No model, database, wallet, RPC, or payment was used.
+- A preservation check compared every app/package source file against the feature parent and every spike/workspace/lockfile file against main: exact matches. Tracking verification found 96 tasks, 12 checked, eight unchecked gates, ten unique scope IDs, and trust acceptance rows identical to main.
+- This record describes the tested local merge snapshot before its merge commit is finalized. S1-07/S2-02 remain IN_REVIEW; startup, durable storage, live provider/TLS verification, infrastructure egress, and task/gate acceptance remain deferred.
 
 ## Local session HTTP integration and Node HTTPS rejection (SC-09)
 
@@ -66,7 +80,7 @@ Agree a durable `SessionStore` adapter and database schema with Nini; insertion 
 
 **Recorded at UTC:** 2026-12-05T17:20:07Z. **Owner:** Giorgi / OpenCode.
 **Branch/base:** `giorgi/s1-07-pinned-transport` from `20cd0f1`, uncommitted.
-**Approval:** SC-07, after the explicit offline implementation and early-work question.
+**Approval:** SC-10 (originally SC-07 on Giorgi's branch), after the explicit offline implementation and early-work question. Canonical SC-07 remains Nini's separate acceptance/spike approval.
 
 ### Implemented code
 
