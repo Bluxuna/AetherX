@@ -2,7 +2,7 @@
 
 > Build a small agreement and payment layer for independently running personal and service agents. Use standard agent communication off-chain, deterministic financial controls, and verified test-token settlement on Solana Devnet.
 
-**Status:** Proposed MVP architecture with a locally implemented foundation. The user's later “do all this” approval covers local workspace/protocol/domain work only; live integrations and sprint gates remain unverified.
+**Status:** Proposed MVP architecture with a locally implemented foundation and SC-05-approved loopback A2A fixture integration. Live model/payment integrations and sprint gates remain unverified.
 
 **Scope:** The [English concept](aetherx-agentic-payments.md) and [Georgian concept](aetherx-agentic-payments.ka.md). This architecture preserves direct agent coordination and permission-bound payments, not the original idea of placing every conversation message on-chain.
 
@@ -22,8 +22,9 @@ instructions now exist. Protocol contracts implement versioned bounded
 messages, canonical agreement hashes, and Ed25519 identity envelopes. Domain
 rules model result acceptance separately from payment commitment.
 
-The API, web UI, provider runtime, database, model adapter, payment worker, and
-Solana integration remain disabled skeletons. No A2A transport, durable budget
+The API, web UI, production provider runtime, database, model adapter, payment worker, and
+Solana integration remain disabled skeletons. A2A transport is now available
+only through the separate local fixture launcher described below. No durable budget
 reservation, signing worker, or verified receipt exists. The original foundation
 had 64 passing offline tests. The approved offline S1-07 registry on
 `giorgi/s1-07-offline-registry` adds trusted immutable provider configuration,
@@ -38,13 +39,31 @@ Nini's outstanding review. The rest of this document continues to describe the
 target MVP unless explicitly identified as implemented.
 
 The next approved offline S1-09/S1-10 batch adds coordinator selection over signed
-fixture offers and immutable acceptance in `apps/api/src`. A terminal runner in
-`packages/test-support` demonstrates request-to-acceptance and negative cases;
+fixture offers and immutable acceptance in `apps/api/src`. The terminal runner
+`apps/api/demo-agreements.mjs` demonstrates request-to-acceptance and negative cases;
 The original agreement batch passed 165 tests; combined configuration/agreement
 checks pass 197 tests. This does not start an HTTP server or independent A2A
 provider, reserve a durable budget, dispatch work, or authorize payment. SC-04
 records this limited early-work exception. See the
 [agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
+
+### Local A2A fixture integration (S1-08)
+
+SC-05 permits the local integration before S0-GATE. `apps/api/local-a2a-demo.mjs`
+starts two independent IPC-bootstrapped providers using `@a2a-js/sdk` `1.3.0`
+and A2A `1.0` JSON-RPC. Node's HTTP server handles only bounded loopback I/O;
+the official SDK handles the A2A protocol. Each child creates its own ephemeral
+identity, receives only a public buyer identity pin, and uses a distinct
+temporary service credential. The coordinator validates pinned cards, requests
+signed offers independently, selects/accepts existing immutable terms, and
+receives a signed synthetic result from the selected provider.
+
+This demonstrates local SDK compatibility, not arbitrary remote interoperability,
+durable replay, paid dispatch, quality acceptance, or payment verification.
+The two-process demo and negative tests pass within `pnpm check` (246 tests).
+Non-local transport, production startup/configuration, database integration,
+models, and settlement remain deferred. See
+[verification evidence](foundation-evidence.md#local-a2a-fixture-integration-s1-08).
 
 ### Assumptions that affect the recommendation
 
