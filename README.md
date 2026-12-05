@@ -251,7 +251,7 @@ startup is enabled. Do not expose these providers publicly.
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
-| `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles, fenced settlement lease, attempt-authorization guards), the migration runner, and settlement persistence for the payment worker. |
+| `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles, fenced settlement lease, attempt-authorization guards, signing authorization serialized with revocation), the migration runner, and settlement persistence for the payment worker. |
 | `packages/solana/` | Offline Devnet network/account checks and narrow `transferChecked` + memo construction. |
 | `packages/llm/` | Disabled future model boundary. |
 | `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures and the PostgreSQL tests against a pinned PostgreSQL service, without secrets. |
@@ -370,7 +370,8 @@ Giorgi **7/48**, Nini **5/48**. S0-05 and S0-06 then completed through PR #9,
 bringing progress to **14/96** (Nini **7/48**); S0-08 completed through PR #10,
 giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, giving
 **17/96** (Nini **10/48**); S2-01 and S3-03 completed through PR #15, giving
-**19/96** (Nini **12/48**). The protected transport and
+**19/96** (Nini **12/48**); S3-05–S3-08 completed through PR #17, giving
+**23/96** (Nini **16/48**). The protected transport and
 session handlers remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
 does not authorize live work or payments.
 
@@ -394,8 +395,9 @@ each signed attempt under a fenced lease before anything could be broadcast
 limits (S3-06), and reconciles outcomes from Devnet-verified signature
 statuses, never treating a missing status as non-payment (S3-07). It never
 rebuilds an attempt by itself: one ends only on conclusive evidence, and a new
-one needs fresh authorization that only the API can record (S3-08); all in
-review, tested with fake RPCs, nothing sent. See
+one needs fresh authorization that only the API can record (S3-08); all
+complete, tested with fake RPCs, nothing sent. The signing authorization itself
+is serialized with policy revocation on the policy row lock (S2-09, in review). See
 [settlement evidence](knowledgebase/settlement-evidence.md) and
 [persistence evidence](knowledgebase/persistence-evidence.md).
 Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)

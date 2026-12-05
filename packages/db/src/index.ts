@@ -1,9 +1,12 @@
 /**
  * S2-01: PostgreSQL schema, per-process roles, and the migration runner.
  * S3-05: fenced settlement persistence for the payment worker.
+ * S2-09: the signing authorization and revocation, serialized on the policy row.
  * Other repositories arrive with S2-03–S2-11. No in-memory store may
  * authorize payments.
  */
+export { SIGNING_REFUSALS, authorizeSigning, revokePolicy } from "./authorization.js";
+export type { SigningAuthorization, SigningRefusal } from "./authorization.js";
 export { MIGRATIONS_DIR, loadMigrations, migrate } from "./migrate.js";
 export type { Migration, MigrationResult } from "./migrate.js";
 export {
