@@ -1,0 +1,99 @@
+# S3-03 / S2-01 isolation slice of the local stack. S7-01 adds the API,
+# service agents, web, built application images, and full startup. Local
+# Devnet development only: no mainnet, no real funds, nothing published.
+#
+# Networks:
+#   data           internal: PostgreSQL and its clients; no route out.
+#   worker-egress  internal: payment worker <-> egress proxy only.
+#   outbound       the egress proxy's only route out; nothing else joins it.
+# The payment worker joins only `data` and `worker-egress`, so its single way
+# out is a CONNECT tunnel through the proxy to EGRESS_ALLOW (the Devnet RPC).
+#
+# Secrets come from private files outside the repository (paths in the
+# variables below). Only the payment worker receives the payment key.
+# `node infra/check-isolation.ts` verifies this file and the networks.
+name: aetherx
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: aetherx
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+    secrets: [postgres_admin_password]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "aetherx", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  egress-proxy:
+    <<: *hardened
+    image: node:24.14.0-alpine@sha256:7fddd9ddeae8196abf4a3ef2de34e11f7b1a722119f91f28ddf1e99dcafdf114
+    user: node
+    command: ["node", "/srv/egress-proxy/proxy.ts"]
+    environment:
+      EGRESS_ALLOW: ${AETHERX_WORKER_EGRESS_ALLOW:-api.devnet.solana.com:443}
+      EGRESS_PORT: "3128"
+    volumes:
+      - ./egress-proxy/proxy.ts:/srv/egress-proxy/proxy.ts:ro
+    networks: [worker-egress, outbound]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:net').connect(3128,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  payment-worker:
+    <<: *hardened
+    profiles: [payment-worker]
+    image: node:24.14.0-alpine@sha256:7fddd9ddeae8196abf4a3ef2de34e11f7b1a722119f91f28ddf1e99dcafdf114
+    user: node
+    working_dir: /app
+    # Startup stays disabled (`paymentWorkerEnabled = false`) until S3-05+;
+    # S7-01 replaces these source mounts with a built image.
+    command: ["node", "apps/payment-worker/dist/index.js"]
+    env_file:
+      - ${AETHERX_PAYMENT_WORKER_ENV_FILE:?set AETHERX_PAYMENT_WORKER_ENV_FILE to the private .env.payment-worker}
+    environment:
+      PAYMENT_KEY_FILE: /run/secrets/payment_key
+      HTTPS_PROXY: http://egress-proxy:3128
+      NODE_USE_ENV_PROXY: "1"
+      NO_PROXY: postgres
+    secrets: [payment_key]
+    volumes:
+      - ../package.json:/app/package.json:ro
+      - ../node_modules:/app/node_modules:ro
+      - ../packages:/app/packages:ro
+      - ../apps/payment-worker:/app/apps/payment-worker:ro
+    tmpfs: [/tmp]
+    networks: [data, worker-egress]
+    depends_on:
+      postgres: { condition: service_healthy }
+      egress-proxy: { condition: service_healthy }
+
+networks:
+  data:
+    internal: true
+  worker-egress:
+    internal: true
+  outbound: {}
+
+volumes:
+  postgres-data: {}
+
+secrets:
+  postgres_admin_password:
+    file: ${AETHERX_POSTGRES_ADMIN_PASSWORD_FILE:?set AETHERX_POSTGRES_ADMIN_PASSWORD_FILE to a private file outside the repository}
+  payment_key:
+    file: ${AETHERX_PAYMENT_KEY_FILE:?set AETHERX_PAYMENT_KEY_FILE to the Devnet test key file outside the repository}
