@@ -33,7 +33,7 @@
 - No live-service or payment command exists in the product yet. Application entry points are intentionally disabled skeletons.
 - `node apps/api/local-a2a-demo.mjs <scenario>` (after build): SC-05-approved local fixture launcher; two separate loopback A2A providers. No model, database, payment, or production startup. Never expose the fixture providers publicly.
 - `pnpm --filter @aetherx/spike-a2a spike`: run the isolated S0-06 A2A spike (SC-07; loopback only, after `pnpm build`).
-- `pnpm --filter @aetherx/spike-devnet spike` / `spike:local`: S0-08 Devnet test-token transfer spike, or its rehearsal on a local `solana-test-validator` (SC-07; Devnet/test funds only; keys in `~/.aetherx-devnet`, never in the repository).
+- `pnpm --filter @aetherx/spike-devnet spike` / `spike:local`: S0-08 Devnet test-token transfer spike, or its rehearsal on a local `solana-test-validator` (SC-07; Devnet/test funds only; keys in the git-ignored `spikes/devnet/.env`, never committed).
 
 ## Layout
 
@@ -43,5 +43,5 @@
 - `packages/db`, `packages/solana`: shared areas with module ownership in the backlog.
 - `packages/config`: Nini's per-process runtime configuration. Add a variable there (with its process profile) and to `.env.example` together; tests enforce that they match.
 - Put offline fixtures in `packages/test-support`; never add actual credentials or signed payment bytes.
-- `spikes/`: Nini's isolated S0 feasibility spikes. Not product code; apps/packages must not import them. Follow `spikes/README.md` (keys outside the repository, public output only).
+- `spikes/`: Nini's isolated S0 feasibility spikes. Not product code; apps/packages must not import them. Follow `spikes/README.md` (keys only in git-ignored `.env` files, never committed; public output only).
 - Do not invent unverified SDK, model, database, or Solana compatibility. Record spike findings in `knowledgebase/spike-evidence.md`.
