@@ -24,8 +24,13 @@ rules model result acceptance separately from payment commitment.
 
 The API, web UI, provider runtime, database, model adapter, payment worker, and
 Solana integration remain disabled skeletons. No A2A transport, durable budget
-reservation, signing worker, or verified receipt exists. The 64 passing offline
-tests and same-machine clean-source check do not complete any integration gate.
+reservation, signing worker, or verified receipt exists. The original foundation
+had 64 passing offline tests. The approved offline S1-07 registry on
+`giorgi/s1-07-offline-registry` adds trusted immutable provider configuration,
+normalized metadata/offer checks, and 39 tests; local `pnpm check` passes with
+103 tests. These checks and the original same-machine clean-source check do not
+complete any integration gate. The registry does not fetch real A2A cards,
+enforce transport redirects/DNS restrictions, or grant spending authority.
 
 See [foundation evidence](foundation-evidence.md) for exact versions, actual
 checks, the SC-01 approval exception, provisional local contract choices, and

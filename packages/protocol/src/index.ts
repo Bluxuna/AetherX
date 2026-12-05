@@ -2,3 +2,4 @@ export * from "./schemas.js";
 export * from "./canonical.js";
 export * from "./signatures.js";
 export * from "./json.js";
+export * from "./registry.js";
