@@ -268,6 +268,9 @@ for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
 evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
 S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
 The Devnet transfer spike (S0-08) is complete (PR #10).
+`packages/solana` now has offline Devnet network/account checks and narrow
+transfer construction (S3-02/S3-04, IN_REVIEW; no signing or broadcast); see
+[settlement evidence](knowledgebase/settlement-evidence.md).
 Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)
 (S0-09; the model choice waits for S0-07). Next: the
 remaining S0 feasibility/approval requirements before persistence, model work,
