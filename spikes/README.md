@@ -14,10 +14,11 @@ Evidence: [spike evidence](../knowledgebase/spike-evidence.md).
   private workspace package that `pnpm check` type-checks, lints, and builds.
 - Solana Devnet and an original test token only. No mainnet, real funds, or
   real USDC. No model calls in these spikes.
-- **Keys never enter the repository.** Spike identity keys are ephemeral and
-  stay in memory. Devnet keypairs (S0-08) live outside the checkout in
-  `~/.aetherx-devnet/` with file mode `0600`; scripts must refuse a key path
-  inside the repository. `.gitignore` also blocks `*.keypair.json` and
+- **Keys are never committed.** Spike identity keys are ephemeral and stay in
+  memory. Devnet keypairs (S0-08) live in `spikes/devnet/.env` (mode `0600`),
+  which `.gitignore` excludes; the script refuses the file if git does not
+  ignore it or other users can read it. `spikes/devnet/.env.example` lists the
+  variables without values. `.gitignore` also blocks `*.keypair.json` and
   `spikes/**/keys/` as a second line of defence.
 - Print only public data (public keys, endpoints, signatures, explorer links).
   Never print, log, or commit private keys or signed transaction bytes.
@@ -42,8 +43,11 @@ The command prints a JSON report and exits non-zero if any check fails.
 
 `spikes/devnet` creates an original 6-decimal test mint on Devnet. It sends one
 `transferChecked` with an `aetherx:v1:<agreement hash>` memo, then verifies the
-finalized transaction with plain JSON-RPC. Keys stay in `~/.aetherx-devnet`
-(mode `0600`), outside the repository.
+finalized transaction with plain JSON-RPC. Keys and the public mint state
+stay in the git-ignored `spikes/devnet/.env` (mode `0600`) as base58 secret
+keys: `DEVNET_*` for Devnet and `LOCALNET_*` for the local rehearsal. Missing
+keys are created and saved there on the first run. Never commit, paste, or
+share that file.
 
 ```sh
 pnpm build

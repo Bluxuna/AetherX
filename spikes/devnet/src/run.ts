@@ -7,7 +7,7 @@
  * report and is never S0-08 evidence.
  *
  * Devnet only. Original 6-decimal test mint created by this spike; no real
- * funds or real USDC. Keys stay outside the repository (see keys.ts). Output
+ * funds or real USDC. Keys stay in the git-ignored spikes/devnet/.env (see keys.ts). Output
  * contains only public addresses, signatures, and Explorer links.
  */
 import { randomBytes } from "node:crypto";
@@ -27,7 +27,7 @@ import {
 } from "@solana-program/token";
 import { DEVNET_GENESIS_HASH, TOKEN_PROGRAM, hashAgreement } from "@aetherx/protocol";
 import { agreementFixture } from "@aetherx/test-support";
-import { keyDirectory, loadOrCreateSigner, readState, writeState } from "./keys.js";
+import { loadOrCreateSigner, readState, writeState } from "./keys.js";
 import { verifyTransfer } from "./verify.js";
 import type { ExpectedTransfer } from "./verify.js";
 
@@ -108,10 +108,10 @@ async function main(): Promise<void> {
     if (genesis !== DEVNET_GENESIS_HASH_FULL) throw new Error("Not Devnet; stopping before any key use");
   }
 
-  // 2. Keys outside the repository (separate local-rehearsal keys and state).
-  const dir = keyDirectory(LOCAL ? "localnet" : undefined);
-  const payer = await loadOrCreateSigner(dir, "payer");
-  const recipient = await loadOrCreateSigner(dir, "recipient");
+  // 2. Keys from the git-ignored spikes/devnet/.env (separate local-rehearsal keys and state).
+  const network = LOCAL ? "LOCALNET" : "DEVNET";
+  const payer = await loadOrCreateSigner(network, "payer");
+  const recipient = await loadOrCreateSigner(network, "recipient");
 
   // 3. Devnet SOL for fees and rent.
   let balance = (await rpc.getBalance(payer.signer.address, { commitment: "confirmed" }).send()).value;
@@ -131,7 +131,7 @@ async function main(): Promise<void> {
   check(LOCAL ? "payer funded with local test SOL" : "payer funded with Devnet SOL", balance >= MIN_PAYER_LAMPORTS, `${balance} lamports`);
 
   // 4. Original test mint and token accounts (once).
-  const state = readState(dir);
+  const state = readState(network);
   let mint: Address;
   const existing = state.mint ? (await rpc.getAccountInfo(address(state.mint), { encoding: "base64" }).send()).value : null;
   if (state.mint && existing) {
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
     ]);
     state.mint = mint;
     state.setupSignature = setup;
-    writeState(dir, state);
+    writeState(network, state);
   }
   const [sourceAta] = await findAssociatedTokenPda({ owner: payer.signer.address, mint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
   const [recipientAta] = await findAssociatedTokenPda({ owner: recipient.signer.address, mint, tokenProgram: TOKEN_PROGRAM_ADDRESS });

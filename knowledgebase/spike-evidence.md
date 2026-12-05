@@ -3,7 +3,7 @@
 **Recorded at UTC:** 2026-12-05T17:04:24Z. **Owner:** Nini (Person 1), with Claude Code.
 **Branch:** `nini/s0-05-s0-06-a2a-spike-v2` from `main` at `20cd0f1` (work started on `nini/s0-05-s0-06-a2a-spike` from `25eef38` and was moved unchanged); uncommitted at this record.
 **Approval:** [SC-07](sprints.md#scope-changes-and-follow-up-work).
-**Nature:** Feasibility evidence for S0-05, S0-06, and S0-08. It is not product code and does not accept S0-09 or any gate. S0-05 and S0-06 were completed through PR #9 (`bd455a5`); S0-08 was verified on Devnet below and completes when its branch merges.
+**Nature:** Feasibility evidence for S0-05, S0-06, and S0-08. It is not product code and does not accept S0-09 or any gate. S0-05 and S0-06 were completed through PR #9 (`bd455a5`); S0-08 was verified on Devnet below and completed through PR #10 (`a9a1a82`).
 
 ## S0-05 — Isolated spike setup
 
@@ -11,7 +11,7 @@
 - Dependencies are exact-pinned (`save-exact=true`) and recorded in `pnpm-lock.yaml`; `pnpm install --frozen-lockfile` passes.
 - Secret-safe rules are in [spikes/README.md](../spikes/README.md):
   - A2A identity keys are ephemeral and stay in memory;
-  - Devnet keypairs must live outside the checkout (`~/.aetherx-devnet/`, mode `0600`);
+  - Devnet keypairs were first kept outside the checkout (`~/.aetherx-devnet/`, mode `0600`); since 2026-12-05T18:43:34Z they are in the git-ignored `spikes/devnet/.env` (see [key storage](#key-storage-update));
   - only public data is printed;
   - `.gitignore` additionally blocks `*.keypair.json` and `spikes/**/keys/`.
 - No product scope changed. The A2A spike adds no live-service, model, or payment command.
@@ -85,10 +85,12 @@ Giorgi's S1-08 local A2A integration (PR #8, `730f624`) was merged while this sp
 ### What the spike does (`spikes/devnet`)
 
 1. Checks the network with `getGenesisHash` before any key is used.
-2. Loads or creates the payer and recipient test keypairs in `~/.aetherx-devnet`.
-   - File mode is `0600` and the folder is `0700`.
-   - The script refuses a path inside the repository.
+2. Loads or creates the payer and recipient test keypairs. At the recorded runs they were in `~/.aetherx-devnet`:
+   - File mode was `0600` and the folder `0700`.
+   - The script refused a path inside the repository.
    - The keys are never printed.
+
+   They now live in the git-ignored `spikes/devnet/.env` (see [key storage](#key-storage-update)).
 3. Funds the payer with test SOL by airdrop. If the airdrop fails, the script prints the public address for the faucet and stops.
 4. Creates an original 6-decimal test mint once, with no freeze authority and the payer as mint authority. It also creates both associated token accounts and mints 10 test tokens to the payer.
 5. Builds an agreement from the fixture with the real mint, accounts, and amount `"2500000"`. It hashes the agreement and uses the memo `aetherx:v1:<agreement hash>`.
@@ -154,7 +156,7 @@ No signature is unresolved, and no further Devnet transaction was sent.
 ### Local rehearsal (not S0-08 evidence)
 
 `SPIKE_NETWORK=local` runs the identical code against a loopback `solana-test-validator`.
-- Keys and state are kept separately in `~/.aetherx-devnet/localnet`.
+- Keys and state are kept separately (`~/.aetherx-devnet/localnet` at the recorded runs; now the `LOCALNET_*` variables in `spikes/devnet/.env`).
 - The ledger is outside the repository, and `.gitignore` also blocks `test-ledger/`.
 - The report labels the network "localnet rehearsal — NOT S0-08 evidence".
 
@@ -185,7 +187,17 @@ A second run reused the keys and mint and sent a new agreement hash and signatur
 3. **Devnet funding.** The public Devnet RPC no longer serves `requestAirdrop` (HTTP 410). The web faucet (https://faucet.solana.com) funded 1 test SOL. Bootstrap (S3-01) and the demo preflight (S6-09) need faucet-funded or pre-funded test accounts, not automatic airdrops.
 4. **Kit typing.** `sendAndConfirmTransactionFactory` needs `assertIsTransactionWithBlockhashLifetime` after signing. Simulating with wrong decimals is a cheap negative pre-check that sends nothing.
 
+### Key storage update
+
+At Nini's request (2026-12-05T18:43:34Z), the spike keys moved from `~/.aetherx-devnet` into `spikes/devnet/.env`, so they are visible in one place.
+- The keys are the same, so the payer, recipient, and mint addresses above are unchanged. The old folder was deleted after the new code loaded the same addresses from `.env`.
+- Format: base58 64-byte secret keys, under `DEVNET_*` and `LOCALNET_*` variables. The public mint and setup signature are stored next to them.
+- `.gitignore` excludes `.env`. The script refuses the file if git does not ignore it or if it is readable by other users (mode must be `0600`).
+- `spikes/devnet/.env.example` lists the variables without values.
+- The file is parsed without changing `process.env`, so child processes do not inherit the keys.
+- Trade-off: the keys now sit inside the checkout. Copying or archiving the folder, or a forced `git add -f`, would include them. They are Devnet/test keys only.
+
 ## Remaining S0 work
 
-- S0-08 Devnet transfer (Nini, SC-07): verified on Devnet at 2026-12-05T18:12:16Z; completes when `nini/s0-08-devnet-spike` merges.
+- S0-08 Devnet transfer (Nini, SC-07): verified on Devnet at 2026-12-05T18:12:16Z; completed through PR #10 (`a9a1a82`).
 - S0-09 pins the chosen stack after S0-06–S0-08; S0-12 assembles feasibility evidence.

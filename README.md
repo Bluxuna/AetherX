@@ -209,7 +209,7 @@ or production startup has occurred. Infrastructure egress controls remain
 future work. Matching registry terms does not authorize spending.
 
 Mainnet and real funds are prohibited. SC-07 approves only Nini's A2A and
-Devnet test-token spikes (keys outside the repository); live model calls,
+Devnet test-token spikes (keys in a git-ignored `.env`, never committed); live model calls,
 publication, and deployment remain excluded. Unknown payments must never
 trigger blind repayment.
 
@@ -252,7 +252,8 @@ S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12. S1-03 startup wiring and S1-07
 non-local transport protection were incomplete at that record. Nini's PR #9
 records acceptance of S0-10 and S1-03, bringing progress to **12/96** tasks:
 Giorgi **7/48**, Nini **5/48**. S0-05 and S0-06 then completed through PR #9,
-bringing progress to **14/96** (Nini **7/48**). The protected transport and
+bringing progress to **14/96** (Nini **7/48**); S0-08 completed through PR #10,
+giving **15/96** (Nini **8/48**). The protected transport and
 session handlers remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
 does not authorize live work or payments.
 
@@ -266,7 +267,7 @@ See [local A2A evidence](knowledgebase/foundation-evidence.md#local-a2a-fixture-
 for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
 evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
 S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
-The Devnet transfer spike (S0-08) is verified on Devnet and completes on merge.
+The Devnet transfer spike (S0-08) is complete (PR #10).
 Next: stack pinning (S0-09) and the
 remaining S0 feasibility/approval requirements before persistence, model work,
 or settlement.
