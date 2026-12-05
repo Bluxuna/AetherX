@@ -82,3 +82,53 @@ export function providerRegistryFixture(
     payment: { ...terms }
   }));
 }
+
+/** Fresh public fixture terms for the offline agreement demo; no accounts exist. */
+export function selectionScenarioFixture(now: Date) {
+  const timestamp = (delta: number) => new Date(now.getTime() + delta).toISOString().replace(".000Z", "Z");
+  const { protocolVersion: _protocolVersion, agreementNonce: _nonce, ...base } = agreementFixture();
+  void _protocolVersion;
+  void _nonce;
+  const request = {
+    jobId: base.jobId,
+    buyerId: base.buyerId,
+    serviceId: base.serviceId,
+    productId: "ceramic-mug",
+    brief: "Handmade ceramic mug: 300 ml, blue glaze, dishwasher-safe. Georgian and English descriptions.",
+    inputHash: base.inputHash,
+    outputSchemaVersion: base.outputSchemaVersion,
+    deliveryDeadline: timestamp(300_000)
+  };
+  const payment = { ...base.payment, paymentExpiry: timestamp(600_000) };
+  const offers = [
+    { ...base, ...request, providerId: "provider-a", offerId: "offer-a", payment },
+    {
+      ...base, ...request, providerId: "provider-b", offerId: "offer-b",
+      payment: { ...payment, amount: "3000000" }
+    }
+  ].map(({ brief: _brief, ...offer }) => {
+    void _brief;
+    return offer;
+  });
+  const { recipientOwner, recipientTokenAccount, amount: _amount, paymentExpiry: _expiry, ...asset } = payment;
+  void _amount;
+  void _expiry;
+  return {
+    request,
+    offers,
+    policy: {
+      buyerId: base.buyerId,
+      allowedProviderIds: ["provider-a", "provider-b"],
+      allowedServiceIds: [base.serviceId],
+      allowedDestinations: [{ recipientOwner, recipientTokenAccount }],
+      payment: asset,
+      totalBudget: "5000000",
+      perJobCap: "5000000",
+      availableBudget: "5000000",
+      validUntil: payment.paymentExpiry,
+      revoked: false
+    },
+    issuedAt: timestamp(0),
+    envelopeExpiry: timestamp(120_000)
+  };
+}

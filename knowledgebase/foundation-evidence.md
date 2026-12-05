@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T14:00:48Z.
-**Branch:** Original foundation source `giorgi/foundation-protocol`, merged into `main`; current offline registry work `giorgi/s1-07-offline-registry`.
+**Updated at UTC:** 2026-12-05T14:13:21Z.
+**Branch:** Original foundation and registry sources merged into locally inspected `main`; current uncommitted agreement work `giorgi/s1-09-s1-10-offline-agreements`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Original foundation and CI merged into `main`; local shared-branch checks and GitHub CI results are recorded. The offline S1-07 registry is committed, locally verified, and pushed on its feature branch. No registry merge, task acceptance, or sprint-gate acceptance is claimed.
+**Status:** Original foundation, CI, and offline registry are merged into locally inspected `main` at `16342f5` (PR #3). The new offline S1-09/S1-10 selection/acceptance batch is uncommitted and locally verified with 165 tests. No task or sprint-gate acceptance is claimed.
 
 ## Merge status
 
@@ -49,6 +49,13 @@ were rerun and no new workflow run was triggered.
 **Recorded at UTC:** 2026-12-05T13:57:43Z. **Branch:** `giorgi/s1-07-offline-registry`.
 **Commit:** `b65c22e32e6f181d6a11b7977ce356e68e05ac73`, pushed to `origin/giorgi/s1-07-offline-registry`.
 **Owner:** Giorgi. **Status:** IN_REVIEW for the approved offline portion only.
+
+**Later merge observation (2026-12-05T14:09:56Z):** Local `main` and
+`origin/main` identify registry PR #3 merge `16342f5`, which includes `b65c22e`
+and publication record `ab8185e`. The working tree was clean before the next
+agreement batch. This is local Git evidence, not a fresh remote/GitHub review
+lookup or full S1-07 acceptance. The original publication receipt below remains
+historical.
 
 The user answered “yes” to the explicit one-task offline registry plan, including
 its before-S0-GATE exception, code, tests, and tracking. SC-02 records this scope;
@@ -122,6 +129,70 @@ All apps remain disabled. No SDK/card compatibility, model quality, live
 integration, payment, or full S1-07 acceptance is proven. Nini must review the
 offline batch; later authorized transport work must satisfy remaining criteria.
 Counts remain 0/96 accepted numbered tasks and 0/8 gates.
+
+## Offline agreement selection and acceptance (S1-09/S1-10)
+
+**Recorded at UTC:** 2026-12-05T14:13:21Z.
+**Owner:** Giorgi. **Branch:** `giorgi/s1-09-s1-10-offline-agreements`.
+**Base:** locally inspected registry merge `16342f5`.
+**Status:** Uncommitted; IN_REVIEW for the approved offline portions only.
+
+### Implemented behavior
+
+- `apps/api/src/offer-selection.ts` validates bounded signed offer responses
+  against pinned provider identities, expected participants/job/version, request
+  fields, exact asset/source/destination terms, deadlines, and a trusted fixture
+  policy snapshot. It compares canonical base-unit amounts using `bigint`,
+  returns coarse rejection reasons, selects the cheapest eligible offer, and
+  breaks ties by ordinal provider ID. Duplicate provider responses fail; no
+  eligible offers stop acceptance.
+- `apps/api/src/acceptance.ts` rechecks selection at acceptance time, adds the
+  agreement nonce/version, and freezes a copied agreement and nested payment
+  terms. Canonical accepted JSON and its hash remain fixed. Its term-matching
+  guard rejects changed price, recipient, mint, version, scope, deadline, or
+  other offer fields. This is not immutable persistent storage.
+- `packages/test-support/src/index.ts` adds public fixture terms with injected
+  time. Existing fixed-date fixtures remain unchanged. Fixture input hashes and
+  addresses are synthetic; no real accounts or chain records are claimed.
+- `packages/test-support/demo-agreements.mjs` runs four terminal scenarios after
+  `pnpm build`: `success`, `changed-terms`, `no-offers`, and `wrong-signature`.
+  Identity keys are ephemeral and never printed or persisted. The runner is
+  separate from disabled application entry points and imports compiled modules.
+
+### Verification and review
+
+With Node.js `24.14.0` and pnpm `8.15.0`, fresh `pnpm check` passed:
+strict type checks, lint, build, **4 test files / 165 passing tests**, no failures
+or skips. The **62 new cases** in
+`packages/test-support/tests/agreements.test.ts` cover selection, exact large
+amounts, request/payment mismatches, policy exclusions/caps, invalid budgets and
+clock, signature tampering, unknown identities, unsupported protocol/extension,
+duplicate/oversized JSON, expiry, version conflicts, immutable acceptance,
+changed terms, nonce binding, policy rechecking, and all four CLI scenarios.
+
+The `changed-terms` runner was also executed directly. It selected provider A at
+`"2500000"`, rejected an injected `"4000000"` price, and retained the original
+amount with cap `"5000000"`. `git diff --check` passed before the final
+documentation update. No fresh dependency audit or GitHub run is claimed.
+
+Review method: inline inspection of authentication-to-selection-to-acceptance
+paths, immutable snapshots, bounded inputs, and negative tests. Review caught
+numeric available-budget coercion; the runtime now requires a canonical string,
+with a regression test. An initial test package-resolution error and a lint
+error were fixed before the successful check. No manifest, lockfile, dependency,
+provider runtime, payment worker, UI, or CI configuration changed.
+
+### Limits and handoff
+
+SC-03 authorizes this offline portion before S0-GATE, not full task/gate
+acceptance. S1-09 still needs independently queried A2A providers; durable
+acceptance/replay/authorization follow in S2. There is no network, model,
+database, real budget reservation, work dispatch, signing authorization, or
+payment operation. The price-change rejection is at the acceptance layer, not
+proof of the S0-03/S3 signing-boundary failure demo. No payment signature exists.
+
+Nini's review and later authorized integration remain pending. Keep task/gate
+checkboxes unchanged: 0/96 tasks and 0/8 gates accepted.
 
 ## First push recheck
 

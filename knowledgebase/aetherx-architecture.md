@@ -37,6 +37,14 @@ checks, the SC-01 approval exception, provisional local contract choices, and
 Nini's outstanding review. The rest of this document continues to describe the
 target MVP unless explicitly identified as implemented.
 
+The next approved offline S1-09/S1-10 batch adds coordinator selection over signed
+fixture offers and immutable acceptance in `apps/api/src`. A terminal runner in
+`packages/test-support` demonstrates request-to-acceptance and negative cases;
+165 offline tests pass. This does not start an HTTP server or independent A2A
+provider, reserve a durable budget, dispatch work, or authorize payment. SC-03
+records this limited early-work exception. See the
+[agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
+
 ### Assumptions that affect the recommendation
 
 - The team can work in TypeScript. Giorgi and Nini are assigned; actual skills, capacity, and deadline remain unknown.

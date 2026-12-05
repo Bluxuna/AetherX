@@ -21,7 +21,7 @@ All paths in this table are relative to `knowledgebase/`.
 | [aetherx-agentic-payments.ka.md](aetherx-agentic-payments.ka.md) | Georgian | Georgian version of the product concept, with corresponding numbered sections. |
 | [aetherx-architecture.md](aetherx-architecture.md) | English | Proposed technology stack, component boundaries, A2A extension, identity, signing, state/data model, budget controls, Devnet settlement/recovery, model design, alternatives, repository layout, build gates, tests, and sources. |
 | [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, stable checkable task IDs, Giorgi/Nini ownership, dependencies, acceptance conditions, progress, blockers, evidence, handoffs, branch/push workflow, scope changes, and update log. |
-| [foundation-evidence.md](foundation-evidence.md) | English | Implemented workspace/protocol/domain foundation, PR #1 and PR #2 merge evidence, local and GitHub CI verification, approved offline S1-07 registry with 103 local tests, exact versions, review fixes, and remaining integration limits. Not task or sprint-gate acceptance. |
+| [foundation-evidence.md](foundation-evidence.md) | English | Implemented foundation, local PR #1–#3 merge evidence, CI verification, offline registry, and uncommitted S1-09/S1-10 agreement demo with 165 tests. Exact versions, review fixes, and integration limits; not task or sprint-gate acceptance. |
 
 ## Topic Lookup
 
@@ -55,6 +55,7 @@ All paths in this table are relative to `knowledgebase/`.
 | Is the foundation merged, and what is implemented versus partial? | Sprint [First Push Readiness](sprints.md#first-push-readiness) and [merge status](foundation-evidence.md#merge-status). Foundation and CI are merged; shared-branch checks passed. Nini's foundation code review and formal acceptance remain pending. |
 | Has Nini's CI been reviewed and run on GitHub? | Sprint [S1-12 CI verification and review](sprints.md#s1-12-ci-verification-and-review). PR #2 merged at `375dd12`; PR and main CI passed; technical review found no blocking CI code defect. |
 | What does the offline provider registry implement? | [Offline provider registry evidence](foundation-evidence.md#offline-provider-registry-s1-07): trusted immutable configuration, metadata/offer checks, and pinned public identities. No discovery, transport, or spending authorization. |
+| What can I run now? | [README demo commands](../README.md#run-the-offline-agreement-demo) and [offline agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10): signed fixture-offer selection, immutable acceptance, and visible rejection cases. No work dispatch or payments. |
 
 For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use the same numbered section as the English concept. No Georgian architecture translation currently exists.
 
@@ -62,10 +63,12 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 
 - The product concept is approved as an idea. The architecture is a proposed implementation plan, not blanket approval to build or deploy it.
 - The sprint backlog tracks the agreed MVP, not a production financial platform. Keep its checkboxes and evidence current; do not treat listed tasks as already implemented or automatically authorized.
-- The offline S1-07 registry and preserved S0-03 scenario proposal were committed and pushed as `b65c22e` on `giorgi/s1-07-offline-registry`. It adds 39 registry tests; fresh pre-push `pnpm check` passed with 103 total tests. The earlier merged foundation has 64 tests. See [foundation evidence](foundation-evidence.md) and [README.md](../README.md). App/integration entry points remain disabled. No GitHub run on this new feature branch is claimed.
-- The inspected remote `main` is at `2015a1d`, which includes CI merge `375dd12` and foundation merge `2702511`. Shared-branch checks are recorded; Nini's foundation code review remains pending. S1-12 technical review is recorded, but acceptance awaits S0-GATE or an explicit early-acceptance exception. The user separately authorized the S1-07 feature push without waiting for review; no merge or task/gate acceptance is claimed.
+- The offline S1-07 registry and preserved S0-03 scenario proposal were committed as `b65c22e`; local `main` and `origin/main` now identify PR #3 merge `16342f5`. This is local Git evidence, not a fresh remote/review lookup. Its earlier check had 103 tests; the foundation had 64. Historical publication evidence is preserved.
+- The current uncommitted batch on `giorgi/s1-09-s1-10-offline-agreements` adds signed fixture-offer selection, immutable acceptance, and a runnable terminal demo; fresh `pnpm check` passed with 165 tests. See [agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10) and [README.md](../README.md). HTTP/integration entry points remain disabled; no GitHub run or task/gate acceptance is claimed.
+- Shared-branch foundation checks and S1-12 technical review/CI results are recorded. Nini's foundation code review remains pending; S1-12 acceptance awaits S0-GATE or an explicit early-acceptance exception.
 - The user's “do all this” approval permits the local foundation batch and temporary skeleton coverage for Nini only. [SC-01](sprints.md#scope-changes-and-follow-up-work) records the early dependency exception. No sprint gate, live model/Devnet operation, push, or deployment is approved or completed by these checks.
 - [SC-02](sprints.md#scope-changes-and-follow-up-work) separately approves the offline S1-07 registry before S0-GATE. Its partial implementation is in review; metadata fixtures do not establish SDK compatibility, network SSRF protection, or permission to spend.
+- [SC-03](sprints.md#scope-changes-and-follow-up-work) approves the next offline S1-09/S1-10 agreement batch before S0-GATE. Fixture selection/acceptance does not authorize paid work or complete independent-provider integration.
 - Use Solana Devnet and test funds only. Real funds and mainnet payments are prohibited for this hackathon.
 - The selected design uses off-chain agent communication and on-chain settlement, not an on-chain record of every conversation.
 - MVP spending limits are backend-enforced. Do not describe them as smart-contract-enforced permissions or trustless custody.
