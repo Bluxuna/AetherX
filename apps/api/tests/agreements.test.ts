@@ -1,15 +1,16 @@
 import { generateKeyPairSync } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  COMMERCE_EXTENSION, createProviderRegistry, PROTOCOL_VERSION, signEnvelope
+  COMMERCE_EXTENSION, createProviderRegistry, PROTOCOL_VERSION, requestSchema, signEnvelope
 } from "@aetherx/protocol";
 import type { Offer } from "@aetherx/protocol";
 import { providerRegistryFixture, selectionScenarioFixture } from "@aetherx/test-support";
-import { selectOffer } from "../../../apps/api/src/offer-selection.js";
-import type { SelectionInput } from "../../../apps/api/src/offer-selection.js";
-import { acceptSelectedOffer } from "../../../apps/api/src/acceptance.js";
+import { selectOffer } from "../src/offer-selection.js";
+import type { SelectionInput } from "../src/offer-selection.js";
+import { acceptSelectedOffer } from "../src/acceptance.js";
 
 const now = new Date("2026-12-05T14:00:00Z");
 const keys = [generateKeyPairSync("ed25519"), generateKeyPairSync("ed25519")] as const;
@@ -50,6 +51,13 @@ function changedOffer(change: (offer: Offer) => void): SelectionInput {
 }
 
 describe("offline authenticated offer selection", () => {
+  it("builds valid whole-second fixture timestamps even when the clock has milliseconds", () => {
+    const fixture = selectionScenarioFixture(new Date("2026-12-05T14:00:00.123Z"));
+    expect(fixture.issuedAt).toBe("2026-12-05T14:00:00Z");
+    expect(fixture.request.deliveryDeadline).toBe("2026-12-05T14:05:00Z");
+    expect(requestSchema.safeParse(fixture.request).success).toBe(true);
+  });
+
   it("selects the cheapest eligible offer without mutating response order", () => {
     const input = setup();
     input.responses = [...input.responses].reverse();
@@ -201,6 +209,14 @@ describe("offline authenticated offer selection", () => {
     expect(() => selectOffer(input)).toThrow("Invalid available fixture budget");
   });
 
+  it("rejects a per-job cap above the total budget", () => {
+    const input = setup();
+    input.policy = { ...input.policy, perJobCap: "5000001" };
+    expect(() => selectOffer(input)).toThrow("Per-job cap cannot exceed the total budget");
+    input.policy = { ...input.policy, perJobCap: input.policy.totalBudget };
+    expect(selectOffer(input).selected).not.toBeNull();
+  });
+
   it("rejects an invalid clock", () => {
     expect(() => selectOffer({ ...setup(), now: new Date("invalid") })).toThrow("valid clock");
   });
@@ -268,13 +284,14 @@ describe("offline immutable acceptance", () => {
 });
 
 describe("runnable terminal agreement demo", () => {
+  const demo = fileURLToPath(new URL("../demo-agreements.mjs", import.meta.url));
   it.each([
     ["success", "OFFER_ACCEPTED: 2500000"],
     ["no-offers", "STOPPED: no eligible offers"],
     ["changed-terms", "BLOCKED: injected price change to 4000000"],
     ["wrong-signature", "SELECTED: provider-b"]
   ])("runs the %s scenario without live services", (scenario, expected) => {
-    const output = execFileSync(process.execPath, ["packages/test-support/demo-agreements.mjs", scenario], { encoding: "utf8" });
+    const output = execFileSync(process.execPath, [demo, scenario], { encoding: "utf8" });
     expect(output).toContain(expected);
     expect(output).toContain("Work dispatch and payment remain disabled.");
     expect(output).not.toContain("PAYMENT_FINALIZED");

@@ -1,5 +1,8 @@
 import { MAX_MESSAGE_BYTES } from "./schemas.js";
 
+/** Maximum nesting of objects/arrays accepted in a raw commerce message. */
+export const MAX_JSON_DEPTH = 32;
+
 /**
  * JSON.parse alone silently accepts duplicate keys. Validate syntax first,
  * then scan decoded keys (including escaped spellings) before returning data.
@@ -19,9 +22,13 @@ export function parseStrictJson(raw: string): unknown {
     }
     throw new Error("Unterminated JSON string");
   };
+  // depth = number of enclosing containers; a container opened at depth 32
+  // would be the 33rd nesting level.
   const scan = (depth: number): void => {
-    if (depth > 32) throw new Error("JSON exceeds depth limit");
     whitespace();
+    if ((raw[cursor] === "{" || raw[cursor] === "[") && depth >= MAX_JSON_DEPTH) {
+      throw new Error("JSON exceeds depth limit");
+    }
     if (raw[cursor] === "{") {
       cursor++;
       whitespace();

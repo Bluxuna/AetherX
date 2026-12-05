@@ -63,6 +63,9 @@ function validatePolicy(policy: FixtureSelectionPolicy): void {
   }).parse(policy.payment);
   amountSchema.parse(policy.totalBudget);
   amountSchema.parse(policy.perJobCap);
+  if (BigInt(policy.perJobCap) > BigInt(policy.totalBudget)) {
+    throw new Error("Per-job cap cannot exceed the total budget");
+  }
   if (typeof policy.availableBudget !== "string" ||
     !/^(0|[1-9][0-9]{0,19})$/.test(policy.availableBudget) ||
     BigInt(policy.availableBudget) > U64_MAX ||

@@ -57,10 +57,10 @@ Build first, then run one scenario from the repository root:
 
 ```sh
 pnpm build
-node packages/test-support/demo-agreements.mjs success
-node packages/test-support/demo-agreements.mjs changed-terms
-node packages/test-support/demo-agreements.mjs no-offers
-node packages/test-support/demo-agreements.mjs wrong-signature
+node apps/api/demo-agreements.mjs success
+node apps/api/demo-agreements.mjs changed-terms
+node apps/api/demo-agreements.mjs no-offers
+node apps/api/demo-agreements.mjs wrong-signature
 ```
 
 The demo compares two signed in-process fixture offers, selects the cheapest
@@ -125,7 +125,13 @@ that any RPC or account has been verified.
 Canonicalization follows RFC 8785 without Unicode normalization. Raw message
 parsing rejects duplicate decoded JSON keys, nesting deeper than 32, and input
 over 65,536 UTF-8 bytes. Identity signatures bind participants, job/offer
-version, timestamps, nonce, and payload.
+version, timestamps, nonce, and payload. An envelope may live at most 10
+minutes (`expiresAt - issuedAt`). Payloads that do not name both parties
+(request, delivery, receipt) are bound to an accepted agreement with
+`assertEnvelopeMatchesAgreement`: right sender and recipient for the message
+direction, same job and offer version (requests are bound by content), the
+same request/offer terms, agreement hash, delivered product, and, for receipts,
+the exact accepted payment terms. Receipt slots are bounded by u64.
 
 Exported JSON Schemas describe wire shape. Custom runtime checks additionally
 enforce u64/address bounds, participant binding, Unicode validity, and deadline

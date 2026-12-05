@@ -6,5 +6,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["packages/*/tests/**/*.ts", "vitest.config.ts"]
+  "include": ["packages/*/tests/**/*.ts", "apps/*/tests/**/*.ts", "vitest.config.ts"]
 }

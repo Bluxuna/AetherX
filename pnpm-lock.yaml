@@ -38,6 +38,10 @@ importers:
       '@aetherx/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+    devDependencies:
+      '@aetherx/test-support':
+        specifier: workspace:*
+        version: link:../../packages/test-support
 
   apps/payment-worker: {}
 
