@@ -1,12 +1,34 @@
 # Local Foundation — Implementation and Verification Evidence
 
-**Recorded at UTC:** 2026-12-05T13:10:52Z.
-**Branch:** `giorgi/foundation-protocol`.
-**Commit:** Uncommitted working changes; no push, merge, or external publication.
+**Originally recorded at UTC:** 2026-12-05T13:10:52Z.
+**Updated at UTC:** 2026-12-05T13:35:16Z.
+**Branch:** `main`; source branch `giorgi/foundation-protocol`.
+**Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Implemented and locally verified; awaiting Nini's cross-review and integration acceptance. No sprint gate is accepted.
+**Status:** Implemented, locally verified before push, and merged into `main`; recorded Nini cross-review and shared-branch verification remain pending. No task or sprint gate is accepted. This documentation update is uncommitted.
+
+## Merge status
+
+At 2026-12-05T13:35:16Z, the user reported pushing changes to `main` and approved
+updating the knowledgebase. Local Git inspection found `main` and the
+remote-tracking ref `origin/main` at `2702511`, with a clean working tree before
+these documentation edits. The merge message records PR #1 from
+`Bluxuna/giorgi/foundation-protocol`; its commit time is
+2026-12-05T13:32:43Z. The foundation commit is `26fb8cf`.
+
+No fetch or live GitHub review lookup was performed. Matching local refs do not
+independently prove the current remote state or Nini's approval. No application
+checks were rerun on merged `main` during this update. The 64-test results below
+remain pre-push evidence, not a new shared-branch verification run.
+
+The six implemented tasks remain `IN_REVIEW` until review evidence and checks
+on merged `main` are recorded. Counts remain 0/96 accepted tasks and 0/8 gates.
+The agent made no commit, push, deployment, model call, or payment operation.
 
 ## First push recheck
+
+This historical pre-push record is preserved; the merge status above supersedes
+its branch and readiness statements.
 
 **Updated at UTC:** 2026-12-05T13:16:37Z. The user requested a sprint update and
 said they will push to GitHub, then approved the local readiness work with
@@ -123,8 +145,9 @@ lone surrogates.
 ## Review and fixes
 
 Review method: inline code inspection of all new runtime/configuration files,
-negative tests, dependency metadata/audit, and clean-source reproduction. No
-independent teammate review has happened.
+negative tests, dependency metadata/audit, and clean-source reproduction.
+Independent teammate review evidence has not been recorded; the PR merge alone
+does not establish who reviewed or what they accepted.
 
 - Initial older Zod pin produced a high-severity audit advisory
   `GHSA-mrhx-c7xc-m3w5`; upgraded to `4.6.7`.
@@ -146,8 +169,9 @@ upgraded. A future toolchain change belongs to coordinated foundation work.
 
 ## Remaining limits and handoff
 
-1. Nini must review the foundation before acceptance/merge. All claimed tasks
-   remain unchecked and in review; validation is not shared-branch acceptance.
+1. The foundation is merged. Record Nini's review and run checks on merged
+   `main` before acceptance. All claimed tasks remain unchecked and in review;
+   pre-push validation and merge are not shared-branch acceptance.
 2. Confirm S0 team capacity, schedule, full rules, scenario, user feedback, and
    any separate model/Devnet permissions. No requirements or approvals were invented.
 3. The first local output contract uses `product-content:v1`, bounded `ka`/`en`

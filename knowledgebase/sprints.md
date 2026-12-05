@@ -101,7 +101,7 @@ Early fixture/mock work never completes a live integration task or acceptance ga
 
 ### Branch, Review, and Push Workflow
 
-This is a proposed workflow, not a record of branches or remotes already configured. No commits, pushes, PRs, or deployments have been made by assigning these tasks.
+This is the proposed workflow. The first foundation commit and PR #1 merge into `main` are now recorded below; assigning tasks alone does not authorize commits, pushes, PRs, or deployments.
 
 - Use one feature branch per task or explicitly listed, tightly related task group: for example, `giorgi/s1-04-commerce-schemas` or `nini/s3-04-token-transfer`.
 - Start from the team's current shared integration branch after checking branch/remote configuration. Do not assume the base branch or remote is named `main` or `origin`.
@@ -138,11 +138,11 @@ The final column names the gate coordinator; individual task owners are defined 
 
 ### First Push Readiness
 
-**Updated at UTC:** 2026-12-05T13:16:37Z.
-**Status:** Local foundation is ready to commit and push for review, not a runnable MVP or accepted sprint.
-**Branch:** `giorgi/foundation-protocol`.
+**Updated at UTC:** 2026-12-05T13:35:16Z.
+**Status:** The foundation is committed and merged into `main` through PR #1, not a runnable MVP or accepted sprint.
+**Branch:** `main`; source branch `giorgi/foundation-protocol`.
 **Configured remote:** `origin` = `git@github.com:Bluxuna/AetherX.git`.
-**Git state:** Uncommitted working changes. No commit, push, PR, or merge was made by this readiness update. The user will perform the GitHub push.
+**Git evidence:** Foundation commit `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; merge commit `270251135250195aade80ad3c06c31aac4c4d25d`, committed at 2026-12-05T13:32:43Z. Its message records PR #1 from `Bluxuna/giorgi/foundation-protocol`. The user reported the push; inspected local `main` and remote-tracking `origin/main` both point to the merge. The working tree was clean before this documentation update. No fetch or live GitHub review lookup was performed, so current remote state and Nini's review are not independently verified. This update makes no commit or push.
 
 | Task | Implementation status | Acceptance status |
 | --- | --- | --- |
@@ -156,9 +156,9 @@ The final column names the gate coordinator; individual task owners are defined 
 | S1-03 | Partial supporting files only: environment placeholders and ignored private paths. No startup validation/readiness. | Unchecked; full implementation remains TODO. |
 | S1-12 | Partial supporting files only: offline tests exist. No runnable CI workflow. | Unchecked; full implementation remains TODO. |
 
-**Fresh verification:** `pnpm check` passed with 64 tests, 0 failures, and 0 skips; type checks, lint, and build passed. `pnpm audit` reported no known vulnerabilities. `git diff --check` passed. A bounded scan of all 59 repository-visible files found no private environment files, generated/private paths, or tested private-key/API-key/GitHub-token patterns. This is not a full security audit.
+**Recorded pre-push verification (2026-12-05T13:16:37Z):** `pnpm check` passed with 64 tests, 0 failures, and 0 skips; type checks, lint, and build passed. `pnpm audit` reported no known vulnerabilities. `git diff --check` passed. A bounded scan of all 59 repository-visible files found no private environment files, generated/private paths, or tested private-key/API-key/GitHub-token patterns. This is not a full security audit. Application checks have not been rerun on merged `main` during this documentation update.
 
-**Before the user pushes:** Review and stage only the intended foundation files, inspect the staged diff, create a commit, then push the feature branch to the configured remote. Remote credentials/reachability were not tested. Request Nini's review before merge. Record the actual commit/push/merge evidence only after those actions occur; keep task and gate checkboxes unchanged until acceptance.
+**Next acceptance steps:** Record Nini's actual review evidence and run the applicable checks on merged `main`. Keep all task and gate checkboxes unchanged until acceptance; merge alone does not satisfy the definition of done. The original pre-push readiness and handoff remain preserved in the evidence document and historical handoff rows.
 
 **Database decision:** The current foundation needs no database. PostgreSQL remains planned for durable permissions, concurrent reservations, replay handling, and payment recovery in S2. Deferring database setup for the current offline foundation does not remove those tasks or approve database-free payment execution.
 
@@ -168,9 +168,9 @@ Add a row when claiming an unchecked task. Remove the placeholder row when the f
 
 | Task ID | Status | Owner / agent | Updated at UTC | Branch / files | Next action or blocker |
 | --- | --- | --- | --- | --- | --- |
-| S0-04 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:16:37Z | `giorgi/foundation-protocol`; knowledgebase; uncommitted | Local build approval recorded in SC-01; review scope. User handles the first review push; external model/Devnet operations remain unauthorized. |
-| S1-01–S1-02 | IN_REVIEW | Nini accountable; Giorgi / OpenCode covers approved foundation batch | 2026-12-05T13:16:37Z | `giorgi/foundation-protocol`; root manifests, apps, packages, AGENTS.md; uncommitted | Ready for the user's first review commit/push after fresh local checks. Nini reviews; no merge or gate acceptance yet. |
-| S1-04–S1-06, S1-11 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:16:37Z | `giorgi/foundation-protocol`; packages/protocol, packages/domain; uncommitted | 64 offline tests and all local checks re-passed. Ready for review push; Nini reviews runtime contracts and fixture-only state boundaries. |
+| S0-04 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; knowledgebase; merge recorded, tracking update uncommitted | Local build approval recorded in SC-01; review scope. User-reported push and PR #1 merge recorded; external model/Devnet operations remain unauthorized. |
+| S1-01–S1-02 | IN_REVIEW | Nini accountable; Giorgi / OpenCode covers approved foundation batch | 2026-12-05T13:35:16Z | `main` at `2702511`; root manifests, apps, packages, AGENTS.md | Foundation merged through PR #1. Record Nini's review and verify merged main before acceptance; no gate acceptance yet. |
+| S1-04–S1-06, S1-11 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; packages/protocol, packages/domain | Foundation merged through PR #1; recorded 64-test checks are pre-push evidence. Record Nini's review and rerun checks on merged main before acceptance. |
 
 ## S0 — Scope, Approval, and Dependency Validation
 
@@ -392,7 +392,7 @@ Append one row per completed task or gate. For large outputs, link a public-safe
 
 | Task / gate ID | Accepted at UTC | Owner / reviewer | Files / commit | Tests or acceptance evidence | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | No accepted project-task completion evidence yet. Local candidate evidence is in [foundation-evidence.md](foundation-evidence.md). | All tasks remain unchecked pending cross-review, merge, and shared-branch verification. |
+| — | — | — | `main` at `2702511` (foundation merge, not acceptance) | No accepted project-task completion evidence yet. Foundation candidate evidence is in [foundation-evidence.md](foundation-evidence.md). | All tasks remain unchecked pending recorded cross-review and shared-branch verification; the foundation merge is recorded. |
 
 Use real paths, command results, signatures, and URLs only after they exist. Do not create placeholder success reports.
 
@@ -404,7 +404,7 @@ These are planning prerequisites, not observed application failures. Replace `Pe
 | --- | --- | --- | --- | --- | --- |
 | B-01 | S0-01 | Pending | Team capacity and deadline | Giorgi | Confirm with Nini and schedule sprints. |
 | B-02 | S0-02, S7-11 | Pending | Main GAIA requirements and submission channel | Giorgi | Obtain supplied rules and map compliance. |
-| B-03 | S0-04, external implementation/test operations | Partially resolved | Local foundation/dependency installation approved and verified; model calls, wallet setup, Devnet tests, pushes, and deployment are not approved | Giorgi | Review the local foundation; request separate external-operation approval before live spikes. |
+| B-03 | S0-04, external implementation/test operations | Partially resolved | Local foundation/dependency installation approved and verified; the user-reported first push and PR #1 merge are recorded. Model calls, wallet setup, Devnet tests, further agent pushes, and deployment remain unauthorized | Giorgi | Record foundation review and shared-branch checks; request separate external-operation approval before live spikes. |
 | B-04 | S0-06, S0-09 | Pending | A2A SDK/protocol compatibility in this repository | Nini | Run and record the approved integration spike; Giorgi reviews protocol assumptions. |
 | B-05 | S0-07, S4 | Pending | Model access, limits, and Georgian quality | Giorgi | Verify availability and sample output with Nini's evaluation review. |
 | B-06 | S0-08, S3 | Pending | Devnet RPC, test accounts/assets, and fee funding | Nini | Verify approved test-only bootstrap and transfer; Giorgi reviews receipt evidence. |
@@ -420,6 +420,7 @@ Add a handoff when an agent stops, work changes owner, or a task remains incompl
 | --- | --- | --- | --- | --- | --- |
 | S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | Giorgi / OpenCode to Nini for review | 2026-12-05T13:10:52Z | Uncommitted `giorgi/foundation-protocol`: root workspace/configuration, app/package boundaries, protocol/domain code, README/AGENTS.md, and knowledgebase. See [evidence](foundation-evidence.md). | Frozen clean-source install, standalone tests (64 passed), strict checks, lint, build, audit, independent golden hash comparison. | Review and merge only with authorization. Resolve S0 capacity/rules/scenario and separately approve any live spikes. No local check failure or payment attempt; no unresolved signatures. |
 | S1-01–S1-02, S1-04–S1-06, S1-11 | Giorgi / OpenCode to user for first push; Nini for review | 2026-12-05T13:16:37Z | Updated readiness/status in `sprints.md`, `init.md`, and `foundation-evidence.md`; runtime code unchanged. Uncommitted `giorgi/foundation-protocol`, configured GitHub remote `origin`. | Fresh `pnpm check` (64 passed), audit, diff whitespace check, and bounded 59-file publication scan passed. | User reviews/stages/commits and pushes the feature branch. No agent commit/push or live operations. Nini reviews before merge; record actual Git evidence afterward. |
+| S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | User / OpenCode to Nini and Giorgi for acceptance evidence | 2026-12-05T13:35:16Z | Recorded foundation commit `26fb8cf` and PR #1 merge `2702511` on `main` in `sprints.md`, `init.md`, and `foundation-evidence.md`. This tracking update is uncommitted; runtime code is unchanged. | Inspected local Git status and commit history: clean tree before edits, `main` and `origin/main` at merge. No fresh application checks or live review lookup. | Record Nini's review and rerun checks on merged main before acceptance. All tasks/gates remain unchecked; no payment attempted or unresolved signature recorded. |
 
 Handoffs must name affected files, active branch/commit where available, known failures, and unresolved payment signatures if relevant. A new agent must inspect those records and current files before continuing.
 
@@ -442,6 +443,7 @@ Append entries for task claims, accepted completions, reopened work, blockers, s
 | 2026-12-05T13:03:52Z | Giorgi / OpenCode | S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | Claimed the approved local foundation batch on `giorgi/foundation-protocol`; recorded SC-01 and partial resolution of B-03. | User approval: “do all this” following the explicit batch plan. Existing working tree was clean; no external financial/model operations authorized. |
 | 2026-12-05T13:10:52Z | Giorgi / OpenCode | S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | Implemented the local foundation; moved claims to IN_REVIEW and added actual evidence/handoff. Updated README, index, and architecture status. | 64 offline tests and clean-source checks passed; audit reports no known vulnerabilities. No accepted tasks/gates, commit, push, model call, wallet, or transaction claimed. Nini cross-review remains. |
 | 2026-12-05T13:16:37Z | Giorgi / OpenCode | S0-04, S1-01–S1-06, S1-11–S1-12 | Added first-push readiness, explicit implemented-versus-partial status, and database deferral boundaries at the user's request. Rechecked the unchanged foundation and left all acceptance checkboxes/counts intact. | Fresh 64-test check, audit, diff check, and bounded publication scan passed. User performs commit/push; no GitHub publication or acceptance was claimed. |
+| 2026-12-05T13:35:16Z | Giorgi / OpenCode | S0-04, S1-01–S1-02, S1-04–S1-06, S1-11 | At the user's request, recorded the user-reported push, foundation commit `26fb8cf`, and PR #1 merge `2702511` into `main`. Updated current tracking and preserved historical pre-push evidence. | Local Git status/history identify the merge and matching `origin/main`; no live remote/review lookup or new application test run. Review evidence and shared-branch checks remain pending; 0/96 tasks and 0/8 gates accepted. |
 
 ## Release Checklist Mapping
 

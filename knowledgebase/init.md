@@ -21,7 +21,7 @@ All paths in this table are relative to `knowledgebase/`.
 | [aetherx-agentic-payments.ka.md](aetherx-agentic-payments.ka.md) | Georgian | Georgian version of the product concept, with corresponding numbered sections. |
 | [aetherx-architecture.md](aetherx-architecture.md) | English | Proposed technology stack, component boundaries, A2A extension, identity, signing, state/data model, budget controls, Devnet settlement/recovery, model design, alternatives, repository layout, build gates, tests, and sources. |
 | [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, stable checkable task IDs, Giorgi/Nini ownership, dependencies, acceptance conditions, progress, blockers, evidence, handoffs, branch/push workflow, scope changes, and update log. |
-| [foundation-evidence.md](foundation-evidence.md) | English | Implemented local workspace/protocol/domain foundation, exact dependency versions, 64 offline tests, clean-source verification, approval exception, review fixes, and remaining integration limits. Not sprint-gate acceptance. |
+| [foundation-evidence.md](foundation-evidence.md) | English | Implemented workspace/protocol/domain foundation, PR #1 merge evidence, exact dependency versions, 64 pre-push offline tests, clean-source verification, approval exception, review fixes, and remaining integration limits. Not task or sprint-gate acceptance. |
 
 ## Topic Lookup
 
@@ -51,7 +51,7 @@ All paths in this table are relative to `knowledgebase/`.
 | How does the idea match judging criteria and submission requirements? | Product concept, [§12 Hackathon Alignment](aetherx-agentic-payments.md#12-hackathon-alignment) and [§13 Acceptance Checks and Submission Evidence](aetherx-agentic-payments.md#13-acceptance-checks-and-submission-evidence). |
 | Where are official technical references and unverified assumptions? | Architecture, [§1 Current Architecture and Evidence](aetherx-architecture.md#1-current-architecture-and-evidence) and [§15 Sources and Verification Limits](aetherx-architecture.md#15-sources-and-verification-limits). |
 | Which code and checks exist today? | [Foundation evidence](foundation-evidence.md#implemented-files-and-behavior), [actual verification](foundation-evidence.md#commands-actually-run), root [README](../README.md), and [AGENTS.md](../AGENTS.md). |
-| Is the first foundation push ready, and what is implemented versus partial? | Sprint [First Push Readiness](sprints.md#first-push-readiness) and the [fresh foundation recheck](foundation-evidence.md#first-push-recheck). Ready for a user commit/review push; no push or acceptance is claimed. |
+| Is the foundation merged, and what is implemented versus partial? | Sprint [First Push Readiness](sprints.md#first-push-readiness) and [merge status](foundation-evidence.md#merge-status). PR #1 merged the foundation into `main` at `2702511`; recorded review and shared-branch checks remain pending. |
 
 For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use the same numbered section as the English concept. No Georgian architecture translation currently exists.
 
@@ -60,6 +60,7 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 - The product concept is approved as an idea. The architecture is a proposed implementation plan, not blanket approval to build or deploy it.
 - The sprint backlog tracks the agreed MVP, not a production financial platform. Keep its checkboxes and evidence current; do not treat listed tasks as already implemented or automatically authorized.
 - The repository now contains a pinned TypeScript/pnpm workspace, runtime commerce schemas, canonical hashing, identity signatures, guarded domain transitions, and 64 passing offline tests. See [foundation evidence](foundation-evidence.md) and the populated [README.md](../README.md). App/integration entry points remain disabled; Docker and runnable CI do not exist yet.
+- The user reported the first push. Local `main` and remote-tracking `origin/main` identify PR #1 merge `2702511`. The six implemented foundation tasks remain in review; the recorded 64-test checks are pre-push evidence, not a new run on merged `main`. No task or gate acceptance is claimed.
 - The user's “do all this” approval permits the local foundation batch and temporary skeleton coverage for Nini only. [SC-01](sprints.md#scope-changes-and-follow-up-work) records the early dependency exception. No sprint gate, live model/Devnet operation, push, or deployment is approved or completed by these checks.
 - Use Solana Devnet and test funds only. Real funds and mainnet payments are prohibited for this hackathon.
 - The selected design uses off-chain agent communication and on-chain settlement, not an on-chain record of every conversation.
