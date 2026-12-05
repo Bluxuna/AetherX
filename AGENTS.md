@@ -28,6 +28,7 @@
 - `pnpm test`: deterministic offline protocol/domain tests.
 - `pnpm build`: compile apps/packages with TypeScript project references.
 - `pnpm check`: run all four checks.
+- CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile` and `pnpm check` on pull requests and pushes to `main`, with no secrets.
 - No live-service or payment command exists yet. Application entry points are intentionally disabled skeletons.
 
 ## Layout
