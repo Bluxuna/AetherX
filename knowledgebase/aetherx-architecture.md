@@ -340,6 +340,27 @@ Store the signature, verified slot, commitment, agreement hash, and verification
 
 ### Model choice
 
+**Live verification update (SC-15, 2026-12-05T20:20:50Z):** One opt-in request
+to the selected Azure deployment passed Bearer authentication, JSON-object mode,
+`max_tokens: 300` and strict result validation. Duration was 2002 ms; usage was
+100 input and 87 output tokens. This verifies this deployment path, not an
+independent model snapshot, price, tool calling, or human bilingual quality.
+See [live smoke evidence](foundation-evidence.md#successful-azure-model-smoke-s0-07).
+The earlier unverified-live wording below is historical; apps remain disabled.
+
+**Selected candidate update (SC-14, 2026-12-05T20:10:01Z):** The user chose Azure
+deployment `DeepSeek-V4-Pro` at
+`https://supernovadevs.services.ai.azure.com/openai/v1/chat/completions`.
+`packages/llm` now has an offline-tested, dependency-free Chat Completions
+adapter using native fetch, Bearer authentication, JSON-object response mode,
+and independent caller-supplied `safeParse` validation. No automatic retries or
+tool execution exist. Prompt/schema versions are explicit request fields;
+endpoint, model, timeout and token cap come from process configuration.
+This supersedes the earlier OpenAI candidate below for the next spike only.
+Deployment availability, accepted request parameters, credentials, cost and
+Georgian quality have not been tested live; S0-07 remains blocked. Application
+entry points and financial authority are unchanged.
+
 Start with `gpt-6.1-terra` through the OpenAI Responses API, behind a small provider adapter. Official documentation identifies it as a current fast model with structured outputs; that is not a measured claim about this application.
 
 The consulted model pages mark `gpt-4.1-mini` and `gpt-5-mini` deprecated. Do not make them the default for this new build merely because older tutorials use them.
@@ -347,6 +368,18 @@ The consulted model pages mark `gpt-4.1-mini` and `gpt-5-mini` deprecated. Do no
 Account availability, exact parameters, prices, and Georgian quality must be checked in the integration spike. Fix the deployed model identifier and prompt/schema versions in configuration; use a dated snapshot if the provider offers one.
 
 ### Two necessary model calls
+
+**SC-16 implementation (2026-12-05T20:29:17Z):** API request extraction now
+classifies intent with a strict non-financial schema and preserves the original
+brief; caller context supplies IDs/deadline. `hashContentInput` canonically binds
+service, product, brief and output-schema version. Ready requests connect to
+existing deterministic fixture quotes. An explicitly injected provider
+generator runs only after authenticated acceptance and exact offer matching,
+with only product ID/brief in its model input. Schema/product/hash/deadline
+checks and memory-only concurrent retry coalescing are offline-tested. Default
+local fixtures remain synthetic. No new live calls or paid execution occurred;
+durable permissions/provider task persistence and production startup remain
+separate prerequisites. See [integration evidence](foundation-evidence.md#offline-model-request-and-provider-integration-s4-02s4-07).
 
 1. The personal agent extracts a bounded service request from the user's brief. Financial permission fields come from the UI policy, not model output.
 2. Only the selected service agent generates Georgian/English product content under the agreed schema.

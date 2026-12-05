@@ -1,8 +1,24 @@
 # AetherX — Pinned Stack (S0-09)
 
+**Live model evidence update (2026-12-05T20:20:50Z):** One SC-15 request to
+Azure deployment `DeepSeek-V4-Pro` succeeded using native Node fetch, Bearer
+auth, OpenAI-v1 Chat Completions, JSON-object mode and `max_tokens: 300`.
+It returned strict product-content JSON in 2002 ms, with 100 input / 87 output
+tokens. No SDK dependency was added. [Evidence](foundation-evidence.md#successful-azure-model-smoke-s0-07)
+does not establish an underlying snapshot, price or human bilingual quality.
+S0-07 is IN_REVIEW and S0-09 remains unchecked; earlier no-live-call statements
+below are historical.
+
 **Recorded at UTC:** 2026-12-05T18:57:03Z. **Owner:** Nini (Person 1), with Claude Code.
 **Branch:** `nini/s0-09-stack-pin` from `main` at `dad606a`.
 **Status:** Partial. Runtime, package, protocol, and Solana versions are pinned below. The **model choice is not pinned**: it depends on S0-07 (Giorgi), and live model calls are not yet authorized. S0-09 stays unchecked until that row is filled from S0-07 evidence.
+
+**Candidate update (SC-14, 2026-12-05T20:10:01Z):** The user selected Azure
+deployment name `DeepSeek-V4-Pro`. The offline client uses Node's built-in fetch
+and OpenAI-v1 Chat Completions JSON-object mode, not an OpenAI SDK or Responses
+API. No dependencies were added. A deployment label is not a verified model
+snapshot: availability, request compatibility, price and bilingual quality
+still require S0-07 before the stack is pinned.
 
 This file is the single list of versions the product should use. It separates three kinds of claims:
 - **Tested**: exercised by `pnpm check`, CI, or a recorded spike run, with the evidence named.

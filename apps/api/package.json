@@ -6,6 +6,7 @@
   "dependencies": {
     "@a2a-js/sdk": "1.3.0",
     "@aetherx/domain": "workspace:*",
+    "@aetherx/llm": "workspace:*",
     "@aetherx/protocol": "workspace:*"
   },
   "devDependencies": {

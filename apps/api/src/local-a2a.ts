@@ -30,7 +30,7 @@ export function localEndpoint(endpoint: string): URL {
  */
 export function fixtureFetch(endpoint: string, token: string, timeoutMs = 2000): typeof fetch {
   const url = localEndpoint(endpoint);
-  if (!/^[0-9a-f]{64}$/.test(token) || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 5000) {
+  if (!/^[0-9a-f]{64}$/.test(token) || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
     throw new Error("Invalid local transport configuration");
   }
   const allowed = new Set([endpoint, `${url.origin}/.well-known/agent-card.json`]);
@@ -77,10 +77,12 @@ export function fixtureFetch(endpoint: string, token: string, timeoutMs = 2000):
   };
 }
 
-export async function connectLocalProvider(registry: ProviderRegistry, providerId: string, token: string) {
+export async function connectLocalProvider(
+  registry: ProviderRegistry, providerId: string, token: string, timeoutMs = 2000
+) {
   const pinned = registry.get(providerId);
   const endpoint = localEndpoint(pinned.endpoint);
-  const fetchImpl = fixtureFetch(pinned.endpoint, token);
+  const fetchImpl = fixtureFetch(pinned.endpoint, token, timeoutMs);
   const response = await fetchImpl(`${endpoint.origin}/.well-known/agent-card.json`);
   const card = AgentCard.fromJSON(parseStrictJson(await response.text()));
   assertPinnedProviderCard(registry, providerId, card);
@@ -127,6 +129,8 @@ export interface LocalSelectionInput {
   registry: ProviderRegistry;
   providers: readonly { providerId: string; token: string }[];
   buyerPrivateKey: KeyObject;
+  /** Trusted local transport setting; models and provider cards cannot override it. */
+  transportTimeoutMs?: number;
 }
 
 /** Fixture quote collection only: no budget reservation or paid dispatch. */
@@ -140,7 +144,9 @@ export async function collectLocalOffers(input: LocalSelectionInput) {
   const unavailable: string[] = [];
   const results = await Promise.all(input.providers.map(async (provider): Promise<OfferResponse | null> => {
     try {
-      const client = await connectLocalProvider(input.registry, provider.providerId, provider.token);
+      const client = await connectLocalProvider(
+        input.registry, provider.providerId, provider.token, input.transportTimeoutMs ?? 2000
+      );
       const signed = envelope(request, "REQUEST", {
         buyerId: request.buyerId, providerId: provider.providerId, jobId: request.jobId,
         offerVersion: 1, now: new Date()
@@ -178,9 +184,12 @@ export async function collectLocalOffers(input: LocalSelectionInput) {
 /** Sends synthetic acceptance only; the response is not quality or payment verification. */
 export async function deliverLocalFixture(
   client: Client, acceptance: ImmutableAcceptance, registry: ProviderRegistry,
-  buyerPrivateKey: KeyObject
+  buyerPrivateKey: KeyObject, timeoutMs = 2000
 ): Promise<CommerceEnvelope & { kind: "DELIVER" }> {
   const agreement = acceptance.agreement;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
+    throw new Error("Invalid local delivery timeout");
+  }
   const signed = envelope({ agreement, agreementHash: acceptance.agreementHash }, "ACCEPT", {
     buyerId: agreement.buyerId, providerId: agreement.providerId, jobId: agreement.jobId,
     offerVersion: agreement.offerVersion, now: new Date()
@@ -188,7 +197,7 @@ export async function deliverLocalFixture(
   const { raw, message } = responseEnvelope(await client.sendMessage({
     tenant: "", metadata: undefined, configuration: undefined,
     message: fixtureMessage(JSON.stringify(signed), signed.envelope.messageId)
-  }, { signal: AbortSignal.timeout(2000) }));
+  }, { signal: AbortSignal.timeout(timeoutMs) }));
   const verified = verifyEnvelope(raw, {
     expectedSenderId: agreement.providerId, expectedRecipientId: agreement.buyerId,
     expectedJobId: agreement.jobId, expectedOfferVersion: agreement.offerVersion,

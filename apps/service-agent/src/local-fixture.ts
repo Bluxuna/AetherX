@@ -8,10 +8,11 @@ import {
 import type { AgentExecutor } from "@a2a-js/sdk/server";
 import {
   assertEnvelopeMatchesAgreement, canonicalBytes, COMMERCE_EXTENSION, MAX_MESSAGE_BYTES,
-  offerSchema, parseStrictJson, PROTOCOL_VERSION, signEnvelope, verifyEnvelope
+  offerSchema, parseStrictJson, PROTOCOL_VERSION, resultSchema, signEnvelope, verifyEnvelope
 } from "@aetherx/protocol";
 import type { CommerceEnvelope, Offer, SignedEnvelope } from "@aetherx/protocol";
 import { bilingualMugResultFixture } from "@aetherx/test-support";
+import type { ContentGenerator } from "./model-content.js";
 
 const A2A_VERSION = "1.0";
 
@@ -41,7 +42,17 @@ function timestamp(date: Date): string {
  * Local fixture provider only. Private agent identity stays in this process.
  * No payment key, model, database, paid work, or production startup is available.
  */
-export async function startLocalFixture(bootstrap: Bootstrap) {
+// The default above remains synthetic. SC-16 permits an explicit injected content
+// generator for local non-paid integration; no environment or model is loaded here.
+export async function startLocalFixture(
+  bootstrap: Bootstrap,
+  options: { contentGenerator?: ContentGenerator; requestTimeoutMs?: number } = {}
+) {
+  const contentGenerator = options.contentGenerator;
+  const requestTimeoutMs = options.requestTimeoutMs ?? 5000;
+  if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs < 1 || requestTimeoutMs > 120000) {
+    throw new Error("Invalid local provider timeout");
+  }
   const offer = offerSchema.parse(bootstrap.offer);
   if (offer.productId !== bilingualMugResultFixture().productId ||
     !/^-----BEGIN PUBLIC KEY-----\r?\n[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----\r?\n?$/.test(
@@ -54,11 +65,12 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
   const tokenBytes = Buffer.from(`Bearer ${bootstrap.token}`);
   const replies = new Map<string, { raw: string; nonce: string; signed: SignedEnvelope }>();
   const nonces = new Set<string>();
+  const pendingReplies = new Map<string, { raw: string; promise: Promise<SignedEnvelope> }>();
   let quotedRequest: CommerceEnvelope | undefined;
   let acceptedHash: string | undefined;
   let endpoint = "";
 
-  function respond(envelope: CommerceEnvelope, raw: string): SignedEnvelope {
+  async function respond(envelope: CommerceEnvelope, raw: string): Promise<SignedEnvelope> {
     const previous = replies.get(envelope.messageId);
     if (previous) {
       if (previous.raw !== raw) throw new Error("Conflicting fixture retry");
@@ -80,7 +92,7 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
       kind = "OFFER";
       payload = offer;
     } else if (envelope.kind === "ACCEPT") {
-      if (!quotedRequest || acceptedHash) throw new Error("Fixture acceptance requires one prior quote");
+      if (quotedRequest?.kind !== "REQUEST" || acceptedHash) throw new Error("Fixture acceptance requires one prior quote");
       const agreement = envelope.payload.agreement;
       assertEnvelopeMatchesAgreement(envelope, agreement);
       assertEnvelopeMatchesAgreement(quotedRequest, agreement);
@@ -94,11 +106,19 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
         Date.parse(agreement.payment.paymentExpiry) <= Date.now()) throw new Error("Fixture deadline expired");
       acceptedHash = envelope.payload.agreementHash;
       kind = "DELIVER";
+      const generated = contentGenerator
+        ? await contentGenerator(quotedRequest.payload, envelope.payload)
+        : bilingualMugResultFixture();
+      const parsed = resultSchema.safeParse(generated);
+      if (!parsed.success || parsed.data.productId !== offer.productId ||
+        Date.parse(agreement.deliveryDeadline) <= Date.now()) {
+        throw new Error("Local content validation failed");
+      }
       payload = {
         jobId: offer.jobId, providerId: offer.providerId, offerVersion: offer.offerVersion,
         agreementHash: acceptedHash, inputHash: offer.inputHash,
         outputSchemaVersion: offer.outputSchemaVersion,
-        result: bilingualMugResultFixture()
+        result: parsed.data
       };
     } else {
       throw new Error("Unsupported fixture message kind");
@@ -133,7 +153,20 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
         publicKey: buyerKey, now: new Date()
       });
       if (message.messageId !== envelope.messageId) throw new Error("A2A message ID differs from signed message");
-      const signed = respond(envelope, raw);
+      let pending = pendingReplies.get(envelope.messageId);
+      if (pending && pending.raw !== raw) throw new Error("Conflicting in-flight fixture retry");
+      if (!pending) {
+        if (!replies.has(envelope.messageId) && pendingReplies.size + replies.size >= 32) {
+          throw new Error("Fixture replay or capacity limit");
+        }
+        const promise = respond(envelope, raw);
+        pending = { raw, promise };
+        pendingReplies.set(envelope.messageId, pending);
+      }
+      // Concurrent exact retries join the same generation. Failed outcomes remain
+      // cached in memory so a retry cannot incur another model call.
+      const signed = await pending.promise;
+      pendingReplies.delete(envelope.messageId);
       context.context.addActivatedExtension(COMMERCE_EXTENSION);
       bus.publish(AgentEvent.message(Message.fromJSON({
         messageId: signed.envelope.messageId, contextId: context.contextId,
@@ -197,9 +230,9 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
       response.end('{"error":"Fixture request rejected"}');
     });
   });
-  server.requestTimeout = 5000;
-  server.headersTimeout = 5000;
-  server.timeout = 5000;
+  server.requestTimeout = requestTimeoutMs;
+  server.headersTimeout = requestTimeoutMs;
+  server.timeout = requestTimeoutMs;
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -210,7 +243,9 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
 
   function card() {
     return AgentCard.fromJSON({
-      name: offer.providerId, description: "AetherX local synthetic content provider. No paid work.",
+      name: offer.providerId, description: contentGenerator
+        ? "AetherX local model content integration. No paid work."
+        : "AetherX local synthetic content provider. No paid work.",
       version: "0.0.0",
       supportedInterfaces: [{ url: endpoint, protocolBinding: "JSONRPC", protocolVersion: A2A_VERSION }],
       defaultInputModes: ["application/json"], defaultOutputModes: ["application/json"],
@@ -234,7 +269,9 @@ export async function startLocalFixture(bootstrap: Bootstrap) {
       securityRequirements: [{ schemes: { fixture: { list: [] } } }],
       skills: [{
         id: offer.serviceId, name: "Fixture product content",
-        description: "Signed quotes and synthetic bilingual results only.", tags: ["fixture"]
+         description: contentGenerator
+           ? "Signed quotes and injected model results. Local non-paid integration only."
+           : "Signed quotes and synthetic bilingual results only.", tags: ["fixture"]
       }]
     });
   }

@@ -75,6 +75,13 @@ export const requestSchema = z.strictObject({
   deliveryDeadline: timestamp
 });
 
+/** Model intent only. IDs, source facts and all financial permissions stay outside model output. */
+export const contentIntentSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("ready"), serviceId: z.literal("product-content") }),
+  z.strictObject({ status: z.literal("clarification"), question: text(400) }),
+  z.strictObject({ status: z.literal("unsupported"), reason: text(400) })
+]);
+
 export const offerSchema = z.strictObject({
   jobId: id,
   buyerId: id,

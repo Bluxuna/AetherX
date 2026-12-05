@@ -1,5 +1,167 @@
 # Local Foundation — Implementation and Verification Evidence
 
+## Offline Model Request and Provider Integration (S4-02–S4-07)
+
+**Recorded at UTC:** 2026-12-05T20:29:17Z. **Scope:** SC-16, offline integration
+portions only. **Branch:** Uncommitted `giorgi/s4-01-azure-deepseek-client`.
+
+- API `model-requests.ts` invokes the existing model client once to classify
+  supported bilingual content, a bounded clarification, or unsupported work.
+  Strict `contentIntentSchema` rejects financial/routing fields. The original
+  goal remains the brief; IDs/deadline come from caller context, not the model.
+  Expired requests are blocked before and after model invocation.
+- Protocol `hashContentInput` hashes canonical service/product/brief/schema
+  fields. This is the explicit content-binding convention for new model
+  integration; existing fixture hashes and agreement/wire formats are unchanged.
+- `collectLocalModelOffers` connects ready requests to existing pinned quote,
+  selection and immutable-acceptance logic using caller fixture policy.
+  It stops without provider contact for clarification/unsupported outcomes.
+  It does not dispatch ACCEPT or reserve budgets.
+- Provider `model-content.ts` creates a generator for an authenticated ACCEPT
+  handler. It validates provider/job/request/accepted-hash/input/deadline
+  bindings before generation, sends only product ID and brief, and independently
+  validates output and deadline afterward. No model decides financial terms.
+- `startLocalFixture` accepts an explicit injected content generator while
+  preserving synthetic defaults. Its authenticated A2A handler still checks
+  exact configured offer terms before generation. Concurrent identical messages
+  join one promise; signed success and failed generation are memory-cached.
+  This does not provide durable provider tasks or restart-safe execution.
+- Caller-controlled loopback deadlines now allow up to 120000 ms. Original
+  defaults remain 2000 ms transport and 5000 ms server. The model integration
+  selects 35000 ms; quotes keep their short request deadline.
+- Apps link the existing `@aetherx/llm` workspace package. Manifest/reference and
+  lockfile changes add only two workspace links, with no third-party version
+  changes. `pnpm install --frozen-lockfile --offline` passed.
+- Added tests cover source preservation, context and hash binding, ambiguous/
+  unsupported stopping, prohibited financial fields, result validation,
+  selected-only generation, changed-price rejection before model invocation,
+  expiration, failure caching and concurrent exact acceptance retries.
+  New A2A tests use two loopback servers in one test process and injected fake
+  model fetches. Existing independent subprocess fixture tests still pass.
+- Final `pnpm check`: **683 passed**, **12 DB tests skipped**, **22 files**;
+  typecheck/lint/build pass. This is 42 new tests above the SC-15 snapshot.
+  The initial duplicate-key test-fixture failure was corrected with distinct
+  ephemeral identities. Placeholder assertions now compare booleans so failure
+  output cannot reveal an accidentally pasted secret.
+- No new Azure/model call, private env read, database operation, payment,
+  production startup, commit or push occurred. The prior SC-15 one-call
+  allowance remains consumed. S4-02–S4-07 integration portions are IN_REVIEW,
+  unchecked. Full live tasks, durable financial prerequisites, human quality
+  evaluation and all gates remain pending.
+
+## Successful Azure Model Smoke (S0-07)
+
+**Recorded at UTC:** 2026-12-05T20:20:50Z. **Scope:** SC-15, one live request.
+**Branch:** Uncommitted `giorgi/s4-01-azure-deepseek-client`.
+
+After the credential warning, the user reported removing the example key and
+explicitly instructed proceeding. A value-free preflight confirmed all secret
+fields in `.env.example` were placeholders and no configuration fields were
+missing. Rotation is not verified; the earlier exposure record remains valid.
+
+Executed exactly once:
+
+```sh
+node --env-file=.env.api packages/llm/smoke.mjs
+```
+
+- Azure endpoint:
+  `https://supernovadevs.services.ai.azure.com/openai/v1/chat/completions`.
+- Configured deployment: `DeepSeek-V4-Pro`; this is a deployment label, not
+  independent proof of the underlying model snapshot.
+- Bearer authentication, JSON-object mode and `max_tokens: 300` worked on this
+  request. No retries or additional live requests occurred.
+- Duration: **2002 ms**. Reported usage: **100 input tokens**, **87 output
+  tokens**, **187 total tokens**. Monetary price was not calculated.
+- Result passed the strict `product-content:v1` schema, matched `ceramic-mug`,
+  contained Georgian script in `ka` and English letters in `en`.
+  Raw generated text and credentials were not logged or saved.
+- Prompt version: `model-smoke:v1`. Human bilingual quality and factual
+  evaluation remain pending; script presence is not proof of correct language.
+  Refusal/error/timeout paths are covered by offline tests, not further live
+  calls. Tool calling was neither requested nor verified.
+- Final `pnpm check`: **641 passed**, **12 PostgreSQL tests skipped**,
+  18 test files. Typecheck, lint and build passed. The earlier full-check
+  blocker from `.env.example` is resolved; earlier failures remain history.
+- S0-07 is IN_REVIEW, not accepted or merged. S4-01 remains IN_REVIEW; no
+  application startup, extraction/provider integration, payment, commit or
+  push occurred. The SC-15 single-request allowance is consumed.
+
+## Offline Azure/DeepSeek Model Client (S4-01)
+
+**Recorded at UTC:** 2026-12-05T20:10:01Z. **Owner:** Giorgi / OpenCode.
+**Scope:** SC-14, uncommitted local work on `giorgi/s4-01-azure-deepseek-client`,
+based on `main` at `266e4d7`. No commit or push.
+
+- `packages/llm/src/client.ts` exports a server-side Azure OpenAI-v1 Chat
+  Completions client; `src/index.ts` retains `liveModelEnabled = false`.
+  Construction sends nothing. Application entry points remain disabled.
+- The user-selected endpoint and deployment are documented in `.env.example`
+  and README. `packages/config` requires endpoint, timeout and output-token
+  limit in the API/service-agent profiles. The endpoint is redacted in reports
+  and forbidden in the payment worker along with the model key.
+- Only HTTPS Azure `*.services.ai.azure.com` Chat Completions endpoints without
+  credentials, query, fragment or non-default port are accepted. Redirects are
+  rejected. This is a configuration allowlist, not a measured DNS/network
+  isolation guarantee.
+- Requests contain fixed system/user roles, JSON-object mode, `max_tokens` and
+  no tools or streaming. Input is bounded to 16 KiB, instructions to 8 KiB,
+  response bytes to 128 KiB, timeout to 100–120000 ms and tokens to 1–4096.
+  Defaults in the example are 30000 ms and 1500 tokens.
+- Caller-supplied `safeParse` validates returned JSON independently. Refusal,
+  truncation, malformed response, invalid output, HTTP and transport failures,
+  deadline expiry and oversized bodies produce bounded errors without provider
+  text, original error causes, prompts or keys. There is no logger or retry.
+  Usage is reported when valid and otherwise missing usage is `null`.
+- Offline tests inject fetch and simulate HTTP failures, invalid output,
+  refusals, unsafe configuration, response limits and stalled fetch/body reads.
+  No external request, TLS handshake, real key read or cost occurred.
+- Final `pnpm check` (2026-12-05T20:11:57Z): typecheck, lint, build passed;
+  632 tests passed and 12 PostgreSQL tests skipped across 17 files (62 new cases).
+  Diff inspection included client cancellation, key redaction and no startup
+  side effects.
+- S4-01 remains IN_REVIEW. The deployment name `DeepSeek-V4-Pro`, Bearer auth,
+  JSON mode, `max_tokens`, model snapshot, price and Georgian quality are
+  unverified live. S0-07 needs separate permission and user-supplied credentials.
+  S4 extraction/provider wiring and durable financial prerequisites remain
+  separate work. This does not complete any task or gate.
+
+## Azure Smoke Runner and Credential Blocker (S0-07)
+
+**Recorded at UTC:** 2026-12-05T20:18:37Z. **Scope:** SC-15; uncommitted work on
+`giorgi/s4-01-azure-deepseek-client`. No additional live request was made.
+
+- `packages/llm/src/smoke.ts` and `packages/llm/smoke.mjs` implement an opt-in
+  runner restricted to the exact user-supplied Azure endpoint/deployment,
+  300 output tokens and a 30-second deadline. One fixed synthetic mug brief is
+  sent with no retries. The CLI passes only model settings, not the whole
+  process environment. It uses the existing protocol `resultSchema`; checks
+  include the product ID and presence of Georgian script/English letters.
+  Reports omit raw content, endpoint, key and provider errors.
+- The user approved one potentially charged request. **Zero live requests
+  were sent:** offline verification found a non-placeholder model key in
+  tracked `.env.example`. The existing placeholder test printed that value in
+  its failure diff. No credential is reproduced here. User edits to that file
+  are preserved pending explicit cleanup approval; Azure rotation is required.
+  No commit/history/publication leak is claimed without further inspection.
+- Private `.env.api` and `.env.service-agent` were confirmed git-ignored.
+  Their permissions changed from `0664` to `0600`; contents were not edited
+  or printed. Do not rerun the full suite while `.env.example` holds a key:
+  its failing placeholder test can print the value again.
+- The initial full check reached 640 passing tests, two failures and
+  12 DB skips. One failure was the new runner mentioning a payment-only
+  environment variable; the runner now selects only model settings and the
+  payment isolation tests pass. The other was the credential placeholder test.
+  Final `pnpm typecheck` and `pnpm lint` pass.
+  `pnpm exec vitest run packages/llm/tests apps/payment-worker/tests/isolation.test.ts`
+  passes 61 tests across three files. The full suite was not rerun after finding
+  the key. Diff whitespace checks exclude the user-edited `.env.example`.
+- S0-07 is BLOCKED on B-08 (credential rotation/placeholder cleanup) and still
+  lacks live availability, output and usage evidence. The single-request
+  allowance remains unused. S4-01 and all gates remain unaccepted.
+
+## Historical Foundation Records
+
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
 **Updated at UTC:** 2026-12-05T18:16:39Z.
 **Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.

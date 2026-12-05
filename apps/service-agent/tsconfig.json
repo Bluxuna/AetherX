@@ -2,5 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "rootDir": "src", "outDir": "dist" },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../../packages/protocol" }, { "path": "../../packages/test-support" }]
+  "references": [
+    { "path": "../../packages/protocol" }, { "path": "../../packages/test-support" },
+    { "path": "../../packages/llm" }
+  ]
 }
