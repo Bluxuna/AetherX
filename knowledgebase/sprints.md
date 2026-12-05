@@ -1,0 +1,356 @@
+# AetherX — Sprints, Tasks, and Progress
+
+**Purpose:** The working backlog and handoff record for the complete hackathon MVP described in the [product concept](aetherx-agentic-payments.md) and [architecture](aetherx-architecture.md).
+
+**Baseline:** Planning documents exist; application implementation has not started. All implementation tasks and sprint gates below are unchecked. Creating this backlog does not mean its tasks have been completed or that application implementation has been approved.
+
+**Scope:** One personal-agent coordinator, two independent service-agent processes, bounded bilingual content work, user-controlled spending, verified Solana Devnet payments, failure handling, UI, tests, run instructions, and submission evidence.
+
+This covers the full agreed MVP, not a production financial platform. Mainnet, real funds, custom escrow, open marketplaces, reputation systems, and arbitrary third-party-agent compatibility remain out of scope.
+
+## Start Here
+
+1. Read [init.md](init.md) and the relevant architecture sections.
+2. Check the [progress snapshot](#progress-snapshot), [activity board](#activity-board), and [blocker register](#blocker-register).
+3. Select an unchecked task whose prerequisites and implementation approval are satisfied.
+4. Claim the task on the activity board before changing its implementation.
+5. Complete its acceptance condition and the [definition of done](#definition-of-done).
+6. Update its checkbox, evidence record, progress snapshot, and change log together.
+7. Leave a handoff if any work remains.
+
+Do not start code, dependency installation, wallet setup, external publication, or transactions merely because this file lists them. Obtain authorization for the applicable operation. This request authorizes creating the backlog and updating its knowledgebase index only.
+
+## Tracking Rules
+
+- Task IDs such as `S3-04` are stable. Do not renumber existing IDs when adding work.
+- `[ ]` means not done; `[x]` means accepted with evidence. Never check a task solely because code was written.
+- Unchecked tasks without an activity-board entry default to `TODO` and `Unassigned`.
+- Activity states are `IN_PROGRESS`, `BLOCKED`, and `IN_REVIEW`. Record owner and the latest UTC update there.
+- Completed tasks leave the activity board and receive a completion-evidence entry.
+- `BLOCKED`, deferred, failed, or partially completed work stays unchecked.
+- A sprint is `DONE` only when every required task and its `Sx-GATE` checkbox is accepted.
+- Sprint states are `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, and `DONE`; the snapshot must reflect current task and gate evidence.
+- Reopen a failed completion by unchecking it and adding a change-log entry. Preserve its previous evidence.
+- Add newly discovered work with a new ID, acceptance condition, dependencies, and scope approval where needed.
+- If approved scope removes a task, retain its ID in a scope-change record. Do not check it as implemented.
+- Re-read this file before editing status. Preserve other agents' claims and unrelated updates; do not overwrite the whole board from stale context.
+- This is a manually maintained Markdown record, not an automatic tracker or distributed lock.
+
+### Scheduling and Dependencies
+
+Sprints are ordered delivery milestones. Calendar dates, durations, estimates, and actual owners must be set after team capacity and the hackathon deadline are confirmed in `S0-01`; none are invented here.
+
+The default dependency is the previous sprint's accepted gate. Within a sprint, tasks are listed in a suggested build order; a task also requires any components or explicitly named tasks it consumes. Independent documentation, fixtures, and UI mockups may proceed earlier with approval, but they do not prove an integration gate.
+
+The architecture's Gates 0–4 correspond to S0–S4. Architecture Gate 5 spans S5–S6. Architecture Gate 6 corresponds to S7.
+
+## Progress Snapshot
+
+Update this table when tasks or sprint status change. Counts include numbered tasks, currently 12 per sprint; the separate gate is not included. Recalculate counts when tasks are added or approved scope changes.
+
+| Sprint | Goal | State | Completed tasks | Gate accepted | Dates / owner |
+| --- | --- | --- | --- | --- | --- |
+| [S0](#s0--scope-approval-and-dependency-validation) | Scope, approval, and feasibility | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S2](#s2--persistence-authentication-and-permissions) | Durable jobs and financial permissions | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S3](#s3--solana-settlement-and-recovery) | Real Devnet settlement and safe recovery | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S4](#s4--live-ai-and-service-execution) | Bounded AI work and result acceptance | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S5](#s5--dashboard-approvals-and-receipts) | Complete user-facing workflow | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S6](#s6--security-integration-and-demo-hardening) | Adversarial checks and reliable demo | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+| [S7](#s7--reproducible-release-and-hackathon-submission) | Reproducible release and submission | NOT_STARTED | 0 / 12 | No | Unscheduled / Unassigned |
+
+**Overall baseline:** 0 / 96 numbered tasks complete; 0 / 8 gates accepted. These counts are not effort estimates.
+
+## Activity Board
+
+Add a row when claiming an unchecked task. Remove the placeholder row when the first real entry is added.
+
+| Task ID | Status | Owner / agent | Updated at UTC | Branch / files | Next action or blocker |
+| --- | --- | --- | --- | --- | --- |
+| — | No tasks claimed | Unassigned | — | — | Confirm scope and authorization in S0. |
+
+## S0 — Scope, Approval, and Dependency Validation
+
+**Entry:** Product and architecture documents are available. No implementation authorization is assumed.
+
+**Suggested contributors:** Product lead and technical lead; these are roles, not assigned people.
+
+**Read:** Architecture §1, §2, §10, and Gate 0; product concept §2, §4, §11–13.
+
+- [ ] **S0-01 — Confirm team and schedule.** Done when team members, technical strengths, available time, hackathon deadline, and sprint dates/owners are recorded without guesses.
+- [ ] **S0-02 — Confirm all hackathon requirements.** Done when main GAIA requirements, Solana eligibility, submission format, English language, and test-fund restrictions are mapped to the release checklist.
+- [ ] **S0-03 — Freeze the first user scenario.** Done when the product brief, two provider offers, output schema, selection rule, delegation limits, and visible failure scenario are agreed; document assumptions requiring user validation.
+- [ ] **S0-04 — Record permission to begin implementation.** Done when explicit approval identifies the allowed build scope, dependency/setup work, model use, and Devnet test operations. Record the approval reference; this backlog request is not that approval.
+- [ ] **S0-05 — Prepare isolated integration spikes.** Depends on `S0-04`. Done when minimal reproducible spike setup and secret-safe configuration are available, with no unapproved changes to product scope.
+- [ ] **S0-06 — Prove independent A2A communication.** Depends on `S0-05`. Done when two separate processes exchange structured messages/tasks using a compatible SDK version and the evidence identifies both endpoints.
+- [ ] **S0-07 — Prove the model dependency.** Depends on `S0-05`. Done when an available model returns the required bilingual structured output and refusal/error paths are identified; record quality observations, model ID, and usage.
+- [ ] **S0-08 — Prove Devnet token settlement.** Depends on `S0-05`. Done when a checked test-token transfer with an agreement-reference memo succeeds and its network, asset, amount, recipient, and signature are verified.
+- [ ] **S0-09 — Pin the chosen stack.** Depends on `S0-06`–`S0-08`. Done when compatible runtime/package/protocol versions, model choice, and any architecture changes are documented; distinguish tested compatibility from assumptions.
+- [ ] **S0-10 — Agree trust and revocation boundaries.** Done when backend-enforced custody, signing-authorization cutoff, uncertain-payment handling, result-quality limits, and post-delivery provider risk are explicitly accepted.
+- [ ] **S0-11 — Validate the coordination problem.** Done when a user-approved workflow walkthrough identifies the manual relay removed by the MVP and an observable pass/fail test; record actual feedback or mark unavailable validation as an unresolved assumption.
+- [ ] **S0-12 — Assemble feasibility evidence.** Depends on `S0-01`–`S0-11`. Done when spike outputs, Devnet verification, approvals, scope decisions, and remaining risks are referenced from the evidence/change records.
+
+### S0 Acceptance Gate
+
+- [ ] **S0-GATE — Feasibility and authorization accepted.** All S0 tasks pass, scope is bounded, and the three dependency spikes are reproducible. Block rather than invent compatibility or approval.
+
+## S1 — Repository Foundation and Agent Protocol
+
+**Entry:** `S0-GATE` accepted.
+
+**Suggested contributors:** Backend/protocol lead and tooling contributor.
+
+**Read:** Architecture §3–5, §11, and Gate 1.
+
+- [ ] **S1-01 — Scaffold the TypeScript workspace.** Done when the approved app/package boundaries, pinned dependencies, lockfile, strict type checking, linting, and test commands work from a clean setup.
+- [ ] **S1-02 — Add repository navigation for coding agents.** Done when approved repository instructions point to `knowledgebase/init.md` and this backlog, explain actual commands, and do not overwrite existing user instructions.
+- [ ] **S1-03 — Define secret-safe configuration and health checks.** Done when startup validates required configuration, missing values fail clearly, example files contain placeholders only, and each process reports readiness without secrets.
+- [ ] **S1-04 — Implement versioned commerce schemas.** Done when requests, offers, acceptances, deliveries, and receipts have strict runtime contracts, exact amount strings, bounded payloads, and explicit unsupported-version errors.
+- [ ] **S1-05 — Implement canonical agreement hashing.** Depends on `S1-04`. Done when accepted bytes, nonce, hashes, Unicode handling, and base-unit representations are stable across fixtures; reject ambiguous or invalid input.
+- [ ] **S1-06 — Implement commerce signatures.** Depends on `S1-04`–`S1-05`. Done when Ed25519 envelopes bind sender, recipient, job/version, timestamps, and nonce; signature tampering and wrong keys fail.
+- [ ] **S1-07 — Implement the pinned provider registry.** Done when only approved endpoints, identities, assets, and capabilities are usable; model-supplied URLs, unexpected redirects, and mismatched provider cards are rejected.
+- [ ] **S1-08 — Expose two independent A2A providers.** Depends on `S1-04`, `S1-06`, and `S1-07`. Done when separate processes advertise the required commerce extension and support authenticated fixture-based offers and results.
+- [ ] **S1-09 — Implement bounded offer selection.** Done when the coordinator queries providers independently, filters eligibility deterministically, selects the cheapest eligible offer with a stable tie-break, and handles no eligible offers.
+- [ ] **S1-10 — Implement immutable acceptance.** Depends on `S1-05` and `S1-09`. Done when acceptance fixes one offer version and all work/payment terms; a changed price, recipient, mint, or scope requires new acceptance.
+- [ ] **S1-11 — Define domain state transitions.** Done when valid/invalid lifecycle transitions are tested and provider task completion is explicitly separate from result acceptance and settlement; fixture-only state is labeled temporary.
+- [ ] **S1-12 — Add protocol tests and initial CI.** Done when type checks, build, schema/signature/state fixtures, and negative protocol cases run automatically without live-model credentials or payment keys.
+
+### S1 Acceptance Gate
+
+- [ ] **S1-GATE — Signed fixture-based agreement works.** All S1 tasks pass; independent agents exchange an accepted agreement while tampering, unsupported extensions, and invalid state transitions are rejected. No payment safety claim depends on temporary in-memory state.
+
+## S2 — Persistence, Authentication, and Permissions
+
+**Entry:** `S1-GATE` accepted. Financial execution remains disabled until S3 is ready.
+
+**Suggested contributors:** Backend/database lead and security contributor.
+
+**Read:** Architecture §5–6, §9, and Gate 2.
+
+- [ ] **S2-01 — Add PostgreSQL migrations and roles.** Done when the proposed domain/task tables, exact monetary columns, constraints, separate process roles, and migration paths work against a fresh test database.
+- [ ] **S2-02 — Add authenticated demo sessions.** Done when the configured demo credential establishes a protected session; logout, expiry, unauthorized access, and state-changing CSRF checks are tested.
+- [ ] **S2-03 — Enforce record ownership.** Done when every job, policy, result, approval, receipt, and event operation checks the authenticated owner; cross-user test identities cannot access each other's records.
+- [ ] **S2-04 — Persist policies and revisions.** Done when budgets, per-job caps, service/provider/mint allowlists, validity, and revocation are explicit user-controlled fields and cannot be granted by model output.
+- [ ] **S2-05 — Persist jobs and immutable agreements.** Done when accepted versions, canonical bytes, states, and revisions survive restarts; existing acceptances cannot be silently mutated.
+- [ ] **S2-06 — Persist message idempotency and replay checks.** Done when exact authenticated retries reuse their recorded outcome and conflicting IDs/nonces are rejected atomically with the affected state transition.
+- [ ] **S2-07 — Persist independent provider tasks.** Done when accepted jobs map to stable A2A task IDs and repeated dispatch/restart cannot create another chargeable job; providers cannot access buyer policies or payment records.
+- [ ] **S2-08 — Implement atomic budget reservation.** Depends on `S2-04`–`S2-05`. Done when budget and job locks enforce `spent + reserved <= total` under concurrent requests, before paid work is dispatched.
+- [ ] **S2-09 — Implement authorization/revocation ordering.** Done when signing permission and revocation share the documented serialization path; expired/revoked permissions block new authorization without pretending to recall an authorized transaction.
+- [ ] **S2-10 — Implement durable work and events.** Done when state changes and work/event records commit together, leases use conditional/fenced writes, and external calls never hold database transactions open.
+- [ ] **S2-11 — Implement reservation release rules.** Done when safe pre-authorization rejection/cancellation releases funds, pending/unknown/live payments keep reservations, and token spend is separate from the SOL fee allowance.
+- [ ] **S2-12 — Test durability and access controls.** Done when database integration tests cover restart, rollback, replay races, concurrent budgets, revocation, ownership, and lease takeover; CI uses an actual test PostgreSQL instance.
+
+### S2 Acceptance Gate
+
+- [ ] **S2-GATE — Durable permissions hold under concurrency.** All S2 tasks pass; restart preserves accepted work, concurrent jobs cannot overspend, and unauthorized records or revoked permissions cannot produce signing authorization.
+
+## S3 — Solana Settlement and Recovery
+
+**Entry:** `S2-GATE` accepted. Only authorized Devnet test operations are allowed.
+
+**Suggested contributors:** Solana/payment lead and reliability contributor.
+
+**Read:** Architecture §6–7 and Gate 3; product concept §6–8.
+
+- [ ] **S3-01 — Make Devnet bootstrap reproducible.** Done when the single approved original SPL Token mint, buyer/provider accounts, decimals, and fee-payer funding can be configured or safely provisioned without mainnet or real assets.
+- [ ] **S3-02 — Enforce network and account checks.** Done when Devnet genesis identity, program IDs, mint, account owner/state, payer, and approved destination are validated; wrong network, asset, or account blocks execution.
+- [ ] **S3-03 — Isolate the payment worker.** Done when only the worker can access the payment key, restricted database/network access is configured, and no generic signing or arbitrary-transaction endpoint is exposed.
+- [ ] **S3-04 — Construct narrow checked transfers.** Done when the transaction contains exactly the agreed transfer and safe hash memo, with only approved bounded compute instructions; all terms are compared before signing.
+- [ ] **S3-05 — Persist intents and signed attempts safely.** Depends on `S3-03`–`S3-04`. Done when one intent per job and at most one live attempt are enforced, signed bytes/signature/lifetime persist before broadcast, and stale workers cannot publish alternative bytes.
+- [ ] **S3-06 — Broadcast only persisted bytes.** Depends on `S3-05`. Done when the worker submits the current authorized bytes, records errors, and retransmits identical bytes only within configured lifetime/retry limits.
+- [ ] **S3-07 — Reconcile confirmed and unknown outcomes.** Done when status retrieval and verified Devnet fallback distinguish pending, unknown, confirmed, finalized, and failed outcomes; null RPC responses never imply safe repayment.
+- [ ] **S3-08 — Enforce safe expiry/retry behavior.** Done when automatic rebuilding of unresolved attempts is disabled; a new attempt needs conclusive non-execution and fresh authorization, and manual reset cannot bypass a live attempt.
+- [ ] **S3-09 — Verify receipts from transaction contents.** Done when network, signature, authority/source, program, mint, exact amount, destination, memo, execution result, and commitment match the job; unrelated signatures and extra instructions fail.
+- [ ] **S3-10 — Finalize budget accounting atomically.** Depends on `S3-09`. Done when finalized successful settlement converts its reservation to spent exactly once; pending/unknown outcomes retain it and failed network fees are handled separately.
+- [ ] **S3-11 — Test signing and crash boundaries.** Done when automated tests cover concurrent settlement, crash before persistence, crash after persistence, crash after broadcast, lease takeover, timeouts, finalized failure, and unresolved signatures without duplicate payment.
+- [ ] **S3-12 — Record one complete Devnet settlement.** Depends on `S3-01`–`S3-11`. Done when a persisted fixture job finalizes a real permitted transfer and its Explorer link plus independently verified payment details are recorded.
+
+### S3 Acceptance Gate
+
+- [ ] **S3-GATE — Real settlement and recovery are proven.** All S3 tasks pass; one real Devnet payment is verified, changed terms block signing, and timeout/restart cannot initiate a second payment for an unresolved first attempt.
+
+## S4 — Live AI and Service Execution
+
+**Entry:** `S3-GATE` accepted. Keep the tested deterministic financial path unchanged.
+
+**Suggested contributors:** AI/backend contributor and bilingual evaluator.
+
+**Read:** Architecture §8 and Gate 4; product concept §4–5.
+
+- [ ] **S4-01 — Implement a bounded model adapter.** Done when the approved provider/model, prompt/schema versions, timeouts, output limits, refusal handling, and usage collection are configuration-controlled and secrets never enter prompts/logs.
+- [ ] **S4-02 — Extract user requests safely.** Done when the coordinator returns a validated service request while budget, recipient permissions, and payment rules come only from explicit user settings.
+- [ ] **S4-03 — Handle ambiguity and unsupported work.** Done when ambiguous or out-of-scope requests ask for bounded clarification or stop; no infinite negotiations, recursive agents, arbitrary browsing, or shell execution occur.
+- [ ] **S4-04 — Connect extraction to deterministic quotes.** Done when both providers quote configured tariffs for the agreed service, schema-invalid offers are rejected, and selection/eligibility requires no extra model call.
+- [ ] **S4-05 — Execute only the selected service.** Done when the accepted provider alone receives the minimum necessary brief and produces real Georgian/English output; the unselected provider does not generate billable content.
+- [ ] **S4-06 — Validate delivered results.** Done when required language fields, bounds, product identifiers, input/agreement hashes, provider identity, and output-schema version are checked before a job becomes payable.
+- [ ] **S4-07 — Reject bad model outcomes explicitly.** Done when refusal, incomplete/invalid output, timeout, and failed validation cannot advance to settlement; reservation handling follows the tested authorization boundary.
+- [ ] **S4-08 — Recover service execution after restart.** Done when stable provider task IDs and idempotent dispatch avoid duplicate chargeable work and stale/mismatched results cannot replace the accepted delivery.
+- [ ] **S4-09 — Keep remote content untrusted.** Done when adversarial provider/model text cannot change policy, recipient, price, accepted agreement, signing permissions, or private-key access.
+- [ ] **S4-10 — Evaluate bilingual quality.** Done when 20 realistic briefs plus malformed/ambiguous/adversarial fixtures have recorded structural results and human-reviewed Georgian/English observations; quality limitations are stated honestly.
+- [ ] **S4-11 — Measure cost and latency.** Done when extraction, service, database, RPC, and finalization timing are separated; a normal job's two model calls and actual usage/retries are measured without unsupported performance promises.
+- [ ] **S4-12 — Run the live end-to-end agent workflow.** Depends on `S4-01`–`S4-11`. Done when one user request reaches independent provider execution, accepted result, and real finalized Devnet settlement without manual message copying.
+
+### S4 Acceptance Gate
+
+- [ ] **S4-GATE — AI work integrates without financial authority.** All S4 tasks pass; valid live output completes the workflow, while refusal, malformed content, and prompt injection cannot authorize spending or modify accepted terms.
+
+## S5 — Dashboard, Approvals, and Receipts
+
+**Entry:** `S4-GATE` accepted for integration. Approved UI mockups may be prepared earlier without claiming this gate.
+
+**Suggested contributors:** Frontend/product contributor and backend contributor.
+
+**Read:** Architecture §9 and Gate 5; product concept §10.
+
+- [ ] **S5-01 — Build the authenticated dashboard shell.** Done when login/logout, protected views, loading/error states, and explicit Devnet/test-token labels work without exposing secrets.
+- [ ] **S5-02 — Build goal and policy controls.** Done when the user can enter a brief and explicitly set budget, per-job cap, allowed providers/services, expiry, and revocation; validation matches backend rules.
+- [ ] **S5-03 — Build offer and acceptance views.** Done when provider identity, price, asset, deadline, result contract, selection reason, and exact accepted version are visible.
+- [ ] **S5-04 — Expose durable progress events.** Done when authenticated SSE streams committed job events, enforces ownership, reconnects with a cursor, and replays missed events without inventing state.
+- [ ] **S5-05 — Build the job timeline.** Done when request, offer, acceptance, delivery, verification, signing, and payment events render their real persisted status, including cancellation and rejection.
+- [ ] **S5-06 — Build explicit human approval.** Done when a blocked request shows exact changed terms; approval creates the required new authorization instead of silently editing the accepted agreement.
+- [ ] **S5-07 — Build the result view.** Done when validated Georgian/English content, provider, output checks, and quality limitations are shown and untrusted generated text is safely rendered.
+- [ ] **S5-08 — Build verified receipts.** Done when the accepted terms, hash, verified signature, network, exact amount, destination, and Devnet Explorer link are displayed from backend verification.
+- [ ] **S5-09 — Explain uncertain payments.** Done when pending, unknown, confirmed, finalized, and failed are distinct; retry controls cannot bypass reconciliation or create another live attempt.
+- [ ] **S5-10 — Show permission and reservation state.** Done when the UI separates available/reserved/spent budget, test-token amounts, SOL fee funding, and the revocation/signing cutoff.
+- [ ] **S5-11 — Test user interactions end to end.** Done when Playwright covers protected access, input validation, allowed purchase, blocked changes, explicit approval, result/receipt display, and SSE reconnect.
+- [ ] **S5-12 — Review usability and presentation.** Done when another team member can explain the workflow from the UI, keyboard/error paths are usable, and no screen implies real USDC, production safety, or an unverified successful payment.
+
+### S5 Acceptance Gate
+
+- [ ] **S5-GATE — The complete product workflow is visible.** All S5 tasks pass; a viewer can follow independent coordination, user control, real output, and a verified payment without needing backend logs.
+
+## S6 — Security, Integration, and Demo Hardening
+
+**Entry:** `S5-GATE` accepted. Fixes remain tied to existing tasks and regressions; do not expand feature scope.
+
+**Suggested contributors:** Testing/security contributor and payment/backend lead.
+
+**Read:** Architecture §13–14; product concept §8, §10–11.
+
+- [ ] **S6-01 — Complete protocol adversarial tests.** Done when forged signatures/cards, replay, conflicting IDs/nonces, invalid extensions, stale offers, wrong recipients, and oversized messages are rejected without side effects.
+- [ ] **S6-02 — Complete user and endpoint security tests.** Done when unauthenticated requests, cross-user records, CSRF, SSRF, unexpected redirects, provider impersonation, and unsafe result rendering fail safely.
+- [ ] **S6-03 — Stress financial concurrency rules.** Done when repeated/concurrent jobs, settlement requests, policy updates, and revocation preserve caps, reservations, immutable terms, and one-live-attempt rules.
+- [ ] **S6-04 — Exercise the crash/recovery matrix.** Done when API/provider/worker/database restarts and every signed-byte/broadcast boundary are tested; unknown payments remain reserved and no stale worker sends alternative bytes.
+- [ ] **S6-05 — Complete negative receipt tests.** Done when wrong network/program/mint/amount/source/destination/memo, failed transactions, unrelated signatures, extra instructions, and insufficient commitment never appear settled.
+- [ ] **S6-06 — Verify model failure containment.** Done when model outages, rate limits, refusal, malformed output, prompt injection, and retry exhaustion cannot grant spending or create unbounded calls.
+- [ ] **S6-07 — Audit secrets and privilege boundaries.** Done when repository/history checks, configuration, logs, model inputs, public records, database roles, and key mounts expose no secrets; leaked credentials, if found, are addressed with authorized rotation.
+- [ ] **S6-08 — Add correlated, redacted diagnostics.** Done when job/agent/model/payment IDs and stage failures are traceable without raw prompts, results, credentials, keys, or signed payloads in ordinary logs.
+- [ ] **S6-09 — Add demo preflight and safe recovery guidance.** Done when provider/model/database/network/account/funding checks run before a demo; recovery instructions cannot delete or reset unresolved payment state.
+- [ ] **S6-10 — Rehearse the required failure demos.** Done when changed amount/recipient is visibly blocked and injected RPC delay is clearly labeled while real transaction evidence remains distinguishable from simulation.
+- [ ] **S6-11 — Close release-blocking defects.** Done when security/correctness findings have stable follow-up IDs, regression tests, and recorded resolution; no critical authorization or duplicate-payment defect remains open.
+- [ ] **S6-12 — Record an integrated verification run.** Done when a reproducible run links type checks, builds, offline tests, PostgreSQL integration, UI tests, approved live smoke evidence, and bilingual evaluation with exact versions/results.
+
+### S6 Acceptance Gate
+
+- [ ] **S6-GATE — Safety and failure presentation are release-ready.** All S6 tasks pass; the defined test suite shows zero unauthorized signatures and duplicate payments, required failures are demonstrable, and remaining limitations are documented rather than hidden.
+
+## S7 — Reproducible Release and Hackathon Submission
+
+**Entry:** `S6-GATE` accepted. External hosting, public repository publication, and hackathon submission require explicit user approval.
+
+**Suggested contributors:** Release/documentation contributor and team lead.
+
+**Read:** Architecture Gate 6; product concept §12–13.
+
+- [ ] **S7-01 — Finish reproducible Compose packaging.** Done when pinned app/provider/worker/database images, persistent storage, private network/key mounts, health checks, and startup order run the full stack from documented configuration.
+- [ ] **S7-02 — Write runnable setup instructions.** Done when README documents actual prerequisites, environment placeholders, migrations, test-asset setup, start/stop, test commands, and expected output without invented commands.
+- [ ] **S7-03 — Document operations and failure handling.** Done when network outages, model/provider failures, revocation, unknown payments, signing-key handling, backup/restart, and safe inspection have tested instructions; distinguish test custody from production guarantees.
+- [ ] **S7-04 — Align final technical and product documents.** Done when architecture describes what actually shipped, both concept languages reflect approved product changes, and `init.md`/this backlog link evidence and remaining limitations correctly.
+- [ ] **S7-05 — Verify fresh-machine reproducibility.** Done when another team member starts from the public-safe instructions, runs the core flow, and verifies a permitted Devnet receipt without undocumented private setup.
+- [ ] **S7-06 — Finalize CI and release identity.** Done when automated offline/database/UI checks are green, live tests are opt-in, and the exact commit plus dependency/runtime/model/protocol versions are recorded.
+- [ ] **S7-07 — Prepare the English project overview.** Done when problem, users, solution, agent interactions, why Solana matters, trust boundaries, and commercial hypotheses are clear and match implemented behavior.
+- [ ] **S7-08 — Capture on-chain submission evidence.** Done when at least one product-generated Devnet signature/Explorer link is independently verified against its accepted job and remains accessible with no real-fund claims.
+- [ ] **S7-09 — Record and review the demo video.** Done when the short English demo shows autonomous coordination, permissions, live output, verified settlement, and at least one failure; simulations and recorded fallback are honestly labeled.
+- [ ] **S7-10 — Prepare public source and deployment.** Done when secrets/publication approval are checked, the repository is public as required, and any optional approved hosting uses HTTPS and only Devnet/test funds; record the actual accessible source URL.
+- [ ] **S7-11 — Complete team and eligibility details.** Done when actual team names/contributions, main GAIA compliance, Solana eligibility, required links, and submission fields are complete with no invented information.
+- [ ] **S7-12 — Perform the approved final submission.** Depends on `S7-01`–`S7-11` and explicit submission authorization. Done when the team reviews the checklist, submits through the actual required channel, and records confirmation plus the final commit/evidence.
+
+### S7 Acceptance Gate
+
+- [ ] **S7-GATE — A reproducible, compliant MVP is submitted.** All S7 tasks pass; the public source, run instructions, English overview/video, team information, Devnet proof, and actual submission confirmation are recorded.
+
+## Definition of Done
+
+A numbered task is complete only when:
+
+1. Its explicit acceptance condition is satisfied and prerequisites are met.
+2. The implementation or document exists at the recorded path and matches the approved scope.
+3. Relevant tests/checks were actually run; record commands, outcome, versions, and external-service limitations.
+4. Financial/security changes include negative or regression checks, not only the happy path.
+5. Changes are reviewed for correctness, secrets, and unrelated user work; record reviewer or review method.
+6. Completion evidence identifies exact files and a commit when available; an uncommitted change must be labeled uncommitted.
+7. The checkbox, evidence, activity board, sprint snapshot, and change log agree.
+
+If validation cannot run, mark the task `BLOCKED` or `IN_REVIEW`, state why, and leave it unchecked. Passing this Markdown document's checks does not complete any application task.
+
+## Completion Evidence
+
+Append one row per completed task or gate. For large outputs, link a public-safe evidence file under `knowledgebase/` and add it to `init.md`. Never store private keys, credentials, raw signed transaction bytes, or sensitive prompts here.
+
+| Task / gate ID | Accepted at UTC | Owner / reviewer | Files / commit | Tests or acceptance evidence | Limitations |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | No project-task completion evidence recorded yet. | All tasks remain unchecked. |
+
+Use real paths, command results, signatures, and URLs only after they exist. Do not create placeholder success reports.
+
+## Blocker Register
+
+These are planning prerequisites, not observed application failures. Replace `Pending` only with a verified update.
+
+| Blocker ID | Affected tasks | Status | Missing information / dependency | Owner | Next action |
+| --- | --- | --- | --- | --- | --- |
+| B-01 | S0-01 | Pending | Team capacity and deadline | Unassigned | Confirm with the team and schedule sprints. |
+| B-02 | S0-02, S7-11 | Pending | Main GAIA requirements and submission channel | Unassigned | Obtain supplied rules and map compliance. |
+| B-03 | S0-04, all implementation | Pending | Explicit authorization for build and external test operations | Unassigned | Record approval before starting those actions. |
+| B-04 | S0-06, S0-09 | Pending | A2A SDK/protocol compatibility in this repository | Unassigned | Run and record the approved integration spike. |
+| B-05 | S0-07, S4 | Pending | Model access, limits, and Georgian quality | Unassigned | Verify availability and sample output. |
+| B-06 | S0-08, S3 | Pending | Devnet RPC, test accounts/assets, and fee funding | Unassigned | Verify approved test-only bootstrap and transfer. |
+| B-07 | S0-11 | Pending | Real user coordination feedback | Unassigned | Run an authorized workflow walkthrough or document unresolved demand assumptions. |
+
+When blocked work resumes, record what changed and the evidence that resolves the blocker. Do not remove the historical blocker silently.
+
+## Agent Handoffs
+
+Add a handoff when an agent stops, work changes owner, or a task remains incomplete.
+
+| Task IDs | From / to | Updated at UTC | What changed | Validation actually run | Remaining work / exact next action |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | Backlog baseline only; no implementation started. | Application tests not run. | Begin with scope and approval checks in S0. |
+
+Handoffs must name affected files, active branch/commit where available, known failures, and unresolved payment signatures if relevant. A new agent must inspect those records and current files before continuing.
+
+## Scope Changes and Follow-Up Work
+
+Record approved scope changes here with their task IDs, rationale, effect on gates, and approval reference. If defects emerge, append new IDs such as `S6-13` instead of renumbering existing tasks.
+
+**Current scope changes:** None recorded.
+
+Potential later work is not part of the sprint completion target: escrow/fair exchange, enforceable on-chain delegation, production identity/custody, broad third-party interoperability, x402 adapters, and open discovery. These require separate architecture, security review, and approval. Mainnet work is not part of this hackathon.
+
+## Change Log
+
+Append entries for task claims, accepted completions, reopened work, blockers, scope changes, and handoffs. Include an actual UTC timestamp when work occurs; do not invent dates or completed runs.
+
+| Revision / time | Actor | Task IDs | Update | Evidence / next action |
+| --- | --- | --- | --- | --- |
+| Initial baseline | Documentation agent | All sprints | Created eight sprint checklists with 96 numbered tasks, eight gates, and progress/evidence/handoff records. No implementation completion claimed. | Validated task IDs, acceptance criteria, initial counts, and 59 local links/anchors across this file and `init.md`; confirm S0 prerequisites before implementation. |
+
+## Release Checklist Mapping
+
+Use this mapping to check that no required part of the agreed MVP is omitted. Completion remains tracked by the task checkboxes above, not a second duplicated checklist.
+
+| Required outcome | Task / gate evidence |
+| --- | --- |
+| One concrete user problem and bounded MVP | S0-03, S0-11 |
+| Independent agent communication and accepted terms | S1-08–S1-11, S1-GATE, S4-12 |
+| Human permissions, budgets, and safe revocation | S2-02–S2-12, S5-02, S5-06, S5-10 |
+| Real meaningful Solana Devnet operation | S3-12, S3-GATE, S4-12, S7-08 |
+| No duplicate repayment during failure/restart | S3-05–S3-11, S6-03–S6-05 |
+| Real AI involvement with bounded validation | S4-01–S4-12, S4-GATE |
+| Clear UI, result, and verified receipt | S5-01–S5-12, S5-GATE |
+| Failure scenario shown honestly | S6-10, S7-09 |
+| Tests, reproducible setup, and public-safe code | S6-12, S7-01–S7-06, S7-10 |
+| English overview/video and team information | S7-07, S7-09, S7-11 |
+| Actual approved submission | S7-12, S7-GATE |
+
+**Project completion:** All in-scope tasks and gates accepted with evidence. A checked backlog is not a guarantee of market demand, production safety, or hackathon victory.

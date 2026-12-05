@@ -1,13 +1,14 @@
 # AetherX Knowledgebase — Start Here
 
-This file is the navigation entry point for agents and contributors. Use the links below to find product decisions, the Georgian translation, architecture recommendations, and build requirements without reading every document.
+This file is the navigation entry point for agents and contributors. Use the links below to find product decisions, the Georgian translation, architecture recommendations, build requirements, and current task progress without reading every document.
 
 ## Recommended Reading Order
 
 1. Read the [English product concept](aetherx-agentic-payments.md) for the problem, intended users, MVP, and scope.
 2. Use the [Georgian product concept](aetherx-agentic-payments.ka.md) when Georgian explanations are needed. It translates the same concept; it is not a separate product design.
 3. Read the relevant sections of the [architecture and technology plan](aetherx-architecture.md) before proposing or implementing technical changes.
-4. Inspect actual code, dependency files, and repository instructions before implementation. These documents describe plans, not proof that features exist.
+4. Read [sprints.md](sprints.md) for checkable tasks, prerequisites, current claims, blockers, completion evidence, and handoffs.
+5. Inspect actual code, dependency files, and repository instructions before implementation. These documents describe plans, not proof that features exist.
 
 ## File Map
 
@@ -19,6 +20,7 @@ All paths in this table are relative to `knowledgebase/`.
 | [aetherx-agentic-payments.md](aetherx-agentic-payments.md) | English | Approved idea: personal-agent coordination, paid service agreements, user permissions, meaningful Solana integration, MVP, demo, hackathon criteria, and limitations. |
 | [aetherx-agentic-payments.ka.md](aetherx-agentic-payments.ka.md) | Georgian | Georgian version of the product concept, with corresponding numbered sections. |
 | [aetherx-architecture.md](aetherx-architecture.md) | English | Proposed technology stack, component boundaries, A2A extension, identity, signing, state/data model, budget controls, Devnet settlement/recovery, model design, alternatives, repository layout, build gates, tests, and sources. |
+| [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, checkable stable task IDs, dependencies, acceptance conditions, progress, active ownership, blockers, evidence, handoffs, scope changes, and update log. |
 
 ## Topic Lookup
 
@@ -39,6 +41,8 @@ All paths in this table are relative to `knowledgebase/`.
 | Why not Python, Next.js, x402, an agent framework, or custom escrow by default? | Architecture, [§10 Alternatives and Tradeoffs](aetherx-architecture.md#10-alternatives-and-tradeoffs). |
 | Where should future implementation files live? | Architecture, [§11 Proposed Repository Structure and Files Affected](aetherx-architecture.md#11-proposed-repository-structure-and-files-affected). These paths are proposed, not existing code. |
 | In what order should we build, and what proves each step works? | Architecture, [§12 Build Plan with Independent Verification Gates](aetherx-architecture.md#12-build-plan-with-independent-verification-gates). |
+| What tasks are done, active, blocked, or available next? | Sprint backlog, [Progress Snapshot](sprints.md#progress-snapshot), [Activity Board](sprints.md#activity-board), and [Blocker Register](sprints.md#blocker-register). |
+| How should agents claim tasks, mark completion, and leave updates? | Sprint backlog, [Tracking Rules](sprints.md#tracking-rules), [Definition of Done](sprints.md#definition-of-done), [Completion Evidence](sprints.md#completion-evidence), [Agent Handoffs](sprints.md#agent-handoffs), and [Change Log](sprints.md#change-log). |
 | What must be tested? | Architecture, [§13 Verification Matrix](aetherx-architecture.md#13-verification-matrix); product concept, [§13 Acceptance Checks and Submission Evidence](aetherx-agentic-payments.md#13-acceptance-checks-and-submission-evidence). |
 | What should the demo show? | Product concept, [§10 Demo Plan](aetherx-agentic-payments.md#10-demo-plan). |
 | What is out of scope, and what is not guaranteed? | Product concept, [§11 Scope Boundaries and Limitations](aetherx-agentic-payments.md#11-scope-boundaries-and-limitations); architecture, [§14 Remaining Risks and Production Boundary](aetherx-architecture.md#14-remaining-risks-and-production-boundary). |
@@ -50,6 +54,7 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 ## Status and Important Boundaries
 
 - The product concept is approved as an idea. The architecture is a proposed implementation plan, not blanket approval to build or deploy it.
+- The sprint backlog tracks the agreed MVP, not a production financial platform. Keep its checkboxes and evidence current; do not treat listed tasks as already implemented or automatically authorized.
 - At the time this index was updated, the repository contained documentation only. The root [README.md](../README.md) was empty; no application code, dependency manifests, Docker configuration, or CI existed.
 - Use Solana Devnet and test funds only. Real funds and mainnet payments are prohibited for this hackathon.
 - The selected design uses off-chain agent communication and on-chain settlement, not an on-chain record of every conversation.
@@ -67,3 +72,4 @@ When adding, renaming, or substantially changing a knowledgebase document:
 3. Identify whether the document describes an idea, a proposal, implemented behavior, or verified evidence.
 4. Keep the English and Georgian concept versions aligned when product decisions change; flag translation drift explicitly.
 5. Update the repository-status note when implementation files appear. Do not copy detailed architecture into this index; link to its maintained source.
+6. Update task progress in `sprints.md`, not in a duplicate checklist here. Link any new evidence documents from this index.
