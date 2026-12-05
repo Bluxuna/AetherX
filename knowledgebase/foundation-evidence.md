@@ -1,11 +1,107 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T17:04:17Z.
+**Updated at UTC:** 2026-12-05T18:16:39Z.
 **Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
 **Status:** Local `main` and `origin/main` are at PR #8 merge `730f62422da3f8cdeb545212b4037c300e893fd6`, containing A2A commit `6448876` and trust-proposal PR #7 merge `25eef38`. Fresh `pnpm check` passed with type checks, lint, build, and 246 tests across six files. Ten tasks are technically complete under SC-06; [per-task completion evidence](sprints.md#completion-evidence) records scope and ownership. S1-03/S1-07 remain partial; production entry points remain disabled and all gates remain unchecked. No new teammate sign-off, GitHub CI lookup, commit, push, model call, wallet, or payment occurred. Dated records below, including zero-completion and uncommitted statements, are historical and superseded by this status.
+
+**Current branch status at that record:** Uncommitted `giorgi/s1-07-pinned-transport` from documentation commit `20cd0f1` implements the SC-10 HTTPS adapter (originally branch-local SC-07) with 337 passing tests. S1-07 is IN_REVIEW, not accepted/merged. The preceding main-status paragraph and dated records are historical; the transport evidence below describes implementation and verification limits.
+
+**Latest branch status:** Uncommitted `giorgi/s2-02-offline-sessions` from `20cd0f1` carries the earlier S1-07 and S0 changes intact and adds the SC-08 session core. Final `pnpm check`: 421 tests passed across eight files, type checks/lint/build passed. S2-02 is IN_REVIEW for its offline portion; production routes and durable storage remain disabled. Previous branch statements are historical, not claims that these changes were committed or published.
+
+**Current integration status:** The same uncommitted branch adds SC-09 session HTTP handlers and actual Node HTTPS rejection evidence. `pnpm check` passed with 457 tests across nine files, type checks/lint/build passed. Local route integration exists; production entry points and durable storage remain disabled. This supersedes older statements that no HTTP handlers exist, not the separate production-startup boundary.
+
+## Feature synchronization with main PR #9
+
+**Recorded at UTC:** 2026-12-05T18:16:39Z. **Branch:** `giorgi/s2-02-offline-sessions`.
+**Verified merge parents:** published feature `45f4a7dda0a0c0b72950ceae6292191f3851d65f` and fetched main `bd455a5004f502293d15b65854a6701cb94b493e`.
+
+- The user authorized local synchronization, conflict resolution, verification, and a local merge; they will handle the GitHub main merge. No feature push or GitHub merge is performed here.
+- Actual Git merge reported conflicts in README, index, and sprints. Resolution preserves both histories, Nini's S0-10/S1-03 acceptance, her spike files, and Giorgi's source/tests and S0 research. The automatically merged trust document retains all 18 acceptance entries; its stale review-Pending wording is identified as a historical snapshot.
+- Nini keeps canonical SC-07. Giorgi's colliding transport approval becomes SC-10, with its original branch-local ID, date, and published commit recorded; SC-08/SC-09 remain unchanged.
+- `pnpm install --frozen-lockfile --offline` initially failed because required tarballs were absent from the cache. `pnpm install --frozen-lockfile` then passed, without regenerating the merged lockfile.
+- `pnpm check` passed on the combined snapshot: type checks, lint, build, nine files, **457 tests**.
+- `pnpm --filter @aetherx/spike-a2a spike` passed **11/11** loopback checks, with separate buyer/provider PIDs `228709`, `228716`, `228717`; endpoints were distinct loopback ports. No model, database, wallet, RPC, or payment was used.
+- A preservation check compared every app/package source file against the feature parent and every spike/workspace/lockfile file against main: exact matches. Tracking verification found 96 tasks, 12 checked, eight unchecked gates, ten unique scope IDs, and trust acceptance rows identical to main.
+- This record describes the tested local merge snapshot before its merge commit is finalized. S1-07/S2-02 remain IN_REVIEW; startup, durable storage, live provider/TLS verification, infrastructure egress, and task/gate acceptance remain deferred.
+
+## Local session HTTP integration and Node HTTPS rejection (SC-09)
+
+**Recorded at UTC:** 2026-12-05T18:00:51Z. **Owner:** Giorgi / OpenCode.
+**Approval:** The user's “yes do” after the explicit integration plan.
+**Branch:** `giorgi/s2-02-offline-sessions`, uncommitted; earlier S1-07/S0 work retained.
+
+### Implemented handlers and verification
+
+- `apps/api/src/session-routes.ts` provides an injectable Node HTTP listener for `POST /auth/login`, `GET`/`HEAD /auth/session`, and `POST /auth/logout`. It starts no server and creates no store. Login accepts exactly a JSON `credential` field; logout accepts `{}`. Session identity responses contain no raw session/CSRF credentials.
+- Raw paths and methods are matched without Host-derived routing or redirects. Headers are bounded to 16,384 bytes, security-sensitive duplicate headers fail, JSON bodies are bounded to 2,048 bytes, encoded/invalid/duplicate-key JSON fails, and body reception has a two-second absolute deadline configurable up to five seconds.
+- Success and application error responses use `Cache-Control: no-store`, `Pragma: no-cache`, `Vary: Cookie`, JSON content type, and `nosniff`; no permissive CORS response is added. Errors expose only coarse codes. Unread/error bodies close after the response, preventing lingering uploads.
+- The existing session core handles identity, expiry, cookie flags, Origin checks, CSRF, and logout. Only tests supply temporary storage and bind ephemeral IPv4 loopback ports.
+- `apps/api/tests/session-routes.test.ts` adds **33 cases** using real HTTP: successful login/read/logout, cookie clearing, expiry, HEAD, no-store/error redaction, strict methods/paths, exact/max/oversized/chunked/unfinished bodies, duplicate Origin, wrong content types/encodings/UTF-8, login/logout CSRF, wrong-session tokens, and invalid configuration.
+- `apps/api/tests/provider-transport.test.ts` adds **three cases** running Node's actual HTTPS request implementation, not the fake request adapter. DNS is injected with forbidden answers; a request observer records the specific `Provider DNS rejected` error, distinguishing it from connection refusal. A loopback TCP sentinel receives zero connections. The mixed-address case places loopback first so a regression fails locally instead of attempting a public connection. No remote DNS lookup, outbound provider socket, or TLS handshake occurs.
+
+### Checks and remaining work
+
+- Final `pnpm check`: **457 tests passed across nine files**, strict type checks, lint, and build passed. The 421-test baseline remains passing; SC-09 adds 36 cases in total.
+- Targeted `pnpm exec vitest run apps/api/tests/session-routes.test.ts apps/api/tests/provider-transport.test.ts`: **127 tests passed**.
+- Inline review strengthened actual DNS-error observation, mixed-answer test safety, cross-origin logout protection, and the exact body-size boundary. One test-harness lint error was fixed before final verification.
+- Production must separately configure TLS, Node parser/header/connection limits, login rate limiting, and durable SessionStore integration with Nini's schema. These handlers are not wired into the disabled application entry point; live TLS/provider verification, persistence/restart tests, publication/merge/acceptance, and gates remain pending.
+- S1-07 and S2-02 stay IN_REVIEW and unchecked. No task acceptance is inferred from local integration. No model, wallet, payment, commit, push, or deployment.
+
+## Offline demo session core (S2-02)
+
+**Recorded at UTC:** 2026-12-05T17:27:27Z. **Owner:** Giorgi / OpenCode.
+**Branch/base:** `giorgi/s2-02-offline-sessions` from `20cd0f1`, uncommitted.
+**Approval:** SC-08, the user's “do it” response to the offline session plan and before-S1-GATE question.
+
+### Implemented code
+
+- `apps/api/src/sessions.ts` exposes `createDemoSessions` with `login`, `authenticate`, and `logout`, using a required injected `SessionStore`. There is no default in-memory store, server, database connection, or production route.
+- The configured demo credential is hashed and compared using equal-length `timingSafeEqual` buffers. Invalid credentials create no session. New logins generate separate 256-bit random session and CSRF tokens; caller cookies are never reused. Stored records contain token hashes, configured user/origin, and fixed issue/expiry times, not raw credentials/tokens.
+- HTTPS cookies use `__Host-aetherx-session`, `Path=/`, `HttpOnly`, `SameSite=Strict`, `Secure`, and bounded `Max-Age`, without Domain. Explicit literal-loopback HTTP fixture mode uses a separate cookie name without Secure; it is not a public deployment option.
+- Login requires POST, exact configured Origin, JSON content type, and same-origin Fetch Metadata when present. Other unsafe methods additionally require the session's matching `X-CSRF-Token`. Referer/Host/forwarded headers do not substitute for Origin. GET/HEAD are read-only authentication paths; routes must never use them for mutations.
+- Cookie headers are bounded; missing, invalid, unknown, and duplicate session cookies fail. Expiry rejects at the exact boundary. Misbound/corrupt records and invalid/failing clocks fail closed; expired/future-issued records are removed. Logout requires protected POST, deletes only that session, and clears the exact cookie.
+- Storage failures return coarse `SESSION_UNAVAILABLE` errors. Session/browser credentials are returned only to the caller and must not be logged or sent to providers/models. This identity core grants no record ownership or financial authority.
+
+### Verification and review
+
+- Node.js `24.14.0`, pnpm `8.15.0`; no dependency, manifest, lockfile, or runtime environment-profile changes.
+- Final `pnpm check` passed: strict type checks, lint, build, **421 tests across eight files**. The prior 337 tests remain passing; **84 new tests** are in `apps/api/tests/sessions.test.ts`.
+- Only the test file supplies a temporary Map-backed store. Tests cover credential failures, independent tokens and stored hashes, cookie flags/fixture mode, login CSRF, session fixation, expiry boundaries, corrupt records, unsafe methods, cross-session CSRF, logout, unsupported methods, storage failures, and clock failure redaction.
+- Inline source/test review added failing-clock redaction and an expired-session cleanup failure regression. No production security approval or teammate acceptance is claimed.
+
+### Deferred integration
+
+Agree a durable `SessionStore` adapter and database schema with Nini; insertion must atomically reject duplicate IDs. Later approved routes must consistently apply the guards, enforce request/header limits and login rate limits, return no-store authentication responses, and never log credential-bearing return values. No route, browser workflow, CORS policy, production startup, restart durability, or real database test is provided by this batch. Authentication does not replace S2-03 record ownership or S2 financial authorization. S2-02 remains unchecked/IN_REVIEW, and gates remain unaccepted. No model, wallet, payment, commit, push, or deployment occurred.
+
+## Pinned HTTPS provider transport (S1-07)
+
+**Recorded at UTC:** 2026-12-05T17:20:07Z. **Owner:** Giorgi / OpenCode.
+**Branch/base:** `giorgi/s1-07-pinned-transport` from `20cd0f1`, uncommitted.
+**Approval:** SC-10 (originally SC-07 on Giorgi's branch), after the explicit offline implementation and early-work question. Canonical SC-07 remains Nini's separate acceptance/spike approval.
+
+### Implemented code
+
+- `apps/api/src/provider-transport.ts` supplies a Node HTTPS fetch adapter and optional official SDK connector using existing dependencies. Only the trusted registry's exact canonical HTTPS endpoint and same-origin agent-card URL are usable. Caller-controlled Host, credentials, proxy headers, agents, redirects, and TLS settings do not reach the request.
+- Socket lookup resolves and validates all DNS answers, rejects private/loopback/link-local/documentation/multicast/reserved ranges, and returns the checked addresses directly to Node. IPv6 is restricted conservatively to global-unicast space with transition/special ranges excluded. There is no preflight followed by a second unchecked DNS lookup. Literal IPs are checked before request creation; new requests do not share connections.
+- TLS certificate verification remains enabled against the original pinned hostname through Node's URL-based HTTPS request. This was checked by inspecting request options; no live TLS endpoint or certificate handshake was tested.
+- Only GET card discovery and POST to the pinned endpoint are supported. Headers pin the service bearer credential, A2A version, and commerce extension. I/O is limited to 65,536 body bytes and 16,384 response-header bytes. A two-second absolute timeout (configurable up to five seconds) covers DNS/connection/body reception, with caller cancellation and socket destruction.
+- Redirect/non-success responses, non-JSON or encoded bodies, invalid content length, incomplete streams, malformed UTF-8, duplicate JSON keys, and oversized payloads fail. Ordinary DNS/request/response errors are coarse; no result, token, or key is logged.
+- `assertPinnedProviderCard` checks SDK card identity, interface/version, commerce extension, capability/output contract, public identity, and payment pins. `apps/api/src/local-a2a.ts` now reuses this guard, preserving the existing fixture checks and errors.
+
+### Verification and review
+
+- Node.js `24.14.0`, pnpm `8.15.0`, SDK `1.3.0`; no manifest/lockfile/dependency changes.
+- Final `pnpm check` passed: strict type checks, lint, build, seven test files, **337 tests**. The 246-test baseline remains passing; **91 new tests** are in `apps/api/tests/provider-transport.test.ts`.
+- Non-local DNS and HTTPS requests are injected offline. Tests cover special IP ranges/families, mixed/empty/oversized DNS answers, rebinding across requests, hostname pinning, TLS/non-pooling options, disallowed URLs/headers/methods/bodies, cancellation and hanging DNS deadlines, unsafe/oversized/incomplete responses, card mismatches, and official SDK discovery plus POST.
+- Existing six loopback subprocess scenarios still pass. No actual external provider request, live TLS endpoint, model, database, wallet, transaction, publication, or deployment occurred.
+- Inline review of source, SDK request behavior, and tests added incomplete-response rejection and SDK POST compatibility regressions. Initial TypeScript/lint test-harness errors were fixed before the final passing check.
+
+### Remaining boundaries
+
+Production entry points remain disabled. Future approved startup must construct the adapter only from trusted configuration and use scoped provider credentials; provider content/model output must not supply registry pins or injected dependencies. This adapter does not implement persistent replay, user authorization, spending reservations, result-quality verification, or payments. Infrastructure egress controls and a separately approved real-provider/TLS smoke run are still needed before operational claims. Task review/merge/acceptance and all sprint gates remain pending; prior S0 documentation changes are preserved.
 
 ## Merge status
 
