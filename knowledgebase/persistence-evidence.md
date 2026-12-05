@@ -90,3 +90,74 @@ Use a throwaway local container only. The tests create and drop their own databa
 - At S2-01 merge nothing in the product read or wrote these tables. Durable sessions, jobs, and reservations arrive with S2-03–S2-11; attempts with S3-05.
 - Production LOGIN users, their passwords, and migration startup belong to S7-01.
 - The schema follows the current domain model. Later tasks may add migrations; an applied migration must never be edited.
+
+## S2-09 — Authorization/revocation ordering
+
+**Recorded at UTC:** 2026-12-05T21:14:34Z. **Branch:** `nini/s2-09-authorization-ordering` from `main` at `ce36de0`. **Approval:** [SC-21](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Local throwaway PostgreSQL only; no network, keys, or payments.
+
+### Rule
+
+The durable signing authorization is the payment intent. It is the revocation cutoff ([TB-3](trust-boundaries.md#2-signing-authorization-cutoff)). It and revocation are serialized on the **policy row lock**:
+- the authorization reads the policy `FOR SHARE`;
+- revocation updates the row, so it takes a conflicting lock.
+
+Each waits for the other, and whichever commits first decides:
+- **Revocation commits first.** The waiting authorization sees the revoked row and is refused.
+- **Authorization commits first.** The intent stands. Revocation stops every later authorization, including a fresh authorization of a new attempt (`authorize_new_attempt`, migration 0005). It recalls nothing that already crossed the cutoff, and the payment worker never rechecks the policy.
+
+### What exists
+
+**`packages/db/migrations/0006_signing_authorization.sql`:**
+- `aetherx.authorize_signing(job)`:
+  - `SECURITY DEFINER` with a fixed `search_path`; `EXECUTE` for `aetherx_api` only.
+  - Locks in the order of migration 0005: reservation, then job, then policy `FOR SHARE`.
+  - Under those locks, rechecks the items listed below.
+  - On success: creates the intent (`AUTHORIZED`, `authorized_at` = the check time, recipient taken from the provider registry) and moves the job to `PAYMENT_PENDING` with a new revision.
+  - A second call returns the existing intent as `already-authorized`.
+  - A refusal writes nothing and returns its reason.
+- `policies_revocation_permanent`: once `revoked_at` is set, no role, the owner included, can clear or change it.
+
+**What `authorize_signing` rechecks:**
+
+| Check | Refusal |
+| --- | --- |
+| The job exists | `job-missing` |
+| The job is `RESULT_VALIDATED` (result accepted, no intent yet) | `job-not-validated` |
+| The policy is not revoked | `policy-revoked` |
+| The time is within the policy's validity window | `policy-not-valid` |
+| The policy revision is the one the job was accepted under, and the policy belongs to the job owner | `policy-changed` |
+| The reservation is `RESERVED` for the job amount under the job's policy | `reservation-not-held` |
+| The stored bytes hash to the agreement hash, are JSON, and name this job, provider, network `devnet`, and amount | `agreement-invalid` |
+| The agreement's payment expiry has not passed | `agreement-expired` |
+| The amount is within the per-job cap | `over-cap` |
+| The provider and service are on the policy's allowlists | `not-allowed` |
+| The provider is enabled and registered for the policy mint, and the agreement's mint, recipient owner, and recipient token account match the registry | `destination-not-allowed` |
+
+**`packages/db/src/authorization.ts`:**
+- `authorizeSigning(db, jobId)` returns one of `authorized`, `already-authorized`, or `refused` with a reason.
+- `revokePolicy(db, policyId)` stamps `revoked_at` once. A repeat call reports `alreadyRevoked`; an unknown policy returns `null`.
+
+Both take the API role's connection. `seedValidatedJob` in `packages/db/tests/test-database.ts` creates a job ready for authorization; `seedSettlement` now builds on it.
+
+### Tests
+
+- **`packages/db/tests/authorization.test.ts` (34 cases):**
+  - one authorization, with the intent fields and the job transition, and idempotent repeats;
+  - exactly one intent from six concurrent calls;
+  - 27 single-condition refusals that write nothing;
+  - unknown jobs and malformed identifiers;
+  - only the API can execute the function (the worker and providers get `42501`);
+  - no role can undo a revocation (`23514`/`42501`);
+  - both serialization orders, with a second session shown waiting on the lock: an authorization that commits first stands, with `authorized_at` before `revoked_at`; a revocation that commits first blocks the waiting authorization;
+  - after revocation, a fresh authorization of a new attempt is refused, with a control job that is not revoked.
+- **`apps/payment-worker/tests/authorization.test.ts` (2 cases)**, with real canonical agreement bytes:
+  - an intent authorized before the revocation is still signed and persisted;
+  - after an earlier revocation there is nothing to sign.
+
+**Mutation check.** 33 changes were made one at a time, each restored afterwards. They covered every check above, the policy lock, idempotency, the job transition, revocation permanence, the grant, the JSON error handling, and two changes in `authorization.ts`. All 33 were caught on the first pass.
+
+### Limits
+
+- **Callers.** No API route calls these yet. The routes and the user-facing revocation and approval controls belong to S5-02, S5-06, and S5-10. Durable policies and their revisions are S2-04, and the reservation itself is S2-08. The function expects S2-04 to raise the policy revision on any change of terms.
+- **Releasing money.** Releasing a reservation when the user cancels before authorization, or after a conclusive end the user does not reauthorize, is S2-11.
+- **Validity.** The validity window is checked with the database clock at the moment of the check, and that time is stored as `authorized_at`.

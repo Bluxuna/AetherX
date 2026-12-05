@@ -180,7 +180,7 @@ TB-2 is now enforced in code and tests, at the database, and at the network.
 
 ## S3-05 — Persisted intents and signed attempts
 
-**Recorded at UTC:** 2026-12-05T20:02:10Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` from `main` at `266e4d7`. **Approval:** [SC-17](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge.
+**Recorded at UTC:** 2026-12-05T20:02:10Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` from `main` at `266e4d7`. **Approval:** [SC-17](sprints.md#scope-changes-and-follow-up-work). **Status:** complete through PR #17 (merge `ce36de0`; PR and main CI passed).
 
 ### Rules this enforces
 
@@ -268,7 +268,7 @@ Two application checks in `persistSignedAttempt` are also enforced by the databa
 
 ## S3-06 — Broadcast only persisted bytes
 
-**Recorded at UTC:** 2026-12-05T20:11:34Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05, pushed together at Nini's request). **Approval:** [SC-18](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. No transaction was sent to any network: every test uses a fake RPC.
+**Recorded at UTC:** 2026-12-05T20:11:34Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05, pushed together at Nini's request). **Approval:** [SC-18](sprints.md#scope-changes-and-follow-up-work). **Status:** complete through PR #17 (merge `ce36de0`; PR and main CI passed). No transaction was sent to any network: every test uses a fake RPC.
 
 ### What exists
 
@@ -340,7 +340,7 @@ All are caught. The first pass missed the monotonic count, because the test lowe
 
 ## S3-07 — Reconcile confirmed and unknown outcomes
 
-**Recorded at UTC:** 2026-12-05T20:19:15Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05 and S3-06, at Nini's request). **Approval:** [SC-19](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Every test uses fake RPCs; no network was contacted.
+**Recorded at UTC:** 2026-12-05T20:19:15Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05 and S3-06, at Nini's request). **Approval:** [SC-19](sprints.md#scope-changes-and-follow-up-work). **Status:** complete through PR #17 (merge `ce36de0`; PR and main CI passed). Every test uses fake RPCs; no network was contacted.
 
 ### What exists
 
@@ -409,7 +409,7 @@ All were caught on the first pass.
 
 ## S3-08 — Safe expiry and retry
 
-**Recorded at UTC:** 2026-12-05T20:37:24Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05–S3-07, at Nini's request). **Approval:** [SC-20](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Every test uses fake RPCs and a local throwaway PostgreSQL; no network was contacted.
+**Recorded at UTC:** 2026-12-05T20:37:24Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05–S3-07, at Nini's request). **Approval:** [SC-20](sprints.md#scope-changes-and-follow-up-work). **Status:** complete through PR #17 (merge `ce36de0`; PR and main CI passed). Every test uses fake RPCs and a local throwaway PostgreSQL; no network was contacted.
 
 ### Rules this enforces
 
@@ -483,7 +483,7 @@ Anything less is `not-conclusive`, with the reasons and nothing recorded. That i
 
 ### Limits
 
-- The API route and the user-facing approval that would call `authorize_new_attempt` are not built. They belong to S2-09 (the serialized authorization path) and S5. The function is the database boundary they must use.
+- The API route and the user-facing approval that would call `authorize_new_attempt` are not built (S5). The function is the database boundary they must use. S2-09 adds the first signing authorization on the same policy lock ([evidence](persistence-evidence.md#s2-09--authorizationrevocation-ordering)).
 - Failing the job and releasing the reservation after a conclusive end that the user does not reauthorize is S2-11. Spending, and the extra network fee of a new attempt against the SOL allowance, are S3-10.
 - Conclusive expiry depends on two RPCs that keep transaction history (`searchTransactionHistory`, `getTransaction`, `getSignaturesForAddress`). With a node that has no such history, the answer stays `not-conclusive`, which is the safe default. The fallback's configuration and egress allowlist entry come with worker startup.
 - The database owner can still disable triggers. That is a schema change, outside any application role, and it is recorded in migrations.

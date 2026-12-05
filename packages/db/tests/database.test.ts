@@ -127,7 +127,7 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
       expect(rows.map((r) => r.table_name)).toEqual([
         "agents", "budget_reservations", "job_events", "jobs", "messages", "offers", "payment_attempts",
         "payment_intents", "policies", "provider_tasks", "results", "sessions", "users", "work_items"]);
-      await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: [1, 2, 3, 4, 5] });
+      await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: [1, 2, 3, 4, 5, 6] });
       const roles = await owner.query<{ rolname: string; rolcanlogin: boolean }>(
         "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = ANY($1) ORDER BY rolname", [[...DATABASE_ROLES]]);
       expect(roles.rows).toEqual([...DATABASE_ROLES].sort().map((rolname) => ({ rolname, rolcanlogin: false })));
@@ -153,8 +153,8 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
     });
 
     it("rolls back a failing migration completely", async () => {
-      const bad = [...loadMigrations(), { version: 6, name: "bad", sql: "CREATE TABLE aetherx.half_done (x int); SELECT 1/0;", checksum: "x" }];
-      await expect(migrate(owner, bad)).rejects.toThrow(/Migration 6 \(bad\) failed/);
+      const bad = [...loadMigrations(), { version: 7, name: "bad", sql: "CREATE TABLE aetherx.half_done (x int); SELECT 1/0;", checksum: "x" }];
+      await expect(migrate(owner, bad)).rejects.toThrow(/Migration 7 \(bad\) failed/);
       const { rows } = await owner.query("SELECT 1 FROM information_schema.tables WHERE table_name = 'half_done'");
       expect(rows).toHaveLength(0);
       await expect(migrate(owner)).resolves.toMatchObject({ applied: [] });

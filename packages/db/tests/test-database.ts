@@ -111,11 +111,11 @@ export interface SettlementSeed {
 }
 
 /**
- * Inserts, as the schema owner, what the API would have created by the signing
- * authorization: user, provider, policy, a `PAYMENT_PENDING` job with its
- * accepted agreement, a held reservation, and an `AUTHORIZED` intent.
+ * Inserts, as the schema owner, a job that is ready for the signing
+ * authorization (S2-09): user, provider, policy, a `RESULT_VALIDATED` job
+ * with its accepted agreement, and a held reservation. No intent.
  */
-export async function seedSettlement(owner: pg.Client, seed: SettlementSeed): Promise<string> {
+export async function seedValidatedJob(owner: pg.Client, seed: SettlementSeed): Promise<void> {
   await owner.query("INSERT INTO aetherx.users (id, display_name) VALUES ('user-1', 'Demo') ON CONFLICT DO NOTHING");
   await owner.query(`INSERT INTO aetherx.agents (provider_id, endpoint, public_key_pem, mint, recipient_owner, recipient_token_account)
     VALUES ($4, 'https://provider.example/a2a', 'pem', $1, $2, $3) ON CONFLICT DO NOTHING`,
@@ -125,10 +125,21 @@ export async function seedSettlement(owner: pg.Client, seed: SettlementSeed): Pr
     VALUES ($1, 'user-1', $2, ARRAY[$4::text], '{product-content}', $3, $3, $3, 50000000, now(), now() + interval '1 day')`,
   [`policy-${seed.jobId}`, seed.mint, seed.amount, seed.providerId ?? "provider-a"]);
   await owner.query(`INSERT INTO aetherx.jobs (id, owner_id, policy_id, policy_revision, state, request, provider_id, agreement_bytes, agreement_hash, amount)
-    VALUES ($1, 'user-1', $2, 1, 'PAYMENT_PENDING', '{}', $6, $3, $4, $5)`,
+    VALUES ($1, 'user-1', $2, 1, 'RESULT_VALIDATED', '{}', $6, $3, $4, $5)`,
   [seed.jobId, `policy-${seed.jobId}`, seed.agreementBytes, seed.agreementHash, seed.amount, seed.providerId ?? "provider-a"]);
   await owner.query(`INSERT INTO aetherx.budget_reservations (job_id, policy_id, amount, state) VALUES ($1, $2, $3, 'RESERVED')`,
     [seed.jobId, `policy-${seed.jobId}`, seed.amount]);
+}
+
+/**
+ * Inserts, as the schema owner, what the API would have created by the signing
+ * authorization: everything from `seedValidatedJob`, the job moved to
+ * `PAYMENT_PENDING`, and an `AUTHORIZED` intent. (Bypasses the S2-09 checks;
+ * the S3 tests use fixture agreement bytes.)
+ */
+export async function seedSettlement(owner: pg.Client, seed: SettlementSeed): Promise<string> {
+  await seedValidatedJob(owner, seed);
+  await owner.query("UPDATE aetherx.jobs SET state = 'PAYMENT_PENDING' WHERE id = $1", [seed.jobId]);
   const { rows } = await owner.query<{ id: string }>(`INSERT INTO aetherx.payment_intents
       (job_id, agreement_hash, amount, mint, recipient_token_account, authorized_at, state)
     VALUES ($1, $2, $3, $4, $5, now(), 'AUTHORIZED') RETURNING id::text`,
