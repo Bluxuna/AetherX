@@ -68,7 +68,7 @@
 
 ## S3-03 — Payment worker isolation
 
-**Recorded at UTC:** 2026-12-05T19:23:24Z; database and network isolation added 2026-12-05T19:41:52Z. **Branch:** `nini/s3-03-payment-worker` from `main` at `e6ba8e6`. **Approval:** [SC-12](sprints.md#scope-changes-and-follow-up-work) for the key and signer, [SC-13](sprints.md#scope-changes-and-follow-up-work) for the database role and network. **Status:** IN_REVIEW; complete after merge.
+**Recorded at UTC:** 2026-12-05T19:23:24Z; database and network isolation added 2026-12-05T19:41:52Z. **Branch:** `nini/s3-03-payment-worker` from `main` at `e6ba8e6`. **Approval:** [SC-12](sprints.md#scope-changes-and-follow-up-work) for the key and signer, [SC-13](sprints.md#scope-changes-and-follow-up-work) for the database role and network. **Status:** complete (2026-12-05T20:02:10Z) through `8aa2afb`, PR #15 merge `266e4d7`; [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47561542571) and [main CI](https://github.com/Bluxuna/AetherX/actions/runs/47561678838) passed.
 
 ### What exists (`apps/payment-worker/src`)
 
@@ -177,3 +177,313 @@ Tests:
 - **Production LOGIN users** for each role, and their passwords, belong to S7-01.
 
 TB-2 is now enforced in code and tests, at the database, and at the network.
+
+## S3-05 — Persisted intents and signed attempts
+
+**Recorded at UTC:** 2026-12-05T20:02:10Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` from `main` at `266e4d7`. **Approval:** [SC-17](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge.
+
+### Rules this enforces
+
+- **One intent per job.** `payment_intents.job_id` is unique (S2-01).
+- **At most one attempt that may still execute.** The partial unique index from S2-01 covers `SIGNED`, `BROADCAST`, `CONFIRMED`, and `UNKNOWN`. On top of that, the first attempt is the only one this task allows: after an attempt ends, a new one needs fresh authorization ([S3-08](#s3-08--safe-expiry-and-retry)).
+- **Sign once, persist before broadcast.** The signature, the base64 wire transaction, the blockhash, and the last valid block height are committed as a `SIGNED` attempt before anything can be broadcast. They can never be changed afterwards (S2-01 trigger).
+- **Stale workers cannot publish alternative bytes.** Their bytes are never stored, and stored bytes are given out only to the current lease holder.
+
+### Fenced lease (`packages/db/migrations/0003_settlement_lease.sql`)
+
+- Each intent has a lease: owner, fence, and expiry.
+  - A claim succeeds only if the lease is free or expired. It always increments the fence, and the fence can never decrease (trigger).
+  - Settled (`FINALIZED`) and `FAILED` intents cannot be leased.
+- An insert trigger on `payment_attempts`:
+  - locks the intent row;
+  - refuses (SQLSTATE `AXL01`) any attempt whose recorded lease owner and fence are not the intent's current, unexpired lease.
+
+  This holds even for SQL written by hand with the worker role, not only for this code.
+- The worker role can update only the three lease columns. The API cannot claim a lease.
+
+### Repository (`packages/db/src/settlement.ts`)
+
+- `claimSettlementLease`, `renewSettlementLease` (keeps the fence), and `releaseSettlementLease` (keeps the fence, so an old lease never becomes current again).
+- `readSettlementContext` returns the intent with the job binding and reservation. `listAttempts` returns summaries without bytes.
+- `persistSignedAttempt` runs in one transaction:
+  1. Lock the intent. Recheck the lease, that the intent is still `AUTHORIZED`, and that its agreement hash is unchanged.
+  2. Lock the reservation. Recheck that it is `RESERVED` for the intent amount. The lock order is always intent → reservation.
+  3. Check that no attempt exists.
+  4. Insert the attempt as `SIGNED` under the lease.
+- `loadBroadcastableAttempt` is the only function that returns signed bytes. It returns the live `SIGNED`/`BROADCAST`/`UNKNOWN` attempt only while the given lease is current.
+
+### Worker flow (`apps/payment-worker/src/settle.ts`)
+
+`prepareSettlementAttempt(deps, intentId)`:
+1. Claims the lease. If another worker holds it, the result is `busy`.
+2. If an attempt that may still execute exists, the result is `existing` with its signature. Nothing is signed again.
+3. If an earlier attempt ended, the result is `needs-authorization`.
+4. Rechecks the stored terms. All of these must hold:
+   - the stored agreement bytes are exactly the canonical bytes of a valid agreement;
+   - its hash equals both the job's and the intent's;
+   - its job, provider, amount, mint, and recipient token account match the job and intent;
+   - the job is `PAYMENT_PENDING`, the intent is `AUTHORIZED`, and the reservation is held.
+5. Reads the lifetime and the account snapshot with no database transaction open.
+6. Signs with the S3-03 signer.
+7. Persists. If the lease was lost meanwhile, the result is `lease-lost` and the signed bytes are dropped.
+
+Every result except `persisted` and `existing` gives up the lease. The results never contain signed bytes.
+
+### Tests (24 new cases, actual PostgreSQL 18.7, worker LOGIN role)
+
+| File | Cases |
+| --- | --- |
+| `packages/db/tests/settlement.test.ts` (13) | Lease: one holder; the fence increments on every claim; renew and release; takeover after expiry; one winner among four simultaneous claims; no lease on settled or failed intents; input validation; the API cannot claim; the fence cannot decrease. Attempts: first attempt persisted under the lease and its bytes returned only to that lease; a stale worker after takeover is refused, and its bytes are neither stored nor loadable; an expired lease is refused. The database refuses another owner, no owner, the same owner with an old fence, and an expired lease. A second attempt (also after `FAILED`) is refused. Intent state, agreement hash, and reservation are rechecked in the transaction. Malformed bytes are refused |
+| `apps/payment-worker/tests/settle.test.ts` (11) | Real signer with an ephemeral key. The persisted bytes decode to exactly the inspected narrow transfer and verify against the payment key. No re-signing while an attempt is `SIGNED`, `BROADCAST`, `UNKNOWN`, or `CONFIRMED`; stop after `FAILED`. A lease lost during the chain read means the signed bytes are discarded and the new holder's bytes are the only ones stored. Of two simultaneous workers, exactly one persists. A failure before persisting leaves nothing behind and a retry may sign. Refused without signing, lease given up, nothing stored: different recipient, non-canonical or invalid agreement bytes, another provider, job not payable, reservation released, intent not signable, missing intent |
+
+The S2-01 tests now insert attempts under a lease, and they expect three migrations. Test files share `packages/db/tests/test-database.ts`. It creates each fresh database under a cluster-wide advisory lock, because roles are cluster-wide and parallel test files raced to create them.
+
+**Mutation check.** Fifteen safeguards were removed one at a time:
+- the trigger's fence check;
+- the trigger's expiry check;
+- the monotonic fence;
+- the claim's lease-held condition;
+- the fence increment;
+- the reservation recheck;
+- the intent-state recheck;
+- the lease filter on loading bytes;
+- the live-attempt stop;
+- the ended-attempt stop;
+- the canonical-bytes check;
+- the recipient check;
+- the job/provider check;
+- the job-state check;
+- keeping the lease after persisting.
+
+All are caught. The first pass missed the trigger's fence and expiry checks, because every direct insert in the test also used another owner; a test with the same owner was added.
+
+Two application checks in `persistSignedAttempt` are also enforced by the database: the lease check (the trigger) and "no attempt exists" (the unique `(intent_id, attempt_number)`). Removing only the application copy is therefore caught by the database copy, which is intended.
+
+### Limits
+
+- Broadcasting is [S3-06](#s3-06--broadcast-only-persisted-bytes). Reconciliation (S3-07) and a new attempt after a conclusive failure with fresh authorization (S3-08) are separate tasks.
+- Creating the intent at the durable signing authorization, under the policy lock and in order with revocation, is S2-09. The tests seed intents as the schema owner.
+- Events for the timeline (`job_events`) are not written yet (S2-10).
+- The worker process does not start yet. No RPC, Devnet contact, or broadcast happened.
+
+## S3-06 — Broadcast only persisted bytes
+
+**Recorded at UTC:** 2026-12-05T20:11:34Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05, pushed together at Nini's request). **Approval:** [SC-18](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. No transaction was sent to any network: every test uses a fake RPC.
+
+### What exists
+
+**`packages/db/migrations/0004_broadcast_tracking.sql`** adds three columns to `payment_attempts`:
+- `broadcast_count` can never decrease (trigger) and is `0` exactly when nothing was sent yet.
+- `last_broadcast_at` is the time of the last send.
+- `last_broadcast_error` holds at most 300 characters.
+
+**`packages/db/src/settlement.ts`:**
+- `reserveBroadcast(pool, lease, attemptId, limits)` locks the intent and checks the lease. It then locks the attempt and checks that:
+  - it is `SIGNED`, `BROADCAST`, or `UNKNOWN`;
+  - it has fewer than `maxBroadcasts` sends (1–20);
+  - at least `minIntervalMs` has passed since the last send.
+
+  Then it commits `broadcast_count + 1` **before** the send. A crash right after sending therefore still counts against the limit.
+- `recordBroadcastResult` writes only while the lease is current; otherwise the new holder reconciles.
+  - Accepted: `SIGNED`/`UNKNOWN` becomes `BROADCAST`, and an `AUTHORIZED` intent becomes `PENDING`.
+  - Node error or no usable answer: a `SIGNED` attempt becomes `UNKNOWN`, with the intent `UNKNOWN` and the job `PAYMENT_UNKNOWN`. A `BROADCAST` attempt stays `BROADCAST`.
+  - The reservation is never touched, and the error is stored as one short line.
+
+**`packages/solana`:** `JsonRpcError` marks a node's JSON-RPC error object (code and message, at most 200 characters). HTTP, transport, and timeout failures stay plain errors.
+
+**`apps/payment-worker/src/broadcast.ts` — `broadcastSettlementAttempt(deps, lease)`:**
+1. Loads the persisted attempt. Only the current lease holder gets it; otherwise the result is `not-current`.
+2. Checks that the persisted bytes carry the persisted signature (fee payer signature decoded from the wire bytes). A mismatch throws and nothing is sent.
+3. Checks the RPC's genesis hash is Devnet. Otherwise `SettlementCheckError` is thrown and nothing is sent.
+4. Reads the `confirmed` block height. Above the attempt's last valid block height the result is `lifetime-passed` and nothing is sent; S3-07 then reconciles.
+5. Reserves the send. If not allowed, the result is `retry-limit`, `too-soon`, or `not-current`.
+6. `sendTransaction(persisted base64, { encoding: "base64", skipPreflight: false, preflightCommitment: "confirmed" })`.
+7. Records the answer:
+   - the attempt's own signature: `sent`;
+   - `JsonRpcError`: `rejected` with its code;
+   - anything else: `uncertain`.
+
+   The result says whether it was recorded. It never contains the bytes.
+
+It never builds or signs a transaction. A retransmission is the identical persisted bytes, so it is the same signature and cannot become a second payment. The node's own rebroadcasting (no `maxRetries` set) also resends only these bytes, until their blockhash expires.
+
+### Tests (16 new cases)
+
+| File | Cases |
+| --- | --- |
+| `apps/payment-worker/tests/broadcast.test.ts` (12) | Real signed and persisted attempts with a fake RPC. Sends exactly the persisted bytes with the stated options, then records `BROADCAST`/`PENDING`. Retransmits only identical bytes up to the limit. Minimum interval. Sends at the last valid block height but not past it. Refuses a non-Devnet genesis and a malformed height. A timeout becomes `UNKNOWN`/`PAYMENT_UNKNOWN` with the reservation still held, and a later retransmit sends the same bytes. A node error is recorded as one bounded line without freeing anything. A failed retransmit keeps `BROADCAST`. A different returned signature is uncertain. A worker that lost its lease sends nothing, while the new holder sends the same bytes. The result is not recorded if the lease is lost during the send. Bytes that do not carry their signature are refused |
+| `packages/db/tests/settlement.test.ts` (+3) | The count is committed per send and stops at the limit; it cannot decrease or lose its time. Refused without the current lease or for an ended attempt; limit validation. Error text is one line of at most 300 characters |
+| `packages/solana/tests/settlement.test.ts` (+1) | Only a JSON-RPC error object becomes `JsonRpcError`; HTTP and transport failures do not |
+
+**Mutation check.** Fourteen safeguards were removed one at a time:
+- the monotonic count;
+- the retry limit;
+- the minimum interval;
+- the lease check when reserving;
+- the lease check when recording;
+- marking failures `UNKNOWN`;
+- keeping `BROADCAST` on a failure;
+- marking the job `PAYMENT_UNKNOWN`;
+- the lifetime check;
+- the genesis check;
+- the bytes/signature check;
+- comparing the returned signature;
+- telling node errors apart;
+- sending only after a reservation.
+
+All are caught. The first pass missed the monotonic count, because the test lowered the count to 0, which another CHECK also refuses; a test that lowers it from 2 to 1 was added.
+
+### Limits
+
+- An `UNKNOWN` or past-lifetime attempt is not resolved here; see [S3-07](#s3-07--reconcile-confirmed-and-unknown-outcomes). A new attempt needs S3-08.
+- Nothing has been broadcast to Devnet, and the worker process does not start. A real broadcast is part of S3-12 and needs its own approval.
+
+## S3-07 — Reconcile confirmed and unknown outcomes
+
+**Recorded at UTC:** 2026-12-05T20:19:15Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05 and S3-06, at Nini's request). **Approval:** [SC-19](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Every test uses fake RPCs; no network was contacted.
+
+### What exists
+
+**`apps/payment-worker/src/reconcile.ts` — `reconcileSettlementAttempt({ db, primary, fallback? }, lease)`:**
+1. Loads the intent's live attempt (`SIGNED`, `BROADCAST`, `CONFIRMED`, `UNKNOWN`) for the current lease holder only; otherwise the result is `not-current`.
+2. Verifies the primary RPC's genesis hash is Devnet. Otherwise `SettlementCheckError` is thrown and nothing is asked or recorded.
+3. Verifies the optional fallback RPC's genesis hash. A fallback that is not Devnet, or does not answer, is reported and never asked for a status.
+4. Asks each verified RPC `getSignatureStatuses([signature], { searchTransactionHistory: true })`. A malformed answer counts as no answer.
+5. Classifies by the highest commitment any verified RPC reports:
+
+| What the verified RPCs show | Outcome | Attempt | Intent / job / reservation |
+| --- | --- | --- | --- |
+| Finalized, no error | `finalized-success` | → `FINALIZED` | unchanged: confirming the job needs verified contents (S3-09) and spending needs accounting (S3-10) |
+| Confirmed, no error | `confirmed-success` | → `CONFIRMED` | unchanged |
+| Finalized with an error (the transfer did not happen) | `finalized-failure` | → `FAILED` | unchanged; whether a new attempt is allowed is S3-08 |
+| Processed only, a missing commitment, or an error not yet finalized | `pending` | unchanged | unchanged |
+| Disagreement at the highest commitment | `pending` (`conflict: true`) | unchanged | unchanged |
+| Not found, finalized block height not past the last valid block height (or unknown) | `pending` | unchanged | unchanged |
+| Not found, finalized block height past the last valid block height | `not-found-after-expiry` | `SIGNED`/`BROADCAST` → `UNKNOWN` | intent → `UNKNOWN`, job → `PAYMENT_UNKNOWN`; reservation held |
+| No verified RPC answered | `unavailable` | nothing recorded | nothing recorded |
+
+**`packages/db/src/settlement.ts`:**
+- `loadLiveAttempt` returns the live attempt without its bytes.
+- `recordReconciliation` writes the outcome and evidence (observations from each RPC, the heights, `checkedAt`; at most 4000 characters) to `payment_attempts.reconciliation`, while the lease is current. States move only forward:
+  - a `CONFIRMED` attempt never becomes `UNKNOWN` because a node later returns nothing;
+  - a failure is recorded only from a not-yet-confirmed attempt.
+
+**Why a missing status proves nothing.** Nodes drop recent statuses from their cache, and may not keep enough history for `searchTransactionHistory`. "Not found" therefore never marks an attempt `FAILED`, never frees the reservation, and never allows new bytes. After expiry it becomes `UNKNOWN`, and S3-08 decides from conclusive evidence.
+
+A signature identifies exactly one message, so a status for the persisted signature is a status of the persisted bytes. Checking that those bytes transferred the agreed amount to the agreed recipient is still S3-09 (Giorgi).
+
+### Tests (`apps/payment-worker/tests/reconcile.test.ts`, 11 cases)
+
+These use real signed and persisted attempts with fake primary and fallback RPCs:
+- **Success:** finalized success is recorded on the attempt only, with a history search and the evidence stored; a finalized attempt is no longer live. A confirmed attempt never regresses when a node forgets it, and later finalizes.
+- **Pending:** processed-only, missing-commitment, and confirmed-with-error statuses stay pending.
+- **Failure:** a finalized failure becomes `FAILED` without failing the job or freeing the reservation.
+- **Not found:** within the lifetime it stays pending; after expiry it becomes `UNKNOWN`/`PAYMENT_UNKNOWN` with the reservation held, and is still `UNKNOWN` later. No expiry is concluded without a verified block height.
+- **Fallback:** used when the primary has no status or fails. A fallback that is not Devnet is never asked. A primary that is not Devnet stops everything.
+- **No answer:** nothing is recorded, and malformed answers count as no answer. A conflict at the highest commitment stays pending.
+- **Lease:** nothing is reconciled or recorded without the current lease.
+
+`apps/payment-worker/tests/settlement-fixture.ts` shares the signed-and-persisted setup.
+
+**Mutation check.** Twelve changes were made one at a time:
+- not found treated as failure;
+- no expiry check;
+- no conflict detection;
+- fallback not verified;
+- primary not verified;
+- a missing commitment treated as finalized;
+- no history search;
+- no answer treated as not found;
+- confirmed regressing to unknown;
+- a finalized failure not recorded;
+- expiry not marking the job unknown;
+- recording without the lease.
+
+All were caught on the first pass.
+
+### Limits
+
+- The fallback RPC is an injected dependency. Its configuration variable and its egress-proxy allowlist entry come with worker startup.
+- `FINALIZED` on the attempt is a chain observation. `PAYMENT_CONFIRMED`/`PAYMENT_FINALIZED` on the job and spending the reservation come after receipt verification (S3-09) and accounting (S3-10).
+- Deciding that an `UNKNOWN` or `FAILED` attempt allows a new one is [S3-08](#s3-08--safe-expiry-and-retry).
+
+## S3-08 — Safe expiry and retry
+
+**Recorded at UTC:** 2026-12-05T20:37:24Z. **Branch:** `nini/s3-05-s3-08-settlement-attempts` (with S3-05–S3-07, at Nini's request). **Approval:** [SC-20](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Every test uses fake RPCs and a local throwaway PostgreSQL; no network was contacted.
+
+### Rules this enforces
+
+- **No automatic rebuild or re-sign.** The worker signs a new attempt only while the intent has an unused authorization. Each intent starts with one (`payment_intents.authorized_attempts = 1`). After that attempt, `prepareSettlementAttempt` returns `needs-authorization`, or `settled` for a finalized attempt, and signs nothing.
+- **An attempt ends only on conclusive evidence.** `FAILED` needs a finalized failure, and `EXPIRED` needs conclusive expiry. The evidence must be written in the same update that changes the state. Everything else stays live: `SIGNED`, `BROADCAST`, `CONFIRMED`, `UNKNOWN`.
+- **A new attempt needs fresh authorization.** Only the API role can record one, through `aetherx.authorize_new_attempt(intent)`. The worker and providers get `42501`.
+- **A manual reset cannot bypass a live attempt.** The guards are triggers, so they apply to every role, the database owner included. Only a schema change that disables triggers gets around them.
+
+### Database (`packages/db/migrations/0005_attempt_authorization.sql`)
+
+| Guard | Refuses | Error |
+| --- | --- | --- |
+| `payment_attempts_new_requires_authorization` (insert) | a new attempt unless it is `SIGNED`, every earlier attempt is `FAILED`/`EXPIRED`, its number is the next one, and the number is within `authorized_attempts`. It fires after the S3-05 lease trigger. | `AXA01` |
+| `payment_attempts_state_forward` (update) | any change from `FINALIZED`, `FAILED`, or `EXPIRED`; any return to `SIGNED`; `CONFIRMED` becoming anything except `FINALIZED`; `FAILED` without newly written `finalized-failure` evidence; `EXPIRED` without newly written `conclusive-expiry` evidence | `AXA02` |
+| `payment_intents_authorization_guard` (update) | `authorized_attempts` changing by anything other than +1. A +1 is refused unless the intent becomes `AUTHORIZED`, every attempt has ended, and every earlier authorization was used. An intent going back to `AUTHORIZED` without that +1 is refused too. | `AXA03` |
+| `aetherx.authorize_new_attempt(bigint)` (`SECURITY DEFINER`, fixed `search_path`, `EXECUTE` for `aetherx_api` only) | everything above, plus: no attempt yet; an intent that is not `AUTHORIZED`/`PENDING`/`UNKNOWN`; a reservation not `RESERVED` for the intent amount; a job not `PAYMENT_PENDING`/`PAYMENT_UNKNOWN`; a revoked policy or one outside its validity window | `AXA03` |
+
+The authorization takes its locks in this order: intent, then reservation, then job, then policy. The policy row is locked `FOR SHARE`, so a revocation that updates the row is serialized with it. The authorization then does three things:
+- moves a `PAYMENT_UNKNOWN` job to `PAYMENT_PENDING` with a new revision;
+- returns the intent to `AUTHORIZED` with `authorized_at = now()`;
+- clears the settlement lease, so work begun before the authorization cannot continue.
+
+The reservation stays held; it is not released and reserved again.
+
+### Worker
+
+**`packages/db/src/settlement.ts`:** `persistSignedAttempt` stores attempt N+1 only under the conditions above. If an earlier attempt is still open, the result is `attempt-exists`. If every authorization was used, it is `needs-authorization`; a database `AXA01` is reported the same way. `readSettlementContext` returns `authorizedAttempts`. `loadBroadcastableAttempt` returns `createdAt`. `recordReconciliation` accepts `conclusive-expiry`, which moves `SIGNED`/`BROADCAST`/`UNKNOWN` to `EXPIRED` and leaves the intent, job, and reservation unchanged.
+
+**`apps/payment-worker/src/expiry.ts` — `confirmAttemptExpired({ db, primary, fallback }, lease)`:** records `EXPIRED` only when both RPCs show the same thing:
+- the primary RPC;
+- a required, separate fallback RPC (passing the primary twice does not count);
+- each proven Devnet by its genesis hash; a primary that is not Devnet stops everything.
+
+Each RPC must show, at finalized commitment:
+1. the block height has passed the attempt's last valid block height, so the persisted bytes can never execute from now on;
+2. `getSignatureStatuses` with `searchTransactionHistory` has no status for the signature;
+3. `getTransaction` has no transaction for the signature;
+4. `getSignaturesForAddress(fee payer, limit 1000)` does not contain the signature. Its oldest entry must also be at least 600 seconds older than the attempt's `createdAt`. That proves this node's history covers every block the transfer could have landed in. The fee payer is read from the persisted bytes.
+
+Anything less is `not-conclusive`, with the reasons and nothing recorded. That includes an error, a malformed answer, an empty or too-short history, a missing block time, or a fallback that is not Devnet. The attempt stays as it is, the reservation stays held, and a person investigates. Nothing is ever sent. An expired attempt still allows no new attempt until the API records a fresh authorization.
+
+**`apps/payment-worker/src/wire.ts`:** reads the signature and the fee payer from persisted wire bytes. `broadcast.ts` uses it too.
+
+**`packages/domain`:** `PAYMENT_UNKNOWN → PAYMENT_PENDING` is now allowed. It needs conclusive non-execution, no live attempt, and a signing authorization. A first attempt still needs only the signing authorization.
+
+### Tests
+
+- **Database (`packages/db/tests/settlement.test.ts`, 7 cases):**
+  - attempt 2 is stored only after a finalized failure and a fresh authorization, under a new lease;
+  - the authorization is refused while an attempt is `SIGNED` or `UNKNOWN`, without any attempt, twice, to the worker and provider roles, and for an unknown intent;
+  - it is also refused for a settled intent, a released reservation, a failed job, a revoked policy, and a policy that has expired or is not yet valid;
+  - direct owner inserts that skip authorization, reuse a number, jump ahead, or start in another state are refused;
+  - attempt states move only forward, and evidence written earlier does not count;
+  - neither the worker nor the owner can re-authorize an intent by hand, including a second authorization before the first is used;
+  - with the intent guard disabled, the reauthorization function and the insert guard still refuse on their own (defense in depth).
+- **Worker (`apps/payment-worker/tests/expiry.test.ts`, 16 cases; `settle.test.ts`, 2 new):**
+  - the full flow: an `UNKNOWN` attempt becomes `EXPIRED` on agreeing evidence; the worker stops with `needs-authorization`; the API authorizes; attempt 2 is signed with a new lifetime and a new signature;
+  - twelve single-condition failures are each `not-conclusive` with nothing recorded;
+  - a single RPC passed twice is not conclusive; a primary that is not Devnet stops at the genesis check;
+  - confirmed attempts and stale leases are never expired;
+  - a lease lost mid-check records nothing;
+  - retrying after a finalized failure needs authorization; a finalized attempt is `settled`.
+- **Domain:** one new case.
+- Existing tests that ended attempts directly now write the finalized-failure evidence (`FAILED_WITH_EVIDENCE` in `packages/db/tests/test-database.ts`). The S2-01 unique-index test disables only the new insert trigger, so it still tests the index and constraints on their own.
+
+**Mutation check.** 45 changes were made one at a time, each restored afterwards. They covered every condition of the three triggers and the reauthorization function, its grant, its lease clearing and job update, the worker's persistence and settle checks, each expiry check, and the domain evidence.
+- 43 were caught by tests. Five of them survived the first pass: the function and the intent trigger check the same rules, so changing one copy was caught by the other. They were caught after adding the defense-in-depth test above, which disables the other copy.
+- 1 was caught by the typecheck: dropping the `needs-authorization` mapping in `prepareSettlementAttempt`.
+- 1 survives by design: mapping a database `AXA01` to `needs-authorization` in `persistSignedAttempt`. The same check runs first in the application, under the same intent lock, so the database copy cannot fire there. It is kept so that an unexpected refusal is still reported clearly.
+- A `total = 0` condition in the function proved redundant (`authorized_attempts >= 1`) and was removed.
+
+### Limits
+
+- The API route and the user-facing approval that would call `authorize_new_attempt` are not built. They belong to S2-09 (the serialized authorization path) and S5. The function is the database boundary they must use.
+- Failing the job and releasing the reservation after a conclusive end that the user does not reauthorize is S2-11. Spending, and the extra network fee of a new attempt against the SOL allowance, are S3-10.
+- Conclusive expiry depends on two RPCs that keep transaction history (`searchTransactionHistory`, `getTransaction`, `getSignaturesForAddress`). With a node that has no such history, the answer stays `not-conclusive`, which is the safe default. The fallback's configuration and egress allowlist entry come with worker startup.
+- The database owner can still disable triggers. That is a schema change, outside any application role, and it is recorded in migrations.

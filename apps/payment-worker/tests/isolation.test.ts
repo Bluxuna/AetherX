@@ -60,7 +60,8 @@ describe("S3-03 payment key isolation", () => {
   it("exports no generic signing function from the worker", async () => {
     const worker = await import("../src/index.js");
     expect(Object.keys(worker).sort()).toEqual(
-      ["PaymentKeyError", "createPaymentWorker", "createSettlementSigner", "loadPaymentKey", "paymentWorkerEnabled"]);
+      ["PaymentKeyError", "SettlementRefusedError", "broadcastSettlementAttempt", "confirmAttemptExpired", "createPaymentWorker", "createSettlementSigner",
+        "loadPaymentKey", "paymentWorkerEnabled", "prepareSettlementAttempt", "reconcileSettlementAttempt"]);
     expect(worker.paymentWorkerEnabled).toBe(false);
   });
 });

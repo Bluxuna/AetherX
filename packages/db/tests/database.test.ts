@@ -1,7 +1,7 @@
 /**
  * S2-01 / S3-03 tests against an actual PostgreSQL server. Set
  * AETHERX_TEST_DATABASE_URL to a disposable server's admin URL (see
- * packages/db/README.md); without it these tests are skipped. Each run creates
+ * knowledgebase/persistence-evidence.md); without it these tests are skipped. Each run creates
  * a fresh database and per-run login users, and drops them afterwards.
  */
 import { randomBytes } from "node:crypto";
@@ -11,6 +11,7 @@ import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DATABASE_ROLES, loadMigrations, migrate } from "../src/index.js";
+import { FAILED_WITH_EVIDENCE, withClusterSetupLock } from "./test-database.js";
 
 const ADMIN_URL = process.env["AETHERX_TEST_DATABASE_URL"];
 const run = randomBytes(4).toString("hex");
@@ -78,12 +79,14 @@ async function seed(jobId: string): Promise<number> {
     VALUES ($1, 'user-1', 'policy-1', 1, 'PAYMENT_PENDING', '{}', 'provider-a', '\\x7b7d', $2, 2500000)`, [jobId, "ab".repeat(32)]);
   const { rows } = await owner.query<{ id: string }>(`INSERT INTO aetherx.payment_intents (job_id, agreement_hash, amount, mint, recipient_token_account, authorized_at, state)
     VALUES ($1, $2, 2500000, $3, $4, now(), 'AUTHORIZED') RETURNING id`, [jobId, "ab".repeat(32), A(0), A(2)]);
+  // Attempts are persisted only under the intent's current settlement lease (migration 0003).
+  await owner.query("UPDATE aetherx.payment_intents SET lease_owner = 'w-test', lease_fence = 1, lease_expires_at = now() + interval '1 hour' WHERE id = $1", [rows[0]?.id]);
   return Number(rows[0]?.id);
 }
 
 const attempt = (intent: number, n: number, sig: string, state = "SIGNED"): [string, unknown[]] => [
-  `INSERT INTO aetherx.payment_attempts (intent_id, attempt_number, signature, wire_transaction, blockhash, last_valid_block_height, state)
-   VALUES ($1, $2, $3, 'AAAA', $4, 1000, $5)`, [intent, n, sig, A(3), state]];
+  `INSERT INTO aetherx.payment_attempts (intent_id, attempt_number, signature, wire_transaction, blockhash, last_valid_block_height, state, lease_owner, lease_fence)
+   VALUES ($1, $2, $3, 'AAAA', $4, 1000, $5, 'w-test', 1)`, [intent, n, sig, A(3), state]];
 
 describe("database test configuration", () => {
   it("runs the database tests when CI requires them", () => {
@@ -96,13 +99,15 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
     admin = await connect(ADMIN_URL ?? "");
     await admin.query(`CREATE DATABASE ${DB}`);
     owner = await connect(urlFor(DB));
-    await migrate(owner);
     const groups = { api: "aetherx_api", worker: "aetherx_payment_worker", provider: "aetherx_provider" } as const;
-    for (const [key, login] of Object.entries(logins)) {
-      const group = groups[key as keyof typeof groups];
-      await admin.query(`CREATE ROLE ${login} LOGIN PASSWORD '${password}'${group ? ` IN ROLE ${group}` : ""}`);
-      clients[key as keyof typeof logins] = await connect(urlFor(DB, login));
-    }
+    await withClusterSetupLock(admin, async () => {
+      await migrate(owner);
+      for (const [key, login] of Object.entries(logins)) {
+        const group = groups[key as keyof typeof groups];
+        await admin.query(`CREATE ROLE ${login} LOGIN PASSWORD '${password}'${group ? ` IN ROLE ${group}` : ""}`);
+      }
+    });
+    for (const key of Object.keys(logins) as (keyof typeof logins)[]) clients[key] = await connect(urlFor(DB, logins[key]));
   });
 
   afterAll(async () => {
@@ -122,7 +127,7 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
       expect(rows.map((r) => r.table_name)).toEqual([
         "agents", "budget_reservations", "job_events", "jobs", "messages", "offers", "payment_attempts",
         "payment_intents", "policies", "provider_tasks", "results", "sessions", "users", "work_items"]);
-      await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: [1, 2] });
+      await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: [1, 2, 3, 4, 5] });
       const roles = await owner.query<{ rolname: string; rolcanlogin: boolean }>(
         "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = ANY($1) ORDER BY rolname", [[...DATABASE_ROLES]]);
       expect(roles.rows).toEqual([...DATABASE_ROLES].sort().map((rolname) => ({ rolname, rolcanlogin: false })));
@@ -148,8 +153,8 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
     });
 
     it("rolls back a failing migration completely", async () => {
-      const bad = [...loadMigrations(), { version: 3, name: "bad", sql: "CREATE TABLE aetherx.half_done (x int); SELECT 1/0;", checksum: "x" }];
-      await expect(migrate(owner, bad)).rejects.toThrow(/Migration 3 \(bad\) failed/);
+      const bad = [...loadMigrations(), { version: 6, name: "bad", sql: "CREATE TABLE aetherx.half_done (x int); SELECT 1/0;", checksum: "x" }];
+      await expect(migrate(owner, bad)).rejects.toThrow(/Migration 6 \(bad\) failed/);
       const { rows } = await owner.query("SELECT 1 FROM information_schema.tables WHERE table_name = 'half_done'");
       expect(rows).toHaveLength(0);
       await expect(migrate(owner)).resolves.toMatchObject({ applied: [] });
@@ -186,17 +191,24 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
 
     it("allows one intent per job and at most one live attempt, with immutable signed bytes", async () => {
       const intent = await seed("job-attempts");
-      expect(await violates(owner, `INSERT INTO aetherx.payment_intents (job_id, agreement_hash, amount, mint, recipient_token_account, authorized_at, state)
-        VALUES ('job-attempts', $1, 1, $2, $3, now(), 'AUTHORIZED')`, ["ab".repeat(32), A(0), A(2)])).toBe("23505");
-      await owner.query(...attempt(intent, 1, SIG("a")));
-      expect(await violates(owner, ...attempt(intent, 2, SIG("b")))).toBe("23505");
-      expect(await violates(owner, ...attempt(intent, 2, SIG("b"), "UNKNOWN"))).toBe("23505");
-      expect(await violates(owner, "UPDATE aetherx.payment_attempts SET wire_transaction = 'BBBB' WHERE intent_id = $1", [intent])).toBe("23514");
-      expect(await violates(owner, "UPDATE aetherx.payment_attempts SET signature = $2 WHERE intent_id = $1", [intent, SIG("c")])).toBe("23514");
-      // Only after the first attempt is conclusively failed may another exist.
-      await owner.query("UPDATE aetherx.payment_attempts SET state = 'FAILED' WHERE intent_id = $1", [intent]);
-      await owner.query(...attempt(intent, 2, SIG("b")));
-      expect(await violates(owner, ...attempt(intent, 3, SIG("a"), "FAILED"))).toBe("23505");
+      // The S2-01 index and constraints are tested on their own here; migration 0005's
+      // authorization trigger would refuse these inserts first (tested in settlement.test.ts).
+      await owner.query("ALTER TABLE aetherx.payment_attempts DISABLE TRIGGER payment_attempts_new_requires_authorization");
+      try {
+        expect(await violates(owner, `INSERT INTO aetherx.payment_intents (job_id, agreement_hash, amount, mint, recipient_token_account, authorized_at, state)
+          VALUES ('job-attempts', $1, 1, $2, $3, now(), 'AUTHORIZED')`, ["ab".repeat(32), A(0), A(2)])).toBe("23505");
+        await owner.query(...attempt(intent, 1, SIG("a")));
+        expect(await violates(owner, ...attempt(intent, 2, SIG("b")))).toBe("23505");
+        expect(await violates(owner, ...attempt(intent, 2, SIG("b"), "UNKNOWN"))).toBe("23505");
+        expect(await violates(owner, "UPDATE aetherx.payment_attempts SET wire_transaction = 'BBBB' WHERE intent_id = $1", [intent])).toBe("23514");
+        expect(await violates(owner, "UPDATE aetherx.payment_attempts SET signature = $2 WHERE intent_id = $1", [intent, SIG("c")])).toBe("23514");
+        // Only after the first attempt is conclusively failed may another exist.
+        await owner.query(`UPDATE aetherx.payment_attempts SET ${FAILED_WITH_EVIDENCE} WHERE intent_id = $1`, [intent]);
+        await owner.query(...attempt(intent, 2, SIG("b")));
+        expect(await violates(owner, ...attempt(intent, 3, SIG("a"), "FAILED"))).toBe("23505");
+      } finally {
+        await owner.query("ALTER TABLE aetherx.payment_attempts ENABLE TRIGGER payment_attempts_new_requires_authorization");
+      }
     });
 
     it("validates sessions, hashes, and addresses", async () => {

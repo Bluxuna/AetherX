@@ -245,13 +245,13 @@ startup is enabled. Do not expose these providers publicly.
 | --- | --- |
 | `apps/api/` | Disabled production HTTP API; offline selection/acceptance, local A2A demo, protected HTTPS adapter, and injected session authentication core. |
 | `apps/service-agent/` | Disabled production entry point; IPC-only loopback fixture providers with distinct identities. |
-| `apps/payment-worker/` | Payment-key loading (outside the repository, owner-only) and the only, narrow settlement signer; process startup still disabled, no broadcast. |
+| `apps/payment-worker/` | Payment-key loading (outside the repository, owner-only), the only, narrow settlement signer, sign-once-and-persist under a fenced lease, bounded broadcast of persisted bytes, status reconciliation, and conclusive-expiry checks (no automatic re-signing); process startup still disabled. |
 | `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
 | `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
-| `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles) and the migration runner; no repositories use them yet. |
+| `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles, fenced settlement lease, attempt-authorization guards), the migration runner, and settlement persistence for the payment worker. |
 | `packages/solana/` | Offline Devnet network/account checks and narrow `transferChecked` + memo construction. |
 | `packages/llm/` | Disabled future model boundary. |
 | `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures and the PostgreSQL tests against a pinned PostgreSQL service, without secrets. |
@@ -369,7 +369,8 @@ records acceptance of S0-10 and S1-03, bringing progress to **12/96** tasks:
 Giorgi **7/48**, Nini **5/48**. S0-05 and S0-06 then completed through PR #9,
 bringing progress to **14/96** (Nini **7/48**); S0-08 completed through PR #10,
 giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, giving
-**17/96** (Nini **10/48**). The protected transport and
+**17/96** (Nini **10/48**); S2-01 and S3-03 completed through PR #15, giving
+**19/96** (Nini **12/48**). The protected transport and
 session handlers remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
 does not authorize live work or payments.
 
@@ -387,7 +388,14 @@ The Devnet transfer spike (S0-08) is complete (PR #10).
 `packages/solana` now has offline Devnet network/account checks and narrow
 transfer construction (S3-02/S3-04, complete). `apps/payment-worker` now loads the
 payment key and signs only that narrow transfer; its database role and Compose
-network isolation are in place (S3-03 with S2-01, in review; no broadcast). See
+network isolation are in place (S3-03 with S2-01, complete). It now persists
+each signed attempt under a fenced lease before anything could be broadcast
+(S3-05) and broadcasts only those persisted bytes within lifetime and retry
+limits (S3-06), and reconciles outcomes from Devnet-verified signature
+statuses, never treating a missing status as non-payment (S3-07). It never
+rebuilds an attempt by itself: one ends only on conclusive evidence, and a new
+one needs fresh authorization that only the API can record (S3-08); all in
+review, tested with fake RPCs, nothing sent. See
 [settlement evidence](knowledgebase/settlement-evidence.md) and
 [persistence evidence](knowledgebase/persistence-evidence.md).
 Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)

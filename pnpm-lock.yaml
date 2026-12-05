@@ -54,6 +54,9 @@ importers:
       '@aetherx/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@aetherx/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@aetherx/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -63,6 +66,9 @@ importers:
       '@solana/kit':
         specifier: 8.6.0
         version: 8.6.0(typescript@5.9.3)
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
     devDependencies:
       '@aetherx/test-support':
         specifier: workspace:*
@@ -70,6 +76,9 @@ importers:
       '@solana-program/token':
         specifier: 0.18.0
         version: 0.18.0(@solana/kit@8.6.0)
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
 
   apps/service-agent:
     dependencies:

@@ -16,7 +16,7 @@ import type { Address, Instruction } from "@solana/kit";
 import {
   DEVNET_GENESIS_HASH_FULL, SPL_MEMO_PROGRAM_ID, SYSTEM_PROGRAM_ID, SettlementCheckError, TOKEN_PROGRAM_ID,
   agreementMemo, assertNarrowSettlementMessage, assertSettlementAccounts, buildSettlementMessage,
-  checkSettlementAccounts, compileSettlementMessage, createJsonRpcCall, fetchSettlementSnapshot,
+  JsonRpcError, checkSettlementAccounts, compileSettlementMessage, createJsonRpcCall, fetchSettlementSnapshot,
   inspectSettlementMessage
 } from "../src/index.js";
 import type { JsonRpcCall, RawAccount, SettlementIntent, SettlementPolicy, SettlementSnapshot } from "../src/index.js";
@@ -263,6 +263,23 @@ describe("S3-02 JSON-RPC caller", () => {
   ] as const)("rejects an %s", async (_name, respond, message) => {
     const call = createJsonRpcCall("https://rpc.example.test", { fetch: fakeFetch(respond) });
     await expect(call("getGenesisHash", [])).rejects.toThrow(message);
+  });
+
+  it("reports a node's JSON-RPC error object as JsonRpcError, and nothing else", async () => {
+    const rpcError = createJsonRpcCall("https://rpc.example.test", { fetch: fakeFetch((b) =>
+      Response.json({ jsonrpc: "2.0", id: b.id, error: { code: -32002, message: `Transaction simulation failed ${"x".repeat(500)}` } })) });
+    const error = await rpcError("sendTransaction", []).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(JsonRpcError);
+    expect(error).toMatchObject({ method: "sendTransaction", code: -32002 });
+    expect((error as JsonRpcError).rpcMessage.length).toBe(200);
+
+    const http = createJsonRpcCall("https://rpc.example.test", { fetch: fakeFetch(() => new Response("no", { status: 503 })) });
+    const transport = createJsonRpcCall("https://rpc.example.test", { fetch: async () => { throw new TypeError("fetch failed"); } });
+    for (const call of [http, transport]) {
+      const other = await call("sendTransaction", []).catch((e: unknown) => e);
+      expect(other).toBeInstanceOf(Error);
+      expect(other).not.toBeInstanceOf(JsonRpcError);
+    }
   });
 });
 

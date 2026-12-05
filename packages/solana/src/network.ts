@@ -128,6 +128,18 @@ export function assertSettlementAccounts(termsInput: unknown, policy: Settlement
 /** Minimal JSON-RPC call; inject a fake in tests. */
 export type JsonRpcCall = (method: string, params: readonly unknown[]) => Promise<unknown>;
 
+/**
+ * The node answered with a JSON-RPC error object. Unlike a timeout or a
+ * transport failure, this is a definite answer from that node (it still does
+ * not prove what the rest of the network did).
+ */
+export class JsonRpcError extends Error {
+  constructor(readonly method: string, readonly code: number | undefined, readonly rpcMessage: string) {
+    super(`${method}: RPC error ${JSON.stringify({ code, message: rpcMessage }).slice(0, 200)}`);
+    this.name = "JsonRpcError";
+  }
+}
+
 const MAX_RPC_RESPONSE_BYTES = 1_048_576;
 
 /**
@@ -154,7 +166,12 @@ export function createJsonRpcCall(
     if (Buffer.byteLength(text) > MAX_RPC_RESPONSE_BYTES) throw new Error(`${method}: response too large`);
     const body = JSON.parse(text) as { jsonrpc?: unknown; id?: unknown; result?: unknown; error?: unknown };
     if (body.jsonrpc !== "2.0" || body.id !== id) throw new Error(`${method}: malformed JSON-RPC response`);
-    if (body.error !== undefined) throw new Error(`${method}: RPC error ${JSON.stringify(body.error).slice(0, 200)}`);
+    if (body.error !== undefined) {
+      const error = body.error as { code?: unknown; message?: unknown } | null;
+      const code = typeof error?.code === "number" && Number.isSafeInteger(error.code) ? error.code : undefined;
+      const message = typeof error?.message === "string" ? error.message.slice(0, 200) : "";
+      throw new JsonRpcError(method, code, message);
+    }
     return body.result;
   };
 }

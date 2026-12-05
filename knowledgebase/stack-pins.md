@@ -52,7 +52,7 @@ Evidence: `pnpm check` on `main` (457 tests, nine files) and the GitHub Actions 
 | HTTP server | `node:http` / `node:https` | built in | Local A2A providers, session routes, pinned HTTPS transport |
 | Solana client | `@solana/kit` / `@solana-program/token` / `@solana-program/memo` | `8.6.0` / `0.18.0` / `0.16.0` | `packages/solana` network checks and narrow transfer construction (S3-02/S3-04); `apps/payment-worker` key loading and signing uses `@solana/kit` (S3-03, offline tests since 2026-12-05T19:23:24Z); live use is the S0-08 spike below |
 | Database server | `postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` | PostgreSQL `18.7` | S2-01 schema and role tests (local container and the CI service), `infra/compose.yaml` (since 2026-12-05T19:41:52Z) |
-| Database client | `pg` / `@types/pg` | `8.23.1` / `8.23.1` | `packages/db` migration runner and tests; no ORM yet |
+| Database client | `pg` / `@types/pg` | `8.23.1` / `8.23.1` | `packages/db` migration runner, settlement persistence, and tests; `apps/payment-worker` (S3-05); no ORM yet |
 | Container runtime image | `node:24.14.0-alpine@sha256:7fddd9ddeae8196abf4a3ef2de34e11f7b1a722119f91f28ddf1e99dcafdf114` | Node `24.14.0` | `infra/compose.yaml` egress proxy and payment worker; runs `infra/egress-proxy/proxy.ts` directly (built-in type stripping) |
 | Worker egress | `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY` | built into Node `24.14.0` | Checked locally: `fetch` sends `CONNECT host:443` to the proxy and does no DNS of its own; without the flag it connects directly |
 | Local orchestration | Docker Compose | `v5.4.0` (developer machine) | `pnpm infra:check` only; CI does not run Compose |

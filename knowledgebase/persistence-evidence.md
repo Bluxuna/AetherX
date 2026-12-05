@@ -4,7 +4,7 @@ Evidence for PostgreSQL work. Product scope lives in the [architecture](aetherx-
 
 ## S2-01 — PostgreSQL migrations and roles
 
-**Recorded at UTC:** 2026-12-05T19:41:52Z. **Branch:** `nini/s3-03-payment-worker` from `main` at `e6ba8e6` (with S3-03, because the payment worker's database role is part of its isolation). **Approval:** [SC-13](sprints.md#scope-changes-and-follow-up-work).
+**Recorded at UTC:** 2026-12-05T19:41:52Z. **Branch:** `nini/s3-03-payment-worker` from `main` at `e6ba8e6` (with S3-03, because the payment worker's database role is part of its isolation). **Approval:** [SC-13](sprints.md#scope-changes-and-follow-up-work). **Status:** complete (2026-12-05T20:02:10Z) through `8aa2afb`, PR #15 merge `266e4d7`; [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47561542571) and [main CI](https://github.com/Bluxuna/AetherX/actions/runs/47561678838) passed with the PostgreSQL service. The logs were not read (they need GitHub authentication), but with `AETHERX_TEST_DATABASE_URL` set the database tests cannot skip, and a failed connection fails the run.
 
 ### What exists (`packages/db`)
 
@@ -43,7 +43,7 @@ Evidence for PostgreSQL work. Product scope lives in the [architecture](aetherx-
 - Stops if an applied file was changed or if the database has a version this code does not know.
 - `loadMigrations` refuses gaps and bad file names.
 
-`persistenceEnabled` stays `false`. Repositories that use these tables arrive with S2-03–S2-11 and S3-05.
+`persistenceEnabled` stays `false`. Repositories that use these tables arrive with S2-03–S2-11. The first one, settlement persistence with migration `0003_settlement_lease.sql`, is S3-05 ([evidence](settlement-evidence.md#s3-05--persisted-intents-and-signed-attempts)); S3-06 adds `0004_broadcast_tracking.sql` ([evidence](settlement-evidence.md#s3-06--broadcast-only-persisted-bytes)); S3-08 adds `0005_attempt_authorization.sql` ([evidence](settlement-evidence.md#s3-08--safe-expiry-and-retry)).
 
 ### Tests (`packages/db/tests/database.test.ts`, 13 cases)
 
@@ -87,6 +87,6 @@ Use a throwaway local container only. The tests create and drop their own databa
 
 ### Limits
 
-- Nothing reads or writes these tables in the product yet. Durable sessions, jobs, reservations, and attempts arrive with S2-03–S2-11 and S3-05.
+- At S2-01 merge nothing in the product read or wrote these tables. Durable sessions, jobs, and reservations arrive with S2-03–S2-11; attempts with S3-05.
 - Production LOGIN users, their passwords, and migration startup belong to S7-01.
 - The schema follows the current domain model. Later tasks may add migrations; an applied migration must never be edited.

@@ -16,7 +16,8 @@ const transitions: Record<JobState, readonly JobState[]> = {
   DELIVERED: ["RESULT_VALIDATED", "RESULT_REJECTED", "CANCELED", "EXPIRED"],
   RESULT_VALIDATED: ["PAYMENT_PENDING", "CANCELED", "EXPIRED"],
   PAYMENT_PENDING: ["PAYMENT_CONFIRMED", "PAYMENT_UNKNOWN", "PAYMENT_FAILED"],
-  PAYMENT_UNKNOWN: ["PAYMENT_CONFIRMED", "PAYMENT_FAILED"],
+  // A new attempt after conclusive non-execution and fresh authorization (S3-08).
+  PAYMENT_UNKNOWN: ["PAYMENT_CONFIRMED", "PAYMENT_FAILED", "PAYMENT_PENDING"],
   PAYMENT_CONFIRMED: ["PAYMENT_FINALIZED", "PAYMENT_UNKNOWN", "PAYMENT_FAILED"],
   PAYMENT_FAILED: [],
   PAYMENT_FINALIZED: [],
@@ -59,6 +60,10 @@ export function transitionJob(
   if (to === "DELIVERED") requireEvidence(evidence.deliveryBoundToAgreement, "Bound delivery required");
   if (to === "RESULT_VALIDATED") requireEvidence(evidence.resultAccepted, "Independent result acceptance required");
   if (to === "PAYMENT_PENDING") requireEvidence(evidence.signingAuthorized, "Durable signing authorization required");
+  if (from === "PAYMENT_UNKNOWN" && to === "PAYMENT_PENDING") {
+    requireEvidence(evidence.conclusiveNonExecution, "Conclusive non-execution required before a new attempt");
+    requireEvidence(evidence.noLivePaymentAttempt, "Unresolved payment attempt cannot be replaced");
+  }
   if (to === "PAYMENT_CONFIRMED" || to === "PAYMENT_FINALIZED") {
     const sufficient = to === "PAYMENT_FINALIZED"
       ? evidence.verifiedCommitment === "finalized"
