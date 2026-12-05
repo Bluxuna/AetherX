@@ -1,1 +1,69 @@
-this folder is for knowledgebase
+# AetherX Knowledgebase — Start Here
+
+This file is the navigation entry point for agents and contributors. Use the links below to find product decisions, the Georgian translation, architecture recommendations, and build requirements without reading every document.
+
+## Recommended Reading Order
+
+1. Read the [English product concept](aetherx-agentic-payments.md) for the problem, intended users, MVP, and scope.
+2. Use the [Georgian product concept](aetherx-agentic-payments.ka.md) when Georgian explanations are needed. It translates the same concept; it is not a separate product design.
+3. Read the relevant sections of the [architecture and technology plan](aetherx-architecture.md) before proposing or implementing technical changes.
+4. Inspect actual code, dependency files, and repository instructions before implementation. These documents describe plans, not proof that features exist.
+
+## File Map
+
+All paths in this table are relative to `knowledgebase/`.
+
+| File | Language | What is written there |
+| --- | --- | --- |
+| [init.md](init.md) | English | This navigation index, topic lookup, document status, and maintenance guidance. |
+| [aetherx-agentic-payments.md](aetherx-agentic-payments.md) | English | Approved idea: personal-agent coordination, paid service agreements, user permissions, meaningful Solana integration, MVP, demo, hackathon criteria, and limitations. |
+| [aetherx-agentic-payments.ka.md](aetherx-agentic-payments.ka.md) | Georgian | Georgian version of the product concept, with corresponding numbered sections. |
+| [aetherx-architecture.md](aetherx-architecture.md) | English | Proposed technology stack, component boundaries, A2A extension, identity, signing, state/data model, budget controls, Devnet settlement/recovery, model design, alternatives, repository layout, build gates, tests, and sources. |
+
+## Topic Lookup
+
+| Question or task | Read this location |
+| --- | --- |
+| What problem do we solve, and who uses it? | Product concept, [§1 Problem and Vision](aetherx-agentic-payments.md#1-problem-and-vision) and [§2 Initial User and Use Case](aetherx-agentic-payments.md#2-initial-user-and-use-case). |
+| What is the product and its agent agreement lifecycle? | Product concept, [§3 Product Definition](aetherx-agentic-payments.md#3-product-definition). |
+| What must the MVP do from start to finish? | Product concept, [§4 Core MVP Flow](aetherx-agentic-payments.md#4-core-mvp-flow). |
+| Why use Solana rather than ordinary messaging alone? | Product concept, [§6 Why Solana Is Meaningful](aetherx-agentic-payments.md#6-why-solana-is-meaningful). |
+| What is the recommended technology stack? | Architecture, [§2 Recommended Stack](aetherx-architecture.md#2-recommended-stack). |
+| Why A2A, deterministic workflows, existing token programs, and isolated signing? | Architecture, [§3 Main Architecture Decisions](aetherx-architecture.md#3-main-architecture-decisions). |
+| Which processes exist, and who can access keys/data? | Architecture, [§4 Process Boundaries](aetherx-architecture.md#4-process-boundaries). |
+| How do discovery, authentication, signed messages, and agreement hashes work? | Architecture, [§5 Protocol and Identity](aetherx-architecture.md#5-protocol-and-identity). |
+| Where are states, tables, budget reservations, revocation, and concurrency rules? | Architecture, [§6 State, Data, and Financial Invariants](aetherx-architecture.md#6-state-data-and-financial-invariants). |
+| How do we construct, verify, and recover Devnet payments without duplicate settlement? | Architecture, [§7 Solana Settlement and Recovery](aetherx-architecture.md#7-solana-settlement-and-recovery). |
+| Which model is proposed, and what should AI never control? | Product concept, [§5 AI Responsibilities](aetherx-agentic-payments.md#5-ai-responsibilities); architecture, [§8 Model Design, Quality, and Cost](aetherx-architecture.md#8-model-design-quality-and-cost). |
+| How should UI progress, approvals, receipts, and logs work? | Architecture, [§9 User Experience and Observability](aetherx-architecture.md#9-user-experience-and-observability). |
+| Why not Python, Next.js, x402, an agent framework, or custom escrow by default? | Architecture, [§10 Alternatives and Tradeoffs](aetherx-architecture.md#10-alternatives-and-tradeoffs). |
+| Where should future implementation files live? | Architecture, [§11 Proposed Repository Structure and Files Affected](aetherx-architecture.md#11-proposed-repository-structure-and-files-affected). These paths are proposed, not existing code. |
+| In what order should we build, and what proves each step works? | Architecture, [§12 Build Plan with Independent Verification Gates](aetherx-architecture.md#12-build-plan-with-independent-verification-gates). |
+| What must be tested? | Architecture, [§13 Verification Matrix](aetherx-architecture.md#13-verification-matrix); product concept, [§13 Acceptance Checks and Submission Evidence](aetherx-agentic-payments.md#13-acceptance-checks-and-submission-evidence). |
+| What should the demo show? | Product concept, [§10 Demo Plan](aetherx-agentic-payments.md#10-demo-plan). |
+| What is out of scope, and what is not guaranteed? | Product concept, [§11 Scope Boundaries and Limitations](aetherx-agentic-payments.md#11-scope-boundaries-and-limitations); architecture, [§14 Remaining Risks and Production Boundary](aetherx-architecture.md#14-remaining-risks-and-production-boundary). |
+| How does the idea match judging criteria and submission requirements? | Product concept, [§12 Hackathon Alignment](aetherx-agentic-payments.md#12-hackathon-alignment) and [§13 Acceptance Checks and Submission Evidence](aetherx-agentic-payments.md#13-acceptance-checks-and-submission-evidence). |
+| Where are official technical references and unverified assumptions? | Architecture, [§1 Current Architecture and Evidence](aetherx-architecture.md#1-current-architecture-and-evidence) and [§15 Sources and Verification Limits](aetherx-architecture.md#15-sources-and-verification-limits). |
+
+For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use the same numbered section as the English concept. No Georgian architecture translation currently exists.
+
+## Status and Important Boundaries
+
+- The product concept is approved as an idea. The architecture is a proposed implementation plan, not blanket approval to build or deploy it.
+- At the time this index was updated, the repository contained documentation only. The root [README.md](../README.md) was empty; no application code, dependency manifests, Docker configuration, or CI existed.
+- Use Solana Devnet and test funds only. Real funds and mainnet payments are prohibited for this hackathon.
+- The selected design uses off-chain agent communication and on-chain settlement, not an on-chain record of every conversation.
+- MVP spending limits are backend-enforced. Do not describe them as smart-contract-enforced permissions or trustless custody.
+- Structured outputs and hashes do not guarantee service quality, truth, delivery, or user authorization.
+- A2A SDK compatibility, model access/quality, Devnet dependencies, team capacity, and the main GAIA requirements still require the checks described in architecture Gate 0.
+- Keep product intent, proposed technical details, and observed implementation behavior distinct. If documents conflict, surface the conflict rather than silently inventing a resolution.
+
+## Keeping This Index Useful
+
+When adding, renaming, or substantially changing a knowledgebase document:
+
+1. Update the file map and relevant topic links here.
+2. Keep local links and section anchors valid.
+3. Identify whether the document describes an idea, a proposal, implemented behavior, or verified evidence.
+4. Keep the English and Georgian concept versions aligned when product decisions change; flag translation drift explicitly.
+5. Update the repository-status note when implementation files appear. Do not copy detailed architecture into this index; link to its maintained source.
