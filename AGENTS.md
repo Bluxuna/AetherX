@@ -25,12 +25,13 @@
 - `pnpm install --frozen-lockfile`: install the recorded dependency graph.
 - `pnpm typecheck`: strict TypeScript checks across apps/packages/tests.
 - `pnpm lint`: ESLint checks.
-- `pnpm test`: deterministic offline protocol/domain tests.
+- `pnpm test`: deterministic protocol/domain tests and local A2A fixture integration (ephemeral IPv4 loopback ports).
 - `pnpm build`: compile apps/packages with TypeScript project references.
 - `pnpm check`: run all four checks.
 - `pnpm config:check <api|service-agent|payment-worker>`: validate a process's environment and print a secret-free readiness report (after `pnpm build`).
 - CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile` and `pnpm check` on pull requests and pushes to `main`, with no secrets.
 - No live-service or payment command exists yet. Application entry points are intentionally disabled skeletons.
+- `node apps/api/local-a2a-demo.mjs <scenario>` (after build): SC-05-approved local fixture launcher; two separate loopback A2A providers. No model, database, payment, or production startup. Never expose the fixture providers publicly.
 
 ## Layout
 

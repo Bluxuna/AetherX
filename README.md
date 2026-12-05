@@ -10,11 +10,14 @@ Local foundation only. The TypeScript workspace, strict commerce contracts,
 canonical agreement hashing, Ed25519 identity signatures, and guarded domain
 state transitions exist and have deterministic offline tests. The coordinator
 also has offline signed-offer selection and immutable acceptance, with a runnable
-terminal agreement demo.
+terminal agreement demo. A separate local A2A demo now runs two independent
+provider processes using the official JavaScript SDK, selects a signed offer,
+and receives a signed synthetic bilingual result.
 
 The API, dashboard, service-agent runtime, database, model adapter, and payment
-worker are disabled skeletons. No A2A transport, login, durable budget controls,
-RPC verification, transactions, or user-facing workflow exists yet.
+worker production entry points remain disabled skeletons. A2A transport exists
+only for loopback fixtures; login, durable budget controls, RPC verification,
+transactions, and a user-facing workflow do not exist yet.
 
 Start with [knowledgebase/init.md](knowledgebase/init.md), then read the
 [backlog](knowledgebase/sprints.md) and [repository instructions](AGENTS.md).
@@ -31,8 +34,10 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` runs strict type checking, linting, offline tests, and compilation.
-The tests require no credentials, model access, PostgreSQL, wallets, or RPC.
+`pnpm check` runs strict type checking, linting, tests, and compilation.
+The tests require no supplied credentials, model access, PostgreSQL, wallets, or
+RPC. Local A2A tests bind ephemeral IPv4 loopback ports and generate temporary
+service credentials and agent identity keys in memory.
 Build output lives under each app/package's ignored `dist/` directory.
 
 Individual checks:
@@ -75,12 +80,54 @@ There are no network requests, independent A2A processes, model calls, database
 writes, work dispatch, or transactions. This demonstrates acceptance-layer term
 binding, not the later signing boundary or a completed S0-03 payment demo.
 
+## Run the local A2A fixture demo
+
+```sh
+pnpm build
+node apps/api/local-a2a-demo.mjs success
+node apps/api/local-a2a-demo.mjs changed-terms
+node apps/api/local-a2a-demo.mjs no-offers
+node apps/api/local-a2a-demo.mjs provider-unavailable
+node apps/api/local-a2a-demo.mjs wrong-signature
+node apps/api/local-a2a-demo.mjs wrong-offer-signature
+```
+
+The launcher starts two child processes on distinct `127.0.0.1` ports. Each
+provider creates its own Ed25519 identity. The coordinator discovers and checks
+their pinned A2A cards, sends signed requests, compares signed offers, and sends
+acceptance only to the selected provider. `success` returns a signed synthetic
+Georgian/English result bound to the accepted agreement. Output includes provider
+PIDs/endpoints, base-unit prices, agreement hash, and `paymentExecuted: false`.
+
+The transport uses `@a2a-js/sdk` **1.3.0**, A2A **1.0** JSON-RPC, and the required
+`urn:aetherx:commerce:v1` extension. Separate temporary bearer credentials protect
+each provider, including card discovery. The launcher supplies public identity
+pins and credentials through IPC, never private keys or parent environment
+secrets. Providers stop when the launcher finishes.
+
+`changed-terms` rejects a newly signed acceptance for `"4000000"` instead of the
+quoted `"2500000"`. This is a provider acceptance check, not a payment-signing
+test. `provider-unavailable` stops provider A and selects B. `wrong-signature`
+rejects an incoming corrupted buyer signature. `wrong-offer-signature` injects
+corruption into the collected A offer before selection, which then selects B;
+that scenario does not dispatch acceptance or delivery.
+
+Only canonical literal IPv4 loopback endpoints are allowed. Redirects, alternate
+card-controlled URLs, unsupported extensions, task references, and push
+notifications are disabled. Requests/responses are bounded to 65,536 bytes;
+client requests time out after two seconds. Providers support one fixture job
+per process with temporary exact-retry/replay handling, lost on restart.
+
+These fixtures do not authorize spending or paid work. No model, durable state,
+result-quality evaluation, Solana RPC, wallet, payment, or production server
+startup is enabled. Do not expose these providers publicly.
+
 ## Workspace
 
 | Path | Current purpose |
 | --- | --- |
-| `apps/api/` | Disabled HTTP API; offline authenticated offer selection and immutable agreement acceptance. |
-| `apps/service-agent/` | Disabled shared provider source; later launched twice with distinct identities. |
+| `apps/api/` | Disabled production HTTP API; offline selection/acceptance and local A2A coordinator demo. |
+| `apps/service-agent/` | Disabled production entry point; IPC-only loopback fixture providers with distinct identities. |
 | `apps/payment-worker/` | Disabled settlement boundary; no key loading or signing. |
 | `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
 | `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
@@ -88,7 +135,7 @@ binding, not the later signing boundary or a completed S0-03 payment demo.
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
 | `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
-| `.github/workflows/` | Offline CI (`ci.yml`): `pnpm check` on pull requests and pushes to `main`, without secrets or live services. |
+| `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures, without supplied secrets or external services. |
 | `infra/`, `scripts/` | Documented ownership boundaries; no runnable infrastructure yet. |
 
 ## Configuration and safety
@@ -145,9 +192,10 @@ acceptance or payment finalization.
 
 The offline provider registry accepts trusted application configuration only.
 It pins public identity keys, canonical endpoints, capabilities, and asset/
-destination terms. Its metadata checks are not an A2A card parser. No network
-requests occur; future transport must separately enforce redirects and DNS/
-network restrictions. Matching registry terms does not authorize spending.
+destination terms. Its metadata checks are not an A2A card parser. The local
+adapter separately validates SDK cards, rejects redirects, and restricts fetches
+to pinned loopback URLs. Non-local discovery and DNS/network protection remain
+future work. Matching registry terms does not authorize spending.
 
 Mainnet and real funds are prohibited. The approved initial batch excludes live
 model calls, wallet setup, Devnet transactions, pushes, publication, and
@@ -158,8 +206,10 @@ deployment. Unknown payments must never trigger blind repayment.
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
 versions, check results, known limits, and the review handoff. All sprint gates
 remain unaccepted. The original offline agreement batch passed 165 tests;
-combined configuration/agreement checks now pass 197 tests. See the
+combined configuration/agreement checks passed 197 tests. Current local A2A
+checks pass 246 tests, including 38 new transport/provider/integration cases. See the
 [agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
-Next resolve S0 feasibility/approval requirements and obtain
-Nini's review of the foundation before integrating independent A2A processes,
-persistence, model work, or settlement.
+See [local A2A evidence](knowledgebase/foundation-evidence.md#local-a2a-fixture-integration-s1-08)
+for the SC-05 exception, actual compatibility checks, and limitations. Next
+resolve remaining S0 feasibility/approval requirements before persistence,
+model work, or settlement.

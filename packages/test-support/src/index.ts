@@ -1,6 +1,15 @@
 import { COMMERCE_EXTENSION, DEVNET_GENESIS_HASH, PROTOCOL_VERSION, TOKEN_PROGRAM } from "@aetherx/protocol";
 import type { Agreement, CommerceEnvelope, ProviderConfiguration } from "@aetherx/protocol";
 
+/** Synthetic bilingual output for the local A2A demo; not model or quality evidence. */
+export function bilingualMugResultFixture() {
+  return {
+    productId: "ceramic-mug",
+    ka: "ხელნაკეთი კერამიკული ჭიქა: 300 მლ, ლურჯი მინანქარი, ჭურჭლის სარეცხ მანქანაში გასარეცხი.",
+    en: "Handmade ceramic mug: 300 ml, blue glaze, dishwasher-safe."
+  };
+}
+
 /** Public, deterministic data only. These addresses are not provisioned accounts. */
 export function agreementFixture(): Agreement {
   return {

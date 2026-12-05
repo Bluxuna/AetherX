@@ -23,6 +23,7 @@ All paths in this table are relative to `knowledgebase/`.
 | [sprints.md](sprints.md) | English | Working MVP backlog: eight sprints, stable checkable task IDs, Giorgi/Nini ownership, dependencies, acceptance conditions, progress, blockers, evidence, handoffs, branch/push workflow, scope changes, and update log. |
 | [foundation-evidence.md](foundation-evidence.md) | English | Implemented foundation, PR #1–#4 merge evidence, CI verification, offline registry, and published S1-09/S1-10 agreement demo. Combined config/agreement check: 197 tests. Exact versions, review fixes, and integration limits; not task/gate acceptance. |
 | [trust-boundaries.md](trust-boundaries.md) | English | S0-10 proposal: backend-enforced custody and key holders, signing-authorization cutoff, uncertain-payment rules, result-quality limits, post-delivery provider risk, and the TB-1–TB-9 acceptance table. IN_REVIEW; not yet accepted. |
+| [foundation-evidence.md — local A2A](foundation-evidence.md#local-a2a-fixture-integration-s1-08) | English | SC-05-approved S1-08 loopback integration: official SDK 1.3.0/A2A 1.0, independent providers, signed fixture delivery, and 246 passing tests. Uncommitted; not task/gate acceptance. |
 
 ## Topic Lookup
 
@@ -58,6 +59,7 @@ All paths in this table are relative to `knowledgebase/`.
 | Has Nini's CI been reviewed and run on GitHub? | Sprint [S1-12 CI verification and review](sprints.md#s1-12-ci-verification-and-review). PR #2 merged at `375dd12`; PR and main CI passed; technical review found no blocking CI code defect. |
 | What does the offline provider registry implement? | [Offline provider registry evidence](foundation-evidence.md#offline-provider-registry-s1-07): trusted immutable configuration, metadata/offer checks, and pinned public identities. No discovery, transport, or spending authorization. |
 | What can I run now? | [README demo commands](../README.md#run-the-offline-agreement-demo) and [offline agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10): signed fixture-offer selection, immutable acceptance, and visible rejection cases. No work dispatch or payments. |
+| Can independent providers exchange real A2A messages locally? | [Local A2A demo](../README.md#run-the-local-a2a-fixture-demo) and [evidence](foundation-evidence.md#local-a2a-fixture-integration-s1-08): two separate loopback provider processes exchange signed fixtures using the official SDK. Synthetic results only; no paid work or payments. |
 
 For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use the same numbered section as the English concept. No Georgian architecture translation currently exists.
 
@@ -65,6 +67,7 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 
 - The product concept is approved as an idea. The architecture is a proposed implementation plan, not blanket approval to build or deploy it.
 - The sprint backlog tracks the agreed MVP, not a production financial platform. Keep its checkboxes and evidence current; do not treat listed tasks as already implemented or automatically authorized.
+- Current local work (2026-12-05T16:53:45Z): `giorgi/s1-08-local-a2a` from `25eef38`, uncommitted. SC-05 permits loopback A2A fixture integration before S0-GATE. SDK `1.3.0`/A2A `1.0` exchange signed offers, acceptance, and synthetic delivery across independent provider processes. Frozen offline install and `pnpm check` passed (246 tests); audit found no known vulnerabilities. No task/gate acceptance, model call, wallet, payment, commit, or push. Older merge records below remain historical.
 - Current `main` (recorded 2026-12-05T15:11:16Z) is PR #6 merge `7e9956b`: Nini's review follow-up hardening (envelope lifetime, agreement binding, JSON depth, budget cap, API tests in `apps/api`, CI concurrency). PR and main CI passed; 208 local tests. Giorgi's review of it is pending. Older `main` references in the bullets below are historical. The [S0-10 trust-boundaries proposal](trust-boundaries.md) is IN_REVIEW on `nini/s0-10-trust-boundaries`.
 - The offline S1-07 registry and preserved S0-03 scenario proposal were committed as `b65c22e` and merged through PR #3 at `16342f5`. Fetched `origin/main` is now at config PR #4 merge `3cf4784`. The registry's original check had 103 tests; the foundation had 64. Historical publication evidence is preserved.
 - The S1-09/S1-10 batch was published as `0ed0eaf`; synchronization/correction `78832ff` is now committed and pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`. Frozen offline installation and `pnpm check` passed with 197 tests. Approval IDs and both task histories are preserved. It later merged through PR #5 at `fc22b48` with passing PR/main CI, and Nini's review is recorded. See [agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10) and [README.md](../README.md). No task/gate acceptance is claimed.
@@ -77,7 +80,7 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 - The selected design uses off-chain agent communication and on-chain settlement, not an on-chain record of every conversation.
 - MVP spending limits are backend-enforced. Do not describe them as smart-contract-enforced permissions or trustless custody.
 - Structured outputs and hashes do not guarantee service quality, truth, delivery, or user authorization.
-- A2A SDK compatibility, model access/quality, Devnet dependencies, team capacity, and the main GAIA requirements still require the checks described in architecture Gate 0.
+- Local A2A SDK compatibility is demonstrated by SC-05 tests; S0-06 ownership/acceptance and stack-wide S0-09 remain pending. Model access/quality, Devnet dependencies, team capacity, and the main GAIA requirements still require architecture Gate 0 checks.
 - Keep product intent, proposed technical details, and observed implementation behavior distinct. If documents conflict, surface the conflict rather than silently inventing a resolution.
 
 ## Keeping This Index Useful

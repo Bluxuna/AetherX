@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T14:26:18Z.
+**Updated at UTC:** 2026-12-05T16:53:45Z.
 **Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Foundation, CI, offline registry, and configuration are merged into fetched `origin/main` at `3cf4784` (PR #4). The agreement feature and correction `78832ff` are committed/pushed; all 197 combined tests pass. Feature PR CI and Nini's review remain pending. Main is unchanged; no task/gate acceptance is claimed.
+**Status:** The earlier foundation/publication records below are historical. Current uncommitted work on `giorgi/s1-08-local-a2a` from `25eef38` adds SC-05 loopback fixture integration with 246 passing tests. Production entry points remain disabled; no task/gate acceptance is claimed. See the local A2A evidence below.
 
 ## Merge status
 
@@ -401,3 +401,80 @@ upgraded. A future toolchain change belongs to coordinated foundation work.
    must reconcile unresolved attempts and require fresh authorization before
    any permitted replacement.
 9. No payment was attempted; there are no unresolved transaction signatures.
+
+## Local A2A fixture integration (S1-08)
+
+**Recorded at UTC:** 2026-12-05T16:53:45Z. **Owner:** Giorgi / OpenCode.
+**Branch/base:** `giorgi/s1-08-local-a2a` from `25eef38`; changes are uncommitted.
+**Approval:** SC-05 records the user's “okay do it” after the explicit local
+A2A implementation/dependency/early-work approval question.
+
+### Implementation
+
+- `apps/service-agent/src/local-fixture.ts`: IPv4 loopback HTTP adapter around
+  the official `DefaultRequestHandler` and `JsonRpcTransportHandler`; signed
+  fixture REQUEST/OFFER/ACCEPT/DELIVER exchange. Quotes are configured synthetic
+  tariffs, not model output. Changed price, destination, mint, and product scope
+  are rejected before synthetic delivery.
+- `apps/service-agent/src/local-fixture-main.ts`: isolated IPC-only launcher.
+  Each child creates its own Ed25519 identity; only public pins, a per-provider
+  ephemeral bearer credential, and public fixture terms cross IPC.
+- `apps/api/src/local-a2a.ts`: official SDK card/client integration; card metadata
+  is checked against the existing trusted registry. Exact literal loopback URLs,
+  no redirects, bounded strict JSON, two-second client timeouts, signed offer
+  verification, deterministic selection, immutable acceptance, and agreement-
+  bound fixture delivery.
+- `apps/api/local-a2a-demo.mjs`: launches two separate processes with empty
+  environments and no inherited Node loader flags; prints PIDs/endpoints and
+  secret-free results; terminates both children after each scenario.
+- `packages/test-support/src/index.ts`: synthetic mug result fixture.
+- Exact SDK `1.3.0` dependency in API/provider manifests; provider fixture support
+  is a development dependency. `pnpm-lock.yaml` pins the resolved graph.
+
+### Verification actually run
+
+Node.js `24.14.0`, pnpm `8.15.0`, SDK `1.3.0`, A2A `1.0` JSON-RPC.
+Upstream SDK README and installed declaration/implementation files were inspected;
+package metadata reports Node >=20. No Express, model, database, or Solana SDK
+was added. Actual compile and process tests, not metadata alone, establish this
+limited compatibility result.
+
+- `pnpm install --frozen-lockfile --offline`: passed after lockfile update.
+- `pnpm check`: type checks, lint, build, and 246 tests passed across six files.
+  The prior baseline had 208 tests; this batch adds 38 cases.
+- `pnpm audit`: no known vulnerabilities at verification time.
+- Final `git diff --check`: passed. Local Markdown link/anchor validation found
+  no broken links; tracking validation found 96 unchecked tasks, eight unchecked
+  gates, and five unique SC approval records.
+- `node apps/api/local-a2a-demo.mjs success`: directly observed two different PIDs
+  and ports, signed offers at `"2500000"` and `"3000000"`, provider A selected,
+  matching delivery/agreement hash, and `paymentExecuted: false`.
+- Automated subprocess tests run all six demo scenarios: success, changed terms,
+  no eligible offers, unavailable A with B fallback, corrupted incoming buyer
+  signature, and collected-offer signature corruption before selection.
+- Boundary tests cover credentials, extension/version requirements, arbitrary
+  methods, caller task/context references, response/request size limits, strict
+  duplicate keys, timeouts, redirect refusal, endpoint/card identity restrictions,
+  exact retries, conflicting IDs/nonces, wrong signing keys, expiry, outer/inner
+  message IDs, and changed amount/destination/mint/product scope. After each
+  rejected altered acceptance, the original terms still deliver successfully.
+
+### Review and limits
+
+Inline review inspected new runtime code, dependency changes, protocol bindings,
+and failure tests. An observed SDK integration issue was fixed: the SDK assigns
+task/context IDs internally, so caller references must be rejected before SDK
+normalization, not after it. The final retry test requires actual signed
+messages; false boolean comparisons cannot pass as retry evidence.
+
+Production API/provider entry points remain disabled. The provider serves one
+fixture job per process with bounded temporary retry/replay state. Restart loses
+that state; this is not S2 durability or idempotent paid-work execution. Synthetic
+delivery is not result-quality acceptance or permission to spend. No payment
+key, live model, RPC, wallet, transaction, publication, deployment, or unresolved
+payment signature exists in this batch.
+
+S1-08 and local S1-09/S1-10 integration remain IN_REVIEW. S0-06 is Nini's task;
+this provides supporting compatibility evidence without claiming its acceptance.
+All 96 numbered task and eight gate checkboxes remain unchecked. No GitHub CI
+run, commit, push, or main merge was performed.
