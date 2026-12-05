@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T13:48:41Z.
-**Branch:** `main`; source branch `giorgi/foundation-protocol`.
+**Updated at UTC:** 2026-12-05T14:00:48Z.
+**Branch:** Original foundation source `giorgi/foundation-protocol`, merged into `main`; current offline registry work `giorgi/s1-07-offline-registry`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Implemented and merged into `main`; local shared-branch checks and GitHub CI results are recorded. Nini's foundation code review remains pending. No task or sprint gate is accepted. This documentation update is uncommitted.
+**Status:** Original foundation and CI merged into `main`; local shared-branch checks and GitHub CI results are recorded. The offline S1-07 registry is committed, locally verified, and pushed on its feature branch. No registry merge, task acceptance, or sprint-gate acceptance is claimed.
 
 ## Merge status
 
@@ -43,6 +43,85 @@ Full evidence and acceptance limits are in the sprint
 [S1-12 CI review record](sprints.md#s1-12-ci-verification-and-review).
 This CI review is not Nini's review of the foundation. No local application tests
 were rerun and no new workflow run was triggered.
+
+## Offline provider registry (S1-07)
+
+**Recorded at UTC:** 2026-12-05T13:57:43Z. **Branch:** `giorgi/s1-07-offline-registry`.
+**Commit:** `b65c22e32e6f181d6a11b7977ce356e68e05ac73`, pushed to `origin/giorgi/s1-07-offline-registry`.
+**Owner:** Giorgi. **Status:** IN_REVIEW for the approved offline portion only.
+
+The user answered “yes” to the explicit one-task offline registry plan, including
+its before-S0-GATE exception, code, tests, and tracking. SC-02 records this scope;
+it does not approve live integration, deployment, commits/pushes, or payments.
+Existing uncommitted S0-03 documentation was preserved.
+
+**Publication receipt (2026-12-05T14:00:48Z):** The user later authorized
+preparing and pushing the feature changes without waiting for Nini's review.
+Fresh `pnpm check` passed with 103 tests; staged whitespace/diff inspection
+and a bounded credential/private-key-pattern scan of all 9 intended files
+passed. The inspected remote is `git@github.com:Bluxuna/AetherX.git`.
+`git push -u origin giorgi/s1-07-offline-registry` successfully created the
+remote feature branch at `b65c22e`. The S0-03 proposal was included and preserved.
+No PR or merge was performed. This receipt follows the implementation commit;
+it supersedes historical uncommitted/no-push statements for current status.
+
+### Implemented registry behavior
+
+- `packages/protocol/src/registry.ts` constructs a bounded registry of one or two
+  providers from trusted application configuration only. It copies and freezes
+  all exposed fields and nested payment terms; its mutable lookup map stays
+  private. Duplicate provider IDs, endpoints, and identity keys fail.
+- Entries pin provider ID, endpoint, Ed25519 SPKI public key, commerce version/
+  extension, service/output contract, and network/program/mint/decimals/
+  recipient terms. Private PEM input is rejected before public-key derivation.
+- Endpoints must use canonical absolute HTTPS URLs without credentials, query
+  markers, or fragments. Explicit `allowLoopbackHttp: true` permits HTTP only
+  for literal `127.0.0.1` and `[::1]`; localhost/DNS aliases and noncanonical
+  numeric loopback representations are rejected.
+- `get`, `validateMetadata`, and `validateOffer` reject unknown providers and
+  mismatches. Metadata is a strict application-normalized subset, not an A2A
+  wire-card schema. Equivalent public PEM line endings canonicalize to the
+  pinned identity. Offer checks reuse existing schemas and exact payment pins.
+- `packages/protocol/src/index.ts` exports the registry API.
+  `packages/test-support/src/index.ts` supplies two reserved `.example`
+  endpoints and existing unprovisioned addresses; tests supply ephemeral public
+  identity keys. No payment key or real credential is stored.
+
+### Verification and review
+
+`pnpm check` passed after the final code edits with type checks, lint, build,
+3 test files, **103 tests passed**, and no failed/skipped tests. This includes
+the existing 64 tests plus **39 registry cases** in
+`packages/protocol/tests/registry.test.ts`. No dependency or lockfile changed.
+No new audit, clean-source installation, or GitHub run is claimed.
+`git diff --check` passed; 94 local Markdown links/anchors resolved across the
+README and knowledgebase. Tracking validation confirmed 96 unchecked tasks,
+8 unchecked gates, and one S1-07 IN_REVIEW claim. New registry source/test
+files also passed whitespace and final-newline checks.
+
+Cases cover trusted lookup, registry bounds/duplicates, immutable snapshots,
+malformed/private/non-Ed25519 keys, metadata impersonation, unsupported
+capabilities, alternate assets/destinations, endpoint confusion, and integration
+with existing Ed25519 verification using the registry-selected key.
+Inline security/correctness review caught empty `?`/`#` URL markers and added
+regressions. Alternate-recipient tests use valid address encodings so failures
+exercise pin matching, not just malformed-address rejection.
+Independent teammate review has not yet occurred.
+
+### Limits
+
+The registry does not fetch cards, follow redirects, resolve DNS, communicate
+with providers, or authorize spending. Future transport must separately enforce
+redirect and DNS/network SSRF rules. Signed-message authentication, replay
+persistence, request matching, price/deadline eligibility, user permissions,
+budget reservation, and real account verification remain separate checks.
+A structurally valid changed price can pass registry checks; that is not a
+grant of authority or permission to mutate an accepted agreement.
+
+All apps remain disabled. No SDK/card compatibility, model quality, live
+integration, payment, or full S1-07 acceptance is proven. Nini must review the
+offline batch; later authorized transport work must satisfy remaining criteria.
+Counts remain 0/96 accepted numbered tasks and 0/8 gates.
 
 ## First push recheck
 

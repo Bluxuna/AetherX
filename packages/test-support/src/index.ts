@@ -1,5 +1,5 @@
 import { COMMERCE_EXTENSION, DEVNET_GENESIS_HASH, PROTOCOL_VERSION, TOKEN_PROGRAM } from "@aetherx/protocol";
-import type { Agreement, CommerceEnvelope } from "@aetherx/protocol";
+import type { Agreement, CommerceEnvelope, ProviderConfiguration } from "@aetherx/protocol";
 
 /** Public, deterministic data only. These addresses are not provisioned accounts. */
 export function agreementFixture(): Agreement {
@@ -52,4 +52,33 @@ export function offerEnvelopeFixture(): CommerceEnvelope {
     kind: "OFFER",
     payload: offer
   };
+}
+
+/** Public offline registry data; callers supply ephemeral identity public keys only. */
+export function providerRegistryFixture(
+  publicKeyPemA: string,
+  publicKeyPemB: string
+): ProviderConfiguration[] {
+  const { payment } = agreementFixture();
+  const terms = {
+    network: payment.network,
+    genesisHash: payment.genesisHash,
+    tokenProgram: payment.tokenProgram,
+    mint: payment.mint,
+    decimals: payment.decimals,
+    recipientOwner: payment.recipientOwner,
+    recipientTokenAccount: payment.recipientTokenAccount
+  };
+  return [
+    { providerId: "provider-a", endpoint: "https://provider-a.example/a2a", publicKeyPem: publicKeyPemA },
+    { providerId: "provider-b", endpoint: "https://provider-b.example/a2a", publicKeyPem: publicKeyPemB }
+  ].map((provider) => ({
+    ...provider,
+    protocolVersion: PROTOCOL_VERSION,
+    extension: COMMERCE_EXTENSION,
+    serviceId: "product-content",
+    outputSchemaVersion: "product-content:v1",
+    acceptanceRules: "bounded-bilingual-content:v1",
+    payment: { ...terms }
+  }));
 }

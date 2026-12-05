@@ -57,7 +57,7 @@ exists yet. Running a skeleton entry point does not start a service.
 | `apps/service-agent/` | Disabled shared provider source; later launched twice with distinct identities. |
 | `apps/payment-worker/` | Disabled settlement boundary; no key loading or signing. |
 | `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
-| `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing. |
+| `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
@@ -91,6 +91,12 @@ authorization, immutable storage, result quality checks, or chain receipt
 verification. Domain evidence flags are internal fixture contracts, never
 user/model/provider-supplied authorization. Provider completion is not result
 acceptance or payment finalization.
+
+The offline provider registry accepts trusted application configuration only.
+It pins public identity keys, canonical endpoints, capabilities, and asset/
+destination terms. Its metadata checks are not an A2A card parser. No network
+requests occur; future transport must separately enforce redirects and DNS/
+network restrictions. Matching registry terms does not authorize spending.
 
 Mainnet and real funds are prohibited. The approved initial batch excludes live
 model calls, wallet setup, Devnet transactions, pushes, publication, and
