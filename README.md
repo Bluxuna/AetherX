@@ -86,16 +86,35 @@ binding, not the later signing boundary or a completed S0-03 payment demo.
 | `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
+| `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
 | `packages/db/`, `packages/llm/`, `packages/solana/` | Disabled future integration boundaries. |
 | `.github/workflows/` | Offline CI (`ci.yml`): `pnpm check` on pull requests and pushes to `main`, without secrets or live services. |
 | `infra/`, `scripts/` | Documented ownership boundaries; no runnable infrastructure yet. |
 
 ## Configuration and safety
 
-`.env.example` contains documentation-only placeholders. No process reads it
-yet, so no `.env` or credentials are needed for the current checks. Future
-processes must use distinct configuration and database roles. Only the isolated
-payment worker may receive its test signing key.
+`.env.example` contains placeholders only. No credentials are needed for the
+current checks. `packages/config` defines what each process (`api`,
+`service-agent`, `payment-worker`) requires and what it must not receive: only
+the payment worker may get `PAYMENT_KEY_FILE`, and the payment worker may not
+get model or demo-login secrets. Missing values, unreplaced placeholders,
+non-Devnet networks, and forbidden variables fail with variable names only;
+values are never printed.
+
+Keep one private, git-ignored env file per process (for example `.env.api`),
+then check it:
+
+```sh
+pnpm build
+node --env-file=.env.api packages/config/dist/cli.js api
+```
+
+`pnpm config:check <process>` runs the same check against the current shell
+environment. It prints a readiness report with secrets shown as `[set]` and
+exits `0` when ready, `1` when invalid, `2` for an unknown process.
+Readiness covers configuration only; database, RPC, and model connectivity
+checks are not implemented yet. The app entry points are still disabled
+skeletons and do not call this validation yet.
 
 Commerce version `1` uses extension `urn:aetherx:commerce:v1`. Monetary amounts
 are positive canonical decimal base-unit strings bounded by SPL Token `u64`.
@@ -132,7 +151,8 @@ deployment. Unknown payments must never trigger blind repayment.
 
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
 versions, check results, known limits, and the review handoff. All sprint gates
-remain unaccepted. The offline S1-09/S1-10 batch has 165 passing tests; see the
+remain unaccepted. The original offline agreement batch passed 165 tests;
+combined configuration/agreement checks now pass 197 tests. See the
 [agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
 Next resolve S0 feasibility/approval requirements and obtain
 Nini's review of the foundation before integrating independent A2A processes,

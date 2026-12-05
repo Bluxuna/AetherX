@@ -1,0 +1,211 @@
+import { isAbsolute } from "node:path";
+import { DEVNET_GENESIS_HASH, addressSchema } from "@aetherx/protocol";
+
+/**
+ * S1-03: startup configuration for each runtime process. Validation reports
+ * variable names and reasons only; values never appear in errors or reports.
+ * The web dashboard is static assets and has no runtime configuration here.
+ */
+
+/**
+ * secret: credential or key location; `.env.example` must hold a placeholder.
+ * redacted: may embed provider credentials (for example an RPC API key), so it
+ * is hidden in reports, but a public example value is allowed.
+ * public: safe to show in readiness reports.
+ */
+type Sensitivity = "secret" | "redacted" | "public";
+
+interface VariableSpec {
+  sensitivity: Sensitivity;
+  /** Returns a reason when the value is invalid. Must never echo the value. */
+  check: (value: string) => string | undefined;
+}
+
+const MIN_DEMO_CREDENTIAL_LENGTH = 16;
+
+function parseUrl(value: string): URL | undefined {
+  try {
+    return new URL(value);
+  } catch {
+    return undefined;
+  }
+}
+
+const VARIABLES = {
+  DATABASE_URL: {
+    sensitivity: "secret",
+    check: (value) => {
+      const url = parseUrl(value);
+      const valid = url !== undefined && (url.protocol === "postgres:" || url.protocol === "postgresql:") &&
+        url.hostname !== "" && url.pathname.length > 1;
+      return valid ? undefined : "must be a postgres:// or postgresql:// URL with a database name";
+    }
+  },
+  OPENAI_API_KEY: { sensitivity: "secret", check: () => undefined },
+  OPENAI_MODEL: {
+    sensitivity: "public",
+    // Public values are printed in readiness reports, so refuse a pasted API key.
+    check: (value) => /^sk-/i.test(value)
+      ? "looks like an API key, not a model identifier"
+      : /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value) ? undefined : "must be a model identifier"
+  },
+  DEMO_CREDENTIAL: {
+    sensitivity: "secret",
+    check: (value) => value.length >= MIN_DEMO_CREDENTIAL_LENGTH
+      ? undefined
+      : `must be at least ${MIN_DEMO_CREDENTIAL_LENGTH} characters`
+  },
+  SOLANA_NETWORK: {
+    sensitivity: "public",
+    check: (value) => value === "devnet" ? undefined : "must be devnet"
+  },
+  SOLANA_RPC_URL: {
+    sensitivity: "redacted",
+    check: (value) => {
+      const url = parseUrl(value);
+      if (url === undefined || url.protocol !== "https:" || url.hostname === "") return "must be an https URL";
+      // Defense in depth only; S3-02 verifies the genesis hash over RPC.
+      return url.hostname.toLowerCase().includes("mainnet") ? "must not point to a mainnet endpoint" : undefined;
+    }
+  },
+  SOLANA_GENESIS_HASH: {
+    sensitivity: "public",
+    check: (value) => value === DEVNET_GENESIS_HASH ? undefined : "must equal the pinned Devnet genesis hash"
+  },
+  SOLANA_TEST_MINT: {
+    sensitivity: "public",
+    check: (value) => addressSchema.safeParse(value).success
+      ? undefined
+      : "must be a base58 Solana address of 32 bytes"
+  },
+  PAYMENT_KEY_FILE: {
+    sensitivity: "secret",
+    // The path is validated only; no process loads or reads the key yet (S3-03).
+    check: (value) => isAbsolute(value) ? undefined : "must be an absolute file path"
+  }
+} as const satisfies Record<string, VariableSpec>;
+
+export type VariableName = keyof typeof VARIABLES;
+export const VARIABLE_NAMES = Object.keys(VARIABLES) as readonly VariableName[];
+export const SECRET_VARIABLES: readonly VariableName[] =
+  VARIABLE_NAMES.filter((name) => VARIABLES[name].sensitivity === "secret");
+
+/**
+ * Each process receives only what it needs. Forbidden variables are rejected
+ * when present so a misconfigured deployment fails instead of leaking keys.
+ */
+export const PROCESS_PROFILES = {
+  api: {
+    required: [
+      "DATABASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL", "DEMO_CREDENTIAL",
+      "SOLANA_NETWORK", "SOLANA_RPC_URL", "SOLANA_GENESIS_HASH", "SOLANA_TEST_MINT"
+    ],
+    forbidden: ["PAYMENT_KEY_FILE"]
+  },
+  "service-agent": {
+    required: ["DATABASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL"],
+    forbidden: ["PAYMENT_KEY_FILE", "DEMO_CREDENTIAL"]
+  },
+  "payment-worker": {
+    required: [
+      "DATABASE_URL", "SOLANA_NETWORK", "SOLANA_RPC_URL", "SOLANA_GENESIS_HASH",
+      "SOLANA_TEST_MINT", "PAYMENT_KEY_FILE"
+    ],
+    forbidden: ["OPENAI_API_KEY", "DEMO_CREDENTIAL"]
+  }
+} as const satisfies Record<string, { required: readonly VariableName[]; forbidden: readonly VariableName[] }>;
+
+export type ProcessName = keyof typeof PROCESS_PROFILES;
+export const PROCESS_NAMES = Object.keys(PROCESS_PROFILES) as readonly ProcessName[];
+
+export type ProcessConfig<P extends ProcessName> = {
+  readonly [K in (typeof PROCESS_PROFILES)[P]["required"][number]]: string;
+};
+
+export type Environment = Readonly<Record<string, string | undefined>>;
+
+export interface ConfigProblem {
+  variable: VariableName;
+  reason: string;
+}
+
+export class ConfigError extends Error {
+  readonly processName: ProcessName;
+  readonly problems: readonly ConfigProblem[];
+
+  constructor(processName: ProcessName, problems: readonly ConfigProblem[]) {
+    super(`Invalid ${processName} configuration:\n${problems.map((p) => `- ${p.variable}: ${p.reason}`).join("\n")}`);
+    this.name = "ConfigError";
+    this.processName = processName;
+    this.problems = problems;
+  }
+}
+
+export function isProcessName(value: unknown): value is ProcessName {
+  return typeof value === "string" && Object.hasOwn(PROCESS_PROFILES, value);
+}
+
+function assertProcessName(value: unknown): asserts value is ProcessName {
+  if (!isProcessName(value)) throw new Error(`Unknown process; expected one of: ${PROCESS_NAMES.join(", ")}`);
+}
+
+function present(env: Environment, name: VariableName): string | undefined {
+  const value = env[name]?.trim();
+  return value === undefined || value === "" ? undefined : value;
+}
+
+function validate(processName: ProcessName, env: Environment): {
+  values: Partial<Record<VariableName, string>>;
+  problems: ConfigProblem[];
+} {
+  const profile = PROCESS_PROFILES[processName];
+  const values: Partial<Record<VariableName, string>> = {};
+  const problems: ConfigProblem[] = [];
+  for (const variable of profile.required) {
+    const value = present(env, variable);
+    if (value === undefined) {
+      problems.push({ variable, reason: "is missing" });
+      continue;
+    }
+    const reason = /REPLACE/.test(value) ? "still contains a placeholder value" : VARIABLES[variable].check(value);
+    if (reason === undefined) values[variable] = value;
+    else problems.push({ variable, reason });
+  }
+  for (const variable of profile.forbidden) {
+    if (present(env, variable) !== undefined) problems.push({ variable, reason: `must not be set for ${processName}` });
+  }
+  return { values, problems };
+}
+
+/** Validates startup configuration. Throws ConfigError listing every problem. */
+export function loadConfig<P extends ProcessName>(processName: P, env: Environment): ProcessConfig<P> {
+  assertProcessName(processName);
+  const { values, problems } = validate(processName, env);
+  if (problems.length > 0) throw new ConfigError(processName, problems);
+  return Object.freeze(values) as ProcessConfig<P>;
+}
+
+export type ReportedValue = "[set]" | "[missing]" | "[invalid]" | (string & {});
+
+export interface ReadinessReport {
+  process: ProcessName;
+  /** Configuration readiness only; dependency checks arrive with S2–S4 and S6-09. */
+  ready: boolean;
+  problems: readonly ConfigProblem[];
+  variables: Readonly<Record<string, ReportedValue>>;
+  dependencyChecks: "not_implemented";
+}
+
+/** Never throws for a known process and never includes secret or redacted values. */
+export function readinessReport(processName: ProcessName, env: Environment): ReadinessReport {
+  assertProcessName(processName);
+  const { values, problems } = validate(processName, env);
+  const variables: Record<string, ReportedValue> = {};
+  for (const variable of PROCESS_PROFILES[processName].required) {
+    const value = values[variable];
+    variables[variable] = value === undefined
+      ? present(env, variable) === undefined ? "[missing]" : "[invalid]"
+      : VARIABLES[variable].sensitivity === "public" ? value : "[set]";
+  }
+  return { process: processName, ready: problems.length === 0, problems, variables, dependencyChecks: "not_implemented" };
+}

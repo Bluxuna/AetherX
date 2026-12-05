@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T14:13:21Z.
-**Branch:** Original foundation and registry sources merged into locally inspected `main`; current uncommitted agreement work `giorgi/s1-09-s1-10-offline-agreements`.
+**Updated at UTC:** 2026-12-05T14:24:48Z.
+**Branch:** Original foundation and registry sources merged into `main`; agreement work published as `0ed0eaf` on `giorgi/s1-09-s1-10-offline-agreements`, now synchronizing with config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Original foundation, CI, and offline registry are merged into locally inspected `main` at `16342f5` (PR #3). The new offline S1-09/S1-10 selection/acceptance batch is uncommitted and locally verified with 165 tests. No task or sprint-gate acceptance is claimed.
+**Status:** Foundation, CI, offline registry, and configuration are merged into fetched `origin/main` at `3cf4784` (PR #4). The agreement batch is published as `0ed0eaf`; its original check had 165 tests. The synchronized feature snapshot passes all 197 combined tests; correction commit/push is pending at this record. No task/gate acceptance is claimed.
 
 ## Merge status
 
@@ -135,7 +135,7 @@ Counts remain 0/96 accepted numbered tasks and 0/8 gates.
 **Recorded at UTC:** 2026-12-05T14:13:21Z.
 **Owner:** Giorgi. **Branch:** `giorgi/s1-09-s1-10-offline-agreements`.
 **Base:** locally inspected registry merge `16342f5`.
-**Status:** Uncommitted; IN_REVIEW for the approved offline portions only.
+**Status:** Originally uncommitted; later published as `0ed0eaf`. IN_REVIEW for the approved offline portions only.
 
 ### Implemented behavior
 
@@ -184,7 +184,7 @@ provider runtime, payment worker, UI, or CI configuration changed.
 
 ### Limits and handoff
 
-SC-03 authorizes this offline portion before S0-GATE, not full task/gate
+SC-04 (originally SC-03) authorizes this offline portion before S0-GATE, not full task/gate
 acceptance. S1-09 still needs independently queried A2A providers; durable
 acceptance/replay/authorization follow in S2. There is no network, model,
 database, real budget reservation, work dispatch, signing authorization, or
@@ -193,6 +193,32 @@ proof of the S0-03/S3 signing-boundary failure demo. No payment signature exists
 
 Nini's review and later authorized integration remain pending. Keep task/gate
 checkboxes unchanged: 0/96 tasks and 0/8 gates accepted.
+
+### Later configuration synchronization
+
+At 2026-12-05T14:24:48Z, the user authorized correcting merge readiness and
+publishing the feature correction. The existing agreement feature commit
+`0ed0eaf` was already published. Fetched `origin/main` identifies config PR #4
+merge `3cf4784`; the feature branch now contains its code in the pending merge
+snapshot. No source or tests from either batch were altered by the correction.
+
+Actual Git merge found conflicts in `knowledgebase/init.md` and `sprints.md`,
+despite an earlier read-only dry-run reporting no text conflicts. Resolution
+preserves both histories and keeps Nini's configuration approval as SC-03;
+Giorgi's agreement approval and references are now SC-04. Configuration
+publication/review status was corrected without accepting a task or gate.
+
+`pnpm install --frozen-lockfile --offline` passed with no lockfile changes.
+Combined `pnpm check` passed with strict type checks, lint, build, 5 test files,
+**197 tests passed**, no failed/skipped tests. Counts are 103 original
+foundation/registry tests, 32 configuration tests, and 62 agreement tests.
+Config PR/main CI evidence and review are in the sprint
+[synchronization record](sprints.md#s1-03-configuration-review-and-feature-synchronization).
+
+Correction commit/push and feature PR CI are pending at this record. A read-only
+lookup found no open PR for the feature branch. Main remains at `3cf4784`;
+Nini's agreement review and full integration criteria remain pending. No live
+operation, payment, or task/gate acceptance occurred.
 
 ## First push recheck
 

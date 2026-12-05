@@ -28,6 +28,7 @@
 - `pnpm test`: deterministic offline protocol/domain tests.
 - `pnpm build`: compile apps/packages with TypeScript project references.
 - `pnpm check`: run all four checks.
+- `pnpm config:check <api|service-agent|payment-worker>`: validate a process's environment and print a secret-free readiness report (after `pnpm build`).
 - CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile` and `pnpm check` on pull requests and pushes to `main`, with no secrets.
 - No live-service or payment command exists yet. Application entry points are intentionally disabled skeletons.
 
@@ -37,5 +38,6 @@
 - `packages/protocol`, `packages/domain`, `packages/llm`: Giorgi's contracts, state rules, and future model adapter.
 - `apps/web`, `apps/payment-worker`, `infra`, bootstrap scripts, CI: Nini's areas.
 - `packages/db`, `packages/solana`: shared areas with module ownership in the backlog.
+- `packages/config`: Nini's per-process runtime configuration. Add a variable there (with its process profile) and to `.env.example` together; tests enforce that they match.
 - Put offline fixtures in `packages/test-support`; never add actual credentials or signed payment bytes.
 - Do not invent unverified SDK, model, database, or Solana compatibility. These remain S0 spike work.

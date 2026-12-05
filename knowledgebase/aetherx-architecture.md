@@ -40,8 +40,9 @@ target MVP unless explicitly identified as implemented.
 The next approved offline S1-09/S1-10 batch adds coordinator selection over signed
 fixture offers and immutable acceptance in `apps/api/src`. A terminal runner in
 `packages/test-support` demonstrates request-to-acceptance and negative cases;
-165 offline tests pass. This does not start an HTTP server or independent A2A
-provider, reserve a durable budget, dispatch work, or authorize payment. SC-03
+The original agreement batch passed 165 tests; combined configuration/agreement
+checks pass 197 tests. This does not start an HTTP server or independent A2A
+provider, reserve a durable budget, dispatch work, or authorize payment. SC-04
 records this limited early-work exception. See the
 [agreement evidence](foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
 
@@ -408,6 +409,7 @@ packages/
   llm/                 Provider adapter, prompts, structured output parsing
   solana/              Transaction construction and receipt verification
   test-support/        Fixtures and fault injection
+  config/              Per-process startup configuration and readiness (S1-03)
 scripts/
   devnet-bootstrap.ts  Test-mint/account setup, separate from purchase execution
   demo-preflight.ts    Network, funds, providers, model, and database checks
@@ -419,7 +421,7 @@ knowledgebase/
   aetherx-architecture.md
 ```
 
-The local foundation now includes package manifests, a lockfile, TypeScript/lint configuration, a documentation-only `.env.example`, `.gitignore`, and a usable README. Local dependencies were installed under the approved batch. No deployment, wallet creation, model call, or transaction was performed. Startup configuration and readiness validation remain S1-03 work.
+The local foundation now includes package manifests, a lockfile, TypeScript/lint configuration, a documentation-only `.env.example`, `.gitignore`, and a usable README. Local dependencies were installed under the approved batch. No deployment, wallet creation, model call, or transaction was performed. S1-03 adds `packages/config` (branch `nini/s1-03-config-readiness`): per-process required/forbidden variables, value-free errors, and configuration-only readiness reports. Apps do not call it yet, and dependency connectivity checks remain later work.
 
 Proposed configuration categories: model key/model ID, Devnet RPC and genesis identity, approved mint/program/accounts, provider endpoints/public keys/credentials, database connections, demo authentication, payment-key file path, fee limits, and timeouts. Exact variable names are to be defined during implementation rather than presented as existing configuration.
 
