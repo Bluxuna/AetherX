@@ -156,7 +156,7 @@ The final column names the gate coordinator; individual task owners are defined 
 | S0-04 | Partial: local build approval recorded; live model/Devnet operations remain excluded. | IN_REVIEW for the recorded local scope; not accepted. |
 | S1-03 | Implemented in `ba23a2b`, merged through PR #4 at `3cf4784`: per-process validation, forbidden-secret rejection, and secret-free readiness. PR/main GitHub CI passed; technical review for Giorgi found no blocking code defect. Apps do not call it yet; dependency connectivity checks are not implemented. | IN_REVIEW; merged and technically reviewed, not accepted. S0-GATE or an explicit early-acceptance exception remains pending under SC-03. |
 | S1-12 | Implemented in `a829f3d`; merged through PR #2 into `main` at `375dd12`. PR and main GitHub CI runs passed; OpenCode's review for Giorgi is recorded below. | IN_REVIEW; technical review and CI verification complete. Acceptance awaits S0-GATE or an explicit early-acceptance exception; SC-01 does not include full S1-12. |
-| S1-09–S1-10 | Offline portions published as `0ed0eaf`: authenticated fixture selection, frozen agreement, term-change guard, and terminal demo. Original check: 165 tests; combined config/agreement check: 197 passed. | IN_REVIEW on `giorgi/s1-09-s1-10-offline-agreements`; synchronization with config merge `3cf4784` is locally verified, correction commit/push pending. Independent A2A querying and later persistence/authorization remain deferred under SC-04. |
+| S1-09–S1-10 | Offline portions published as `0ed0eaf`; synchronization/correction `78832ff` is committed and pushed, including config merge `3cf4784`. Combined config/agreement check: 197 passed. | IN_REVIEW on `giorgi/s1-09-s1-10-offline-agreements`; feature PR CI and Nini's review remain pending. Independent A2A querying and later persistence/authorization remain deferred under SC-04. No main merge or task/gate acceptance. |
 
 **Recorded pre-push verification (2026-12-05T13:16:37Z):** `pnpm check` passed with 64 tests, 0 failures, and 0 skips; type checks, lint, and build passed. `pnpm audit` reported no known vulnerabilities. `git diff --check` passed. A bounded scan of all 59 repository-visible files found no private environment files, generated/private paths, or tested private-key/API-key/GitHub-token patterns. This is not a full security audit. Application checks have not been rerun on merged `main` during this documentation update.
 
@@ -227,6 +227,16 @@ two independent A2A providers. Keep all task/gate checkboxes unchanged.
   A read-only PR lookup found no open PR for this feature branch. Nini's
   agreement review remains pending. No main merge or task/gate acceptance.
 
+**Publication receipt (2026-12-05T14:26:18Z):** Committed and pushed
+`78832ff224cbad0fea08a7395364f69bdd9a7699` to
+`origin/giorgi/s1-09-s1-10-offline-agreements`. Its parents are the published
+agreement commit `0ed0eaf` and config merge `3cf4784`; both histories are
+preserved without force-push. Final pre-push `pnpm check` passed with 197 tests;
+103 local Markdown links, 96 unchecked tasks, 8 unchecked gates, and 4 unique
+approval IDs were verified. This receipt supersedes the pending correction
+publication statements above. Feature PR CI and Nini's review remain pending.
+Both `main` and `origin/main` remain at `3cf4784`. No main merge or acceptance.
+
 ## Activity Board
 
 Add a row when claiming an unchecked task. Remove the placeholder row when the first real entry is added.
@@ -239,7 +249,7 @@ Add a row when claiming an unchecked task. Remove the placeholder row when the f
 | S1-04–S1-06, S1-11 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; packages/protocol, packages/domain | Foundation merged through PR #1. Merged-main checks passed on Nini's machine at `a3a02eb` (2026-12-05T13:40:35Z, 64 tests). Record Nini's code review before acceptance. |
 | S1-07 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:13:21Z | `b65c22e` included in locally inspected `main` at registry PR #3 merge `16342f5`; packages/protocol, packages/test-support | Original pre-push check had 103 tests. Local merge evidence recorded; no fresh GitHub review lookup or acceptance. Real card/transport integration remains deferred. |
 | S1-12 | IN_REVIEW | Nini accountable; OpenCode reviewed for Giorgi | 2026-12-05T13:48:41Z | `main` at `375dd12`, PR #2; `.github/workflows/ci.yml` and accompanying docs; this tracking update uncommitted | PR and main CI passed; technical review found no blocking CI code defect. Do not repeat implementation or push. Acceptance awaits S0-GATE or an explicit early-acceptance exception. |
-| S1-09–S1-10 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:24:48Z | `giorgi/s1-09-s1-10-offline-agreements`; published `0ed0eaf`, synchronized locally with `3cf4784`; correction commit/push pending | Conflicts resolved preserving both histories; agreement approval is SC-04. Frozen offline install and combined `pnpm check` passed with 197 tests. Publish correction, then obtain feature PR CI and Nini's review. No main merge or task/gate acceptance. |
+| S1-09–S1-10 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:26:18Z | `giorgi/s1-09-s1-10-offline-agreements`; committed/pushed correction `78832ff`, includes `3cf4784` | Conflicts resolved; both histories and SC-03/SC-04 preserved. Frozen offline install and combined check passed with 197 tests. Open feature PR, obtain green CI and Nini's review. No main merge or task/gate acceptance. |
 | S1-03 | IN_REVIEW | Nini accountable; OpenCode reviewed for Giorgi | 2026-12-05T14:23:19Z | `ba23a2b`, config PR #4 merge `3cf4784`; packages/config and supporting files | PR/main CI passed; technical review found no blocking code defect. Startup wiring/connectivity remain deferred. Do not repeat implementation/push/merge; acceptance awaits S0-GATE or an explicit early-acceptance exception under SC-03. |
 
 ## S0 — Scope, Approval, and Dependency Validation
@@ -596,6 +606,7 @@ Append entries for task claims, accepted completions, reopened work, blockers, s
 | 2026-12-05T14:11:36Z | Nini / Claude Code | S1-03 | Self-review fixes: rebased uncommitted work onto `main` at `16342f5`, merged tracking conflicts keeping both sides, renumbered the S1-03 scope change to SC-03, made CLI tests path-safe, and rejected API keys in `OPENAI_MODEL`. | `pnpm check` passed with 135 tests; space/Georgian-path run passed. Uncommitted; not pushed or run on GitHub. 0/96 tasks and 0/8 gates accepted. |
 | 2026-12-05T14:23:19Z | Giorgi / OpenCode | S1-03, S1-09–S1-10 | Started feature synchronization with fetched config PR #4 merge `3cf4784`. Resolved documentation conflicts preserving both histories; renamed only Giorgi's agreement approval SC-04 and corrected config publication/review status. | Existing feature commit `0ed0eaf` is published. Config PR/main CI success and technical review are recorded; combined local checks and correction push are pending. No main merge or task/gate acceptance. |
 | 2026-12-05T14:24:48Z | Giorgi / OpenCode | S1-03, S1-09–S1-10 | Recorded config review/CI evidence and verified the locally synchronized feature snapshot. Preserved Nini's config code, both task histories, and all unchecked gates. | Frozen offline install and `pnpm check` passed with 197 tests. Correction commit/push and feature PR CI pending at this record; no open feature PR found. No main merge or task/gate acceptance. |
+| 2026-12-05T14:26:18Z | Giorgi / OpenCode | S1-09–S1-10 | Committed and pushed synchronization/correction `78832ff` to the feature branch; recorded actual publication evidence. | Final pre-push check passed with 197 tests; links/counts/approval IDs verified. Main remains at `3cf4784`; feature PR CI and Nini's review pending. No force-push, main merge, live operation, or task/gate acceptance. |
 
 ## Release Checklist Mapping
 

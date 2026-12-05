@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T14:24:48Z.
-**Branch:** Original foundation and registry sources merged into `main`; agreement work published as `0ed0eaf` on `giorgi/s1-09-s1-10-offline-agreements`, now synchronizing with config merge `3cf4784`.
+**Updated at UTC:** 2026-12-05T14:26:18Z.
+**Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Foundation, CI, offline registry, and configuration are merged into fetched `origin/main` at `3cf4784` (PR #4). The agreement batch is published as `0ed0eaf`; its original check had 165 tests. The synchronized feature snapshot passes all 197 combined tests; correction commit/push is pending at this record. No task/gate acceptance is claimed.
+**Status:** Foundation, CI, offline registry, and configuration are merged into fetched `origin/main` at `3cf4784` (PR #4). The agreement feature and correction `78832ff` are committed/pushed; all 197 combined tests pass. Feature PR CI and Nini's review remain pending. Main is unchanged; no task/gate acceptance is claimed.
 
 ## Merge status
 
@@ -219,6 +219,15 @@ Correction commit/push and feature PR CI are pending at this record. A read-only
 lookup found no open PR for the feature branch. Main remains at `3cf4784`;
 Nini's agreement review and full integration criteria remain pending. No live
 operation, payment, or task/gate acceptance occurred.
+
+**Publication receipt (2026-12-05T14:26:18Z):** Correction merge commit
+`78832ff224cbad0fea08a7395364f69bdd9a7699` was pushed successfully to
+`origin/giorgi/s1-09-s1-10-offline-agreements`, advancing it from `0ed0eaf`.
+Both parent histories remain intact; no force-push occurred. Final pre-push
+`pnpm check` passed with 197 tests, and 103 local links, unchanged task/gate
+counts, and unique SC-01–SC-04 IDs were validated. This supersedes the pending
+correction-publication status above; feature PR CI/review are still pending.
+Local `main` and fetched `origin/main` remain at `3cf4784`.
 
 ## First push recheck
 
