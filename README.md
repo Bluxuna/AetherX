@@ -203,6 +203,13 @@ deployment. Unknown payments must never trigger blind repayment.
 
 ## Verification and next work
 
+Current local `main` at PR #8 merge `730f624` passed `pnpm check` with 246 tests
+on 2026-12-05. The backlog records ten technically complete tasks under the
+user's SC-06 tracking exception, without an additional teammate approval:
+S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12. S1-03 startup wiring and S1-07
+non-local transport protection remain incomplete. All eight sprint gates remain
+unchecked; technical completion does not authorize live work or payments.
+
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
 versions, check results, known limits, and the review handoff. All sprint gates
 remain unaccepted. The original offline agreement batch passed 165 tests;

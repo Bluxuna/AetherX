@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T16:53:45Z.
+**Updated at UTC:** 2026-12-05T17:04:17Z.
 **Branch:** Original foundation and registry sources merged into `main`; agreement work `0ed0eaf` and synchronization/correction `78832ff` committed/pushed on `giorgi/s1-09-s1-10-offline-agreements`, including config merge `3cf4784`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** The earlier foundation/publication records below are historical. Current uncommitted work on `giorgi/s1-08-local-a2a` from `25eef38` adds SC-05 loopback fixture integration with 246 passing tests. Production entry points remain disabled; no task/gate acceptance is claimed. See the local A2A evidence below.
+**Status:** Local `main` and `origin/main` are at PR #8 merge `730f62422da3f8cdeb545212b4037c300e893fd6`, containing A2A commit `6448876` and trust-proposal PR #7 merge `25eef38`. Fresh `pnpm check` passed with type checks, lint, build, and 246 tests across six files. Ten tasks are technically complete under SC-06; [per-task completion evidence](sprints.md#completion-evidence) records scope and ownership. S1-03/S1-07 remain partial; production entry points remain disabled and all gates remain unchecked. No new teammate sign-off, GitHub CI lookup, commit, push, model call, wallet, or payment occurred. Dated records below, including zero-completion and uncommitted statements, are historical and superseded by this status.
 
 ## Merge status
 
@@ -403,6 +403,8 @@ upgraded. A future toolchain change belongs to coordinated foundation work.
 9. No payment was attempted; there are no unresolved transaction signatures.
 
 ## Local A2A fixture integration (S1-08)
+
+**Current merge/completion receipt (2026-12-05T17:04:17Z):** Local Git history identifies `6448876` merged through PR #8 at `730f624`. Fresh `pnpm check` on merged `main` passed all 246 tests, type checks, lint, and build. S1-08–S1-10 are technically complete under SC-06 for their fixture-based task criteria. Durable state, real output, paid work, production startup, non-local protection, and payment remain deferred. The original pre-publication record below is preserved; no new GitHub CI result is claimed.
 
 **Recorded at UTC:** 2026-12-05T16:53:45Z. **Owner:** Giorgi / OpenCode.
 **Branch/base:** `giorgi/s1-08-local-a2a` from `25eef38`; changes are uncommitted.

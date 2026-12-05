@@ -23,7 +23,7 @@ Do not start code, dependency installation, wallet setup, external publication, 
 ## Tracking Rules
 
 - Task IDs such as `S3-04` are stable. Do not renumber existing IDs when adding work.
-- `[ ]` means not done; `[x]` means accepted with evidence. Never check a task solely because code was written.
+- `[ ]` means not done; `[x]` means completed with evidence. For the ten tasks listed in SC-06, completion records verified technical delivery without requiring another Giorgi/Nini approval. This does not record teammate sign-off or accept a sprint gate. Never check a task solely because code was written.
 - Unchecked tasks without an activity-board entry default to `TODO`; their owner comes from the team allocation below. Assignment does not mean work has started.
 - Each task has one accountable owner. The other teammate reviews it; collaborators are recorded in the activity board or handoff.
 - Activity states are `IN_PROGRESS`, `BLOCKED`, and `IN_REVIEW`. Record owner and the latest UTC update there.
@@ -110,6 +110,7 @@ This is the proposed workflow. The first foundation commit and PR #1 merge into 
 - Before pushing, inspect the diff and run the applicable checks. Push only your feature branch to the verified remote after push authorization.
 - Open a PR against the verified integration branch; request the other teammate's review. Include task IDs, checks actually run, acceptance evidence, and remaining limitations.
 - Push/review transitions a task to `IN_REVIEW`, not `[x]`. Mark complete only after acceptance, merge into the shared branch, and verification there; record the merged commit.
+- SC-06 is a bounded exception to the additional approval requirement for its ten already-merged, verified tasks. It does not authorize publication or change the workflow for other tasks.
 - Merge prerequisite PRs first. A dependent branch/PR must name its prerequisite and cannot claim integration against missing changes.
 - Never force-push the shared branch, overwrite the other teammate's branch, or reset/discard their work. Coordinate conflicts in migrations, lockfiles, schemas, and backlog updates.
 - Synchronize current backlog changes before editing them. Preserve the other teammate's claims/evidence and update counts after merge.
@@ -124,7 +125,7 @@ Update this table when tasks or sprint status change. Counts include numbered ta
 | Sprint | Goal | State | Completed tasks | Gate accepted | Dates / owner |
 | --- | --- | --- | --- | --- | --- |
 | [S0](#s0--scope-approval-and-dependency-validation) | Scope, approval, and feasibility | IN_PROGRESS | 0 / 12 | No | Unscheduled / Giorgi |
-| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | IN_PROGRESS | 0 / 12 | No | Unscheduled / Giorgi |
+| [S1](#s1--repository-foundation-and-agent-protocol) | Foundation and signed agent agreements | IN_PROGRESS | 10 / 12 | No | Unscheduled / Giorgi |
 | [S2](#s2--persistence-authentication-and-permissions) | Durable jobs and financial permissions | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
 | [S3](#s3--solana-settlement-and-recovery) | Real Devnet settlement and safe recovery | NOT_STARTED | 0 / 12 | No | Unscheduled / Nini |
 | [S4](#s4--live-ai-and-service-execution) | Bounded AI work and result acceptance | NOT_STARTED | 0 / 12 | No | Unscheduled / Giorgi |
@@ -134,7 +135,11 @@ Update this table when tasks or sprint status change. Counts include numbered ta
 
 The final column names the gate coordinator; individual task owners are defined in the team allocation.
 
-**Overall baseline:** 0 / 96 numbered tasks complete; 0 / 8 gates accepted. These counts are not effort estimates.
+**Current progress (2026-12-05T17:04:17Z):** 10 / 96 numbered tasks complete; 0 / 8 gates accepted. Giorgi: 7 / 48 complete; Nini: 3 / 48 complete. These counts are not effort estimates.
+
+**Current verification:** Local `main` and `origin/main` point to `730f62422da3f8cdeb545212b4037c300e893fd6`, the PR #8 merge containing A2A commit `6448876`. `pnpm check` passed on this merged snapshot: strict type checks, lint, build, and 246 tests across six files. SC-06 records the user's request to mark genuinely completed work without additional teammate approval. S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12 are complete; S1-03 startup wiring and S1-07 non-local transport protection remain incomplete. S0 and all gates remain unchecked. No new GitHub CI lookup, commit, push, model call, wallet setup, or payment occurred.
+
+The current progress and completion evidence supersede older IN_REVIEW, uncommitted, approval-pending, and zero-completion statements for these ten tasks. Dated verification, review, publication, and handoff records below remain historical evidence.
 
 ### First Push Readiness
 
@@ -146,17 +151,18 @@ The final column names the gate coordinator; individual task owners are defined 
 
 | Task | Implementation status | Acceptance status |
 | --- | --- | --- |
-| S1-01 | Implemented: pinned TypeScript/pnpm workspace and strict local commands. | IN_REVIEW; merged-main checks and Nini's code review recorded (see Nini's review of `main` below). |
-| S1-02 | Implemented: knowledgebase-first repository navigation and instructions. | IN_REVIEW; merged-main checks and Nini's code review recorded (see Nini's review of `main` below). |
-| S1-04 | Implemented: bounded versioned commerce schemas. | IN_REVIEW; merged-main checks and Nini's code review recorded (see Nini's review of `main` below). |
-| S1-05 | Implemented: canonical agreement bytes and hashes. | IN_REVIEW; merged-main checks and Nini's code review recorded (see Nini's review of `main` below). |
-| S1-06 | Implemented: Ed25519 identity envelopes and signature checks. | IN_REVIEW; merged-main checks and Nini's code review recorded (see Nini's review of `main` below). |
+| S1-01 | Implemented: pinned TypeScript/pnpm workspace and strict local commands. | DONE under SC-06; merged-main verification and historical clean-source/review evidence recorded. |
+| S1-02 | Implemented: knowledgebase-first repository navigation and instructions. | DONE under SC-06; instructions and actual commands verified. |
+| S1-04 | Implemented: bounded versioned commerce schemas. | DONE under SC-06; merged-main schema and negative tests passed. |
+| S1-05 | Implemented: canonical agreement bytes and hashes. | DONE under SC-06; merged-main canonicalization and hashing tests passed. |
+| S1-06 | Implemented: Ed25519 identity envelopes and signature checks. | DONE under SC-06; merged-main signature and binding tests passed. |
 | S1-07 | Partial offline implementation committed as `b65c22e`, now included in locally inspected PR #3 merge `16342f5`: immutable trusted registry, metadata/offer checks, public-key binding, and 39 registry tests. Original pre-push check: 103 tests passed. | IN_REVIEW for the approved offline portion; Nini's code review recorded (see below). Transport/card integration remains deferred. |
-| S1-11 | Implemented: guarded fixture-only domain transitions. | IN_REVIEW; merged-main checks and Nini's code review recorded (see Nini's review of `main` below). |
+| S1-11 | Implemented: guarded fixture-only domain transitions. | DONE under SC-06; merged-main positive/negative state tests passed. Not durable authorization. |
 | S0-04 | Partial: local build approval recorded; live model/Devnet operations remain excluded. | IN_REVIEW for the recorded local scope; not accepted. |
 | S1-03 | Implemented in `ba23a2b`, merged through PR #4 at `3cf4784`: per-process validation, forbidden-secret rejection, and secret-free readiness. PR/main GitHub CI passed; technical review for Giorgi found no blocking code defect. Apps do not call it yet; dependency connectivity checks are not implemented. | IN_REVIEW; merged and technically reviewed, not accepted. S0-GATE or an explicit early-acceptance exception remains pending under SC-03. |
-| S1-12 | Implemented in `a829f3d`; merged through PR #2 into `main` at `375dd12`. PR and main GitHub CI runs passed; OpenCode's review for Giorgi is recorded below. | IN_REVIEW; technical review and CI verification complete. Acceptance awaits S0-GATE or an explicit early-acceptance exception; SC-01 does not include full S1-12. |
-| S1-09–S1-10 | Offline portions published as `0ed0eaf`; correction `78832ff`; merged through PR #5 into `main` at `fc22b48`. PR and main GitHub CI passed. | IN_REVIEW; Nini's code review recorded (see below). Independent A2A querying and later persistence/authorization remain deferred under SC-04. No task/gate acceptance. |
+| S1-12 | Implemented in `a829f3d`; merged through PR #2 into `main` at `375dd12`. PR and main GitHub CI runs passed; OpenCode's review for Giorgi is recorded below. | DONE under SC-06; workflow inspected and current merged-main offline checks passed. No new GitHub CI result claimed. |
+| S1-08 | Independent authenticated fixture providers in `6448876`, merged through PR #8 at `730f624`. | DONE under SC-06 for the task's fixture-based scope; local subprocess and negative tests passed. Production startup is deferred. |
+| S1-09–S1-10 | Offline logic merged through PR #5 at `fc22b48`; independent local A2A querying/acceptance integrated through PR #8 at `730f624`. | DONE under SC-06; deterministic selection and immutable terms verified. Persistence, user authorization, and paid execution belong to later tasks. |
 
 **Recorded pre-push verification (2026-12-05T13:16:37Z):** `pnpm check` passed with 64 tests, 0 failures, and 0 skips; type checks, lint, and build passed. `pnpm audit` reported no known vulnerabilities. `git diff --check` passed. A bounded scan of all 59 repository-visible files found no private environment files, generated/private paths, or tested private-key/API-key/GitHub-token patterns. This is not a full security audit. Application checks have not been rerun on merged `main` during this documentation update.
 
@@ -265,15 +271,10 @@ Add a row when claiming an unchecked task. Remove the placeholder row when the f
 | --- | --- | --- | --- | --- | --- |
 | S0-03 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:00:48Z | `giorgi/s1-07-offline-registry` at `b65c22e`; `knowledgebase/sprints.md`, `knowledgebase/init.md`; committed and pushed | First demo proposal preserved in the feature commit. Exact sample terms remain proposed pending confirmation and acceptance; no live operation authorized. |
 | S0-04 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; knowledgebase; merge recorded, tracking update uncommitted | Local build approval recorded in SC-01; review scope. User-reported push and PR #1 merge recorded; external model/Devnet operations remain unauthorized. |
-| S1-01–S1-02 | IN_REVIEW | Nini accountable; Giorgi / OpenCode covers approved foundation batch | 2026-12-05T13:35:16Z | `main` at `2702511`; root manifests, apps, packages, AGENTS.md | Foundation merged through PR #1. Merged-main checks passed on Nini's machine at `a3a02eb` (2026-12-05T13:40:35Z, 64 tests). Nini's code review recorded at `fc22b48`; no gate acceptance yet. |
-| S1-04–S1-06, S1-11 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T13:35:16Z | `main` at `2702511`; packages/protocol, packages/domain | Foundation merged through PR #1. Merged-main checks passed on Nini's machine at `a3a02eb` (2026-12-05T13:40:35Z, 64 tests). Nini's code review recorded at `fc22b48`. |
 | S1-07 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:13:21Z | `b65c22e` included in locally inspected `main` at registry PR #3 merge `16342f5`; packages/protocol, packages/test-support | Original pre-push check had 103 tests. Local merge evidence recorded; no fresh GitHub review lookup or acceptance. SC-05 now supplies loopback SDK card/transport integration; non-local transport remains deferred. |
-| S1-12 | IN_REVIEW | Nini accountable; OpenCode reviewed for Giorgi | 2026-12-05T13:48:41Z | `main` at `375dd12`, PR #2; `.github/workflows/ci.yml` and accompanying docs | PR and main CI passed; technical review found no blocking CI code defect. Do not repeat implementation or push. Acceptance awaits S0-GATE or an explicit early-acceptance exception. |
-| S1-09–S1-10 | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T14:26:18Z | PR #5 merged into `main` at `fc22b48`; `apps/api`, packages/test-support | PR and main CI passed; Nini's code review recorded at `fc22b48`. No task/gate acceptance. |
 | S1-03 | IN_REVIEW | Nini accountable; OpenCode reviewed for Giorgi | 2026-12-05T14:23:19Z | `ba23a2b`, config PR #4 merge `3cf4784`; packages/config and supporting files | PR/main CI passed; technical review found no blocking code defect. Startup wiring/connectivity remain deferred. Do not repeat implementation/push/merge; acceptance awaits S0-GATE or an explicit early-acceptance exception under SC-03. |
-| Review follow-up (S1-04–S1-07, S1-09–S1-12) | IN_REVIEW | Nini / Claude Code | 2026-12-05T15:11:16Z | `ad6b9c0`, PR #6 merged into `main` at `7e9956b`; packages/protocol (schemas, json, participants, tests), apps/api (selection, tests, demo), vitest/tsconfig.tests, CI, README, this file | PR and main CI passed (208 tests locally). Next: Giorgi's review of the merged follow-up. No task/gate acceptance. |
-| S0-10 | IN_REVIEW | Nini / Claude Code | 2026-12-05T15:11:16Z | `nini/s0-10-trust-boundaries` from `main` at `7e9956b`; [trust-boundaries.md](trust-boundaries.md), `init.md`, this file; uncommitted | Proposal with nine decisions (TB-1–TB-9). Next: commit/push, PR, then Giorgi and Nini each accept or request changes in the document's acceptance table. Documentation only; no live operation. |
-| S1-08; local S1-09–S1-10 integration | IN_REVIEW | Giorgi / OpenCode | 2026-12-05T16:53:45Z | `giorgi/s1-08-local-a2a` from `25eef38`; apps/service-agent, apps/api, packages/test-support, manifests/lockfile, tests, docs; uncommitted | Official SDK 1.3.0/A2A 1.0 supports two loopback processes, signed offers, immutable acceptance, and synthetic delivery. `pnpm check`: 246 passed. See local A2A evidence. No task/gate acceptance, model call, or payment. |
+| Review follow-up (remaining S1-03/S1-07 scope) | IN_REVIEW | Nini / Claude Code | 2026-12-05T17:04:17Z | `ad6b9c0`, PR #6 merge `7e9956b`, included in `main` at `730f624` | Historical review evidence retained. SC-06 removes additional teammate approval as a blocker for completed tasks, but does not finish startup wiring or non-local transport protection. |
+| S0-10 | IN_REVIEW | Nini / Claude Code | 2026-12-05T17:04:17Z | `d9946bd`, PR #7 merge `25eef38`, included in `main` at `730f624`; [trust-boundaries.md](trust-boundaries.md) | Proposal is merged. Both teammates still need to record acceptance of TB-1–TB-9; technical task completion does not accept trust decisions. |
 
 ## S0 — Scope, Approval, and Dependency Validation
 
@@ -370,18 +371,18 @@ The proposal is in [trust-boundaries.md](trust-boundaries.md). It covers the fiv
 
 **Read:** Architecture §3–5, §11, and Gate 1.
 
-- [ ] **S1-01 — Scaffold the TypeScript workspace.** Done when the approved app/package boundaries, pinned dependencies, lockfile, strict type checking, linting, and test commands work from a clean setup.
-- [ ] **S1-02 — Add repository navigation for coding agents.** Done when approved repository instructions point to `knowledgebase/init.md` and this backlog, explain actual commands, and do not overwrite existing user instructions.
+- [x] **S1-01 — Scaffold the TypeScript workspace.** Done when the approved app/package boundaries, pinned dependencies, lockfile, strict type checking, linting, and test commands work from a clean setup.
+- [x] **S1-02 — Add repository navigation for coding agents.** Done when approved repository instructions point to `knowledgebase/init.md` and this backlog, explain actual commands, and do not overwrite existing user instructions.
 - [ ] **S1-03 — Define secret-safe configuration and health checks.** Done when startup validates required configuration, missing values fail clearly, example files contain placeholders only, and each process reports readiness without secrets.
-- [ ] **S1-04 — Implement versioned commerce schemas.** Done when requests, offers, acceptances, deliveries, and receipts have strict runtime contracts, exact amount strings, bounded payloads, and explicit unsupported-version errors.
-- [ ] **S1-05 — Implement canonical agreement hashing.** Depends on `S1-04`. Done when accepted bytes, nonce, hashes, Unicode handling, and base-unit representations are stable across fixtures; reject ambiguous or invalid input.
-- [ ] **S1-06 — Implement commerce signatures.** Depends on `S1-04`–`S1-05`. Done when Ed25519 envelopes bind sender, recipient, job/version, timestamps, and nonce; signature tampering and wrong keys fail.
+- [x] **S1-04 — Implement versioned commerce schemas.** Done when requests, offers, acceptances, deliveries, and receipts have strict runtime contracts, exact amount strings, bounded payloads, and explicit unsupported-version errors.
+- [x] **S1-05 — Implement canonical agreement hashing.** Depends on `S1-04`. Done when accepted bytes, nonce, hashes, Unicode handling, and base-unit representations are stable across fixtures; reject ambiguous or invalid input.
+- [x] **S1-06 — Implement commerce signatures.** Depends on `S1-04`–`S1-05`. Done when Ed25519 envelopes bind sender, recipient, job/version, timestamps, and nonce; signature tampering and wrong keys fail.
 - [ ] **S1-07 — Implement the pinned provider registry.** Done when only approved endpoints, identities, assets, and capabilities are usable; model-supplied URLs, unexpected redirects, and mismatched provider cards are rejected.
-- [ ] **S1-08 — Expose two independent A2A providers.** Depends on `S1-04`, `S1-06`, and `S1-07`. Done when separate processes advertise the required commerce extension and support authenticated fixture-based offers and results.
-- [ ] **S1-09 — Implement bounded offer selection.** Done when the coordinator queries providers independently, filters eligibility deterministically, selects the cheapest eligible offer with a stable tie-break, and handles no eligible offers.
-- [ ] **S1-10 — Implement immutable acceptance.** Depends on `S1-05` and `S1-09`. Done when acceptance fixes one offer version and all work/payment terms; a changed price, recipient, mint, or scope requires new acceptance.
-- [ ] **S1-11 — Define domain state transitions.** Done when valid/invalid lifecycle transitions are tested and provider task completion is explicitly separate from result acceptance and settlement; fixture-only state is labeled temporary.
-- [ ] **S1-12 — Add protocol tests and initial CI.** Done when type checks, build, schema/signature/state fixtures, and negative protocol cases run automatically without live-model credentials or payment keys.
+- [x] **S1-08 — Expose two independent A2A providers.** Depends on `S1-04`, `S1-06`, and `S1-07`. Done when separate processes advertise the required commerce extension and support authenticated fixture-based offers and results.
+- [x] **S1-09 — Implement bounded offer selection.** Done when the coordinator queries providers independently, filters eligibility deterministically, selects the cheapest eligible offer with a stable tie-break, and handles no eligible offers.
+- [x] **S1-10 — Implement immutable acceptance.** Depends on `S1-05` and `S1-09`. Done when acceptance fixes one offer version and all work/payment terms; a changed price, recipient, mint, or scope requires new acceptance.
+- [x] **S1-11 — Define domain state transitions.** Done when valid/invalid lifecycle transitions are tested and provider task completion is explicitly separate from result acceptance and settlement; fixture-only state is labeled temporary.
+- [x] **S1-12 — Add protocol tests and initial CI.** Done when type checks, build, schema/signature/state fixtures, and negative protocol cases run automatically without live-model credentials or payment keys.
 
 ### S1 Acceptance Gate
 
@@ -549,15 +550,26 @@ A numbered task is complete only when:
 6. Completion evidence identifies exact files and a commit when available; an uncommitted change must be labeled uncommitted.
 7. The checkbox, evidence, activity board, sprint snapshot, and change log agree.
 
+SC-06 permits technical completion of its ten tasks before S0-GATE and without another teammate approval. For S1-08, the tested local S1-07 registry/card/redirect boundary satisfies the fixture dependency; the unimplemented non-local S1-07 scope stays unchecked. Recorded review methods and fresh merged-main checks remain required evidence. This exception does not claim approval by either teammate, accept product/trust decisions, complete live integration, or unlock later sprint work.
+
 If validation cannot run, mark the task `BLOCKED` or `IN_REVIEW`, state why, and leave it unchecked. Passing this Markdown document's checks does not complete any application task.
 
 ## Completion Evidence
 
 Append one row per completed task or gate. For large outputs, link a public-safe evidence file under `knowledgebase/` and add it to `init.md`. Never store private keys, credentials, raw signed transaction bytes, or sensitive prompts here.
 
-| Task / gate ID | Accepted at UTC | Owner / reviewer | Files / commit | Tests or acceptance evidence | Limitations |
+| Task / gate ID | Completed / accepted at UTC | Owner / review evidence | Files / commit | Tests or acceptance evidence | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | Foundation merge `2702511`; CI merge `375dd12` (not acceptance) | No accepted project-task completion evidence yet. Foundation evidence is in [foundation-evidence.md](foundation-evidence.md); S1-12 run and review evidence is above. | Foundation code review remains pending. S1-12 technical review and CI passed; its sprint prerequisite or explicit early-acceptance exception remains pending. All checkboxes stay unchanged. |
+| S1-01 | 2026-12-05T17:04:17Z | Nini; Giorgi implemented; Nini's historical review recorded | Root manifests, lockfile, TypeScript/ESLint/Vitest configuration; foundation `26fb8cf`, current main `730f624` | Historical clean-source frozen install; fresh `pnpm check`, 246 tests passed | Technical completion under SC-06; no production services. |
+| S1-02 | 2026-12-05T17:04:17Z | Nini; Giorgi implemented; Nini's historical review recorded | `AGENTS.md`, `README.md`; foundation `26fb8cf`, current main `730f624` | Instructions, knowledgebase links, commands, and ownership inspected | Technical completion under SC-06; no new teammate sign-off. |
+| S1-04 | 2026-12-05T17:04:17Z | Giorgi; Nini's historical review recorded | `packages/protocol/src/schemas.ts`, `json.ts`, protocol tests; current main `730f624` | Fresh `pnpm check`; bounded schema, version, amount, JSON, and negative cases passed | Contracts do not verify chain receipts or service quality. |
+| S1-05 | 2026-12-05T17:04:17Z | Giorgi; Nini's historical review recorded | `packages/protocol/src/canonical.ts`, protocol tests; current main `730f624` | Fresh canonicalization/hash/nonce/Unicode tests; historical independent golden hash | Hashes do not authorize spending. |
+| S1-06 | 2026-12-05T17:04:17Z | Giorgi; Nini's historical review recorded | `packages/protocol/src/signatures.ts`, `participants.ts`, protocol tests; current main `730f624` | Fresh signature tampering, wrong-key, expiry, participant, and agreement-binding tests | No durable replay or payment signing. |
+| S1-08 | 2026-12-05T17:04:17Z | Giorgi; recorded inline review, current source/test inspection | `apps/service-agent/src/local-fixture.ts`, `local-fixture-main.ts`, API local A2A tests; `6448876`, merge `730f624` | Fresh independent subprocess, extension, authentication, and signed-result tests within 246 passing tests | Loopback fixture scope only; temporary state. S1-07 non-local work remains open. |
+| S1-09 | 2026-12-05T17:04:17Z | Giorgi; historical review and current source/test inspection | `apps/api/src/offer-selection.ts`, `local-a2a.ts`, agreement/local A2A tests; PR #5 and PR #8, current main `730f624` | Fresh independent quote collection, eligibility, cheapest/tie-break, no-offer, and unavailable-provider tests | Trusted fixture policy, not durable user permissions or paid dispatch. |
+| S1-10 | 2026-12-05T17:04:17Z | Giorgi; historical review and current source/test inspection | `apps/api/src/acceptance.ts`, provider acceptance checks, agreement/local A2A tests; current main `730f624` | Fresh immutable snapshot and changed price/recipient/mint/scope rejection tests | Durable agreement storage is S2-05; no payment authorization. |
+| S1-11 | 2026-12-05T17:04:17Z | Giorgi; Nini's historical review recorded | `packages/domain/src/index.ts`, `packages/domain/tests/state.test.ts`; current main `730f624` | Fresh valid/invalid lifecycle tests and independent result/payment guards | Explicitly temporary fixture state, not financial enforcement. |
+| S1-12 | 2026-12-05T17:04:17Z | Nini; historical OpenCode review for Giorgi | `.github/workflows/ci.yml`, protocol/domain/API tests; CI `a829f3d`, current main `730f624` | Workflow inspected; historical successful PR/main CI; fresh local `pnpm check`, 246 tests passed | No new GitHub CI lookup; database/UI/live checks belong to later tasks. |
 
 Use real paths, command results, signatures, and URLs only after they exist. Do not create placeholder success reports.
 
@@ -599,6 +611,7 @@ Add a handoff when an agent stops, work changes owner, or a task remains incompl
 | S0-10 | Nini / Claude Code to Nini (commit/push) and Giorgi (acceptance) | 2026-12-05T15:11:16Z | Branch `nini/s0-10-trust-boundaries` (uncommitted): new `knowledgebase/trust-boundaries.md`, links in `init.md`, and S0-10 records in this file. Documentation only. | Static check of every cited backlog ID and code claim; `pnpm check` and local Markdown link check (see change log). | Commit/push and open a PR. Both teammates fill the TB-1–TB-9 acceptance table (accept or request changes). Check S0-10 only after both accept and the change is merged. No payment operation. |
 
 | S1-08; local S1-09–S1-10 integration; supporting S0-06 evidence | Giorgi / OpenCode to Giorgi for acceptance and Nini for feasibility handoff | 2026-12-05T16:53:45Z | Uncommitted `giorgi/s1-08-local-a2a` from `25eef38`: official SDK providers, coordinator adapter/demo, shared synthetic result fixture, dependency graph, tests, README and knowledgebase. See [local evidence](foundation-evidence.md#local-a2a-fixture-integration-s1-08). | Frozen offline install; `pnpm check` 246 passed; audit found no known vulnerabilities; direct success demo and six automated subprocess scenarios. | Resolve S0 prerequisites and record task acceptance separately. Production startup/configuration, durable replay/budgets, model execution, and settlement remain deferred. No commit/push, payment attempt, or unresolved signature. |
+| S1 completion tracking; remaining S0/S1 work | OpenCode to Giorgi and Nini | 2026-12-05T17:04:17Z | Verified local `main` at PR #8 merge `730f624`; marked ten technically complete tasks under SC-06. Updated sprint/index/evidence/README status without changing runtime code. | Fresh `pnpm check`: type checks, lint, build, six files / 246 tests passed. Git history shows trust proposal PR #7 and A2A PR #8 merged. | Finish S1-03 startup wiring and S1-07 non-local protection under approved scope. S0 requirements and explicit trust decisions remain open; all gates unchecked. This documentation update is uncommitted; no new publication or payment. |
 
 Handoffs must name affected files, active branch/commit where available, known failures, and unresolved payment signatures if relevant. A new agent must inspect those records and current files before continuing.
 
@@ -619,6 +632,8 @@ Record approved scope changes here with their task IDs, rationale, effect on gat
 **Feature synchronization/publication approval (2026-12-05T14:23:19Z).** After the merge-readiness review identified the duplicate approval ID, the user said “do correctly which must be done?” This permits correcting agreement references to SC-04, preserving Nini's S1-03 evidence, synchronizing the existing feature branch with fetched `origin/main`, running offline checks, and committing/pushing the correction to the feature branch. It does not approve a merge into `main`, new live operations, or acceptance of any task/gate.
 
 **SC-05 — Approved local S1-08 A2A batch (2026-12-05T16:45:53Z).** The user said “okay do it” after the explicit local S1-08 plan and early-work approval question. This permits necessary dependency installation, two independent loopback provider processes with distinct ephemeral identity keys, authenticated signed fixture requests/offers, coordinator selection/immutable acceptance integration, negative tests, and documentation after verification. This is an implementation exception before S0-GATE, not acceptance of any task or gate. Shared dependency changes are scoped to this batch; existing Nini configuration and infrastructure are preserved. SDK compatibility must be demonstrated, not inferred. No live model call, database setup, payment wallet, Devnet transaction, deployment, commit, or push is authorized. S0-05/S0-06 ownership and formal acceptance remain unchanged.
+
+**SC-06 — Verified technical completion tracking (2026-12-05T17:04:17Z).** The user requested “marked tasks done which is realy done without my or nini`s approval,” then confirmed “mark done tasks to be managed.” This authorizes recording already-delivered technical tasks as complete without an additional teammate approval step. It is a tracking and early-completion exception for S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12 only. Actual task criteria, recorded review evidence, merge evidence, and fresh verification remain required; approval-dependent S0 decisions and partial S1-03/S1-07 stay unchecked. The fixture S1-08 dependency uses the verified local registry/card/redirect boundary, not an invented non-local implementation. All ten implementations are in local `main` at `730f624`; `pnpm check` passed with 246 tests. Accountable ownership is unchanged. This does not claim either teammate's sign-off, accept any gate, waive financial authorization, or approve new implementation, model calls, wallets, Devnet operations, commits, pushes, publication, or deployment.
 
 Potential later work is not part of the sprint completion target: escrow/fair exchange, enforceable on-chain delegation, production identity/custody, broad third-party interoperability, x402 adapters, and open discovery. These require separate architecture, security review, and approval. Mainnet work is not part of this hackathon.
 
@@ -652,6 +667,7 @@ Append entries for task claims, accepted completions, reopened work, blockers, s
 | 2026-12-05T15:11:16Z | Nini / Claude Code | S1-04–S1-07, S1-09–S1-12; S0-10 | Recorded PR #6 merge `7e9956b` and its successful PR/main CI. Claimed S0-10 as IN_REVIEW on `nini/s0-10-trust-boundaries` and added the trust-boundaries proposal with a TB-1–TB-9 acceptance table. | Read-only GitHub API lookup; static source/code comparison. Documentation only; uncommitted. 0/96 tasks and 0/8 gates accepted. |
 | 2026-12-05T16:45:53Z | Giorgi / OpenCode | S1-08; local S1-09–S1-10 integration | Recorded SC-05 and claimed the approved local A2A batch on `giorgi/s1-08-local-a2a`. | Clean working tree before branch creation; Node.js `24.14.0`. Registry reports SDK `1.3.0` requires Node >=20; actual compatibility tests remain pending. |
 | 2026-12-05T16:53:45Z | Giorgi / OpenCode | S1-08; local S1-09–S1-10 integration; B-04 | Implemented and verified the SC-05 loopback A2A batch, then updated documentation. Moved the batch to IN_REVIEW and B-04 to partially resolved without accepting Nini's S0-06 or any gate. | `pnpm check`: 246 tests, 38 new cases; frozen offline install and audit passed. SDK 1.3.0/A2A 1.0 independent processes exchange signed offers and synthetic delivery. Uncommitted; 0/96 tasks and 0/8 gates accepted. |
+| 2026-12-05T17:04:17Z | OpenCode | S1-01–S1-02, S1-04–S1-06, S1-08–S1-12; S0-10 merge tracking | Recorded SC-06, checked ten technically complete tasks, removed their active claims, and added per-task completion evidence. Corrected stale local A2A/trust-proposal publication status using local Git history; preserved dated history. | Local `main`/`origin/main` at `730f624`; PR #7 merge `25eef38`, PR #8 merge `730f624`. Fresh `pnpm check`: 246 passed, type checks/lint/build passed. 10/96 complete, Giorgi 7/48, Nini 3/48; 0/8 gates. Documentation only, uncommitted; no fresh GitHub lookup or external operation. |
 
 ## Release Checklist Mapping
 
