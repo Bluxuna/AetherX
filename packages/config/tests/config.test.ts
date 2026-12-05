@@ -21,6 +21,9 @@ const SECRETS = {
 
 const PUBLIC = {
   OPENAI_MODEL: "test-model-2026",
+  OPENAI_CHAT_COMPLETIONS_URL: "https://supernovadevs.services.ai.azure.com/openai/v1/chat/completions",
+  LLM_TIMEOUT_MS: "30000",
+  LLM_MAX_OUTPUT_TOKENS: "1500",
   SOLANA_NETWORK: "devnet",
   SOLANA_GENESIS_HASH: DEVNET_GENESIS_HASH,
   SOLANA_TEST_MINT: "11111111111111111111111111111111"
@@ -186,7 +189,30 @@ describe("secret-free readiness reports", () => {
   it("marks missing variables explicitly", () => {
     const report = readinessReport("service-agent", {});
     expect(report.ready).toBe(false);
-    expect(Object.values(report.variables)).toEqual(["[missing]", "[missing]", "[missing]"]);
+    expect(Object.values(report.variables)).toEqual(PROCESS_PROFILES["service-agent"].required.map(() => "[missing]"));
+  });
+});
+
+describe("Azure model configuration", () => {
+  it.each([
+    ["OPENAI_CHAT_COMPLETIONS_URL", "http://supernovadevs.services.ai.azure.com/openai/v1/chat/completions"],
+    ["OPENAI_CHAT_COMPLETIONS_URL", "https://attacker.test/openai/v1/chat/completions"],
+    ["OPENAI_CHAT_COMPLETIONS_URL", `${PUBLIC.OPENAI_CHAT_COMPLETIONS_URL}?key=secret`],
+    ["OPENAI_CHAT_COMPLETIONS_URL", `${PUBLIC.OPENAI_CHAT_COMPLETIONS_URL}#secret`],
+    ["OPENAI_CHAT_COMPLETIONS_URL", `${PUBLIC.OPENAI_CHAT_COMPLETIONS_URL}?`],
+    ["OPENAI_CHAT_COMPLETIONS_URL", `${PUBLIC.OPENAI_CHAT_COMPLETIONS_URL}#`],
+    ["OPENAI_API_KEY", "key\nheader"],
+    ["LLM_TIMEOUT_MS", "99"], ["LLM_TIMEOUT_MS", "120001"], ["LLM_TIMEOUT_MS", "1e3"],
+    ["LLM_MAX_OUTPUT_TOKENS", "0"], ["LLM_MAX_OUTPUT_TOKENS", "4097"]
+  ])("rejects invalid model setting %s", (variable, value) => {
+    expect(problemsFor("api", { ...validEnv("api"), [variable]: value })).toHaveLength(1);
+  });
+
+  it("redacts the model endpoint and forbids it in the payment worker", () => {
+    expect(readinessReport("api", validEnv("api")).variables["OPENAI_CHAT_COMPLETIONS_URL"]).toBe("[set]");
+    expect(problemsFor("payment-worker", {
+      ...validEnv("payment-worker"), OPENAI_CHAT_COMPLETIONS_URL: PUBLIC.OPENAI_CHAT_COMPLETIONS_URL
+    })).toEqual(["OPENAI_CHAT_COMPLETIONS_URL: must not be set for payment-worker"]);
   });
 });
 
@@ -198,7 +224,10 @@ describe(".env.example", () => {
   });
 
   it("contains placeholders only for secret variables", () => {
-    for (const name of SECRET_VARIABLES) expect(example[name]).toMatch(/REPLACE/);
+    // A failure must never print an accidentally pasted real credential.
+    for (const name of SECRET_VARIABLES) {
+      expect(example[name]?.includes("REPLACE"), `${name} must contain a placeholder`).toBe(true);
+    }
   });
 
   it("cannot start any process without replacing its placeholders", () => {

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import canonicalize from "canonicalize";
-import { MAX_MESSAGE_BYTES, parseAgreement } from "./schemas.js";
+import { MAX_MESSAGE_BYTES, parseAgreement, requestSchema } from "./schemas.js";
 import type { Agreement } from "./schemas.js";
 
 function assertUnicode(value: unknown): void {
@@ -35,4 +35,14 @@ export function hashAgreement(input: unknown): { agreement: Agreement; bytes: Bu
 
 export function createAgreementNonce(): string {
   return randomBytes(32).toString("hex");
+}
+
+/** Content input binding v1. Excludes routing IDs, deadlines, permissions and payment terms. */
+export function hashContentInput(input: {
+  serviceId: string; productId: string; brief: string; outputSchemaVersion: string;
+}): string {
+  const fields = requestSchema.pick({
+    serviceId: true, productId: true, brief: true, outputSchemaVersion: true
+  }).parse(input);
+  return createHash("sha256").update(canonicalBytes(fields)).digest("hex");
 }

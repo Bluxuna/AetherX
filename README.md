@@ -4,6 +4,110 @@ Permission-bound agreements between independent agents, with planned Solana
 Devnet test-token settlement. Humans define spending rules; models do not
 authorize money or hold payment keys.
 
+## Azure DeepSeek client configuration (offline implementation)
+
+`packages/llm` now exports `createAzureModelClient`. No app starts it automatically,
+and app integration remains pending. One approved S0-07 smoke request verified
+the supplied `DeepSeek-V4-Pro` deployment path, Bearer authentication,
+JSON-object mode and `max_tokens: 300`. Human bilingual quality, the underlying
+model snapshot and broader request settings remain unverified.
+
+Create private `.env.api` and `.env.service-agent` files in the repository root.
+Both names are git-ignored. Put these model settings in each process that will
+call the model, together with its other required settings from `.env.example`:
+
+```dotenv
+OPENAI_API_KEY=REPLACE_WITH_YOUR_AZURE_DEPLOYMENT_KEY
+OPENAI_MODEL=DeepSeek-V4-Pro
+OPENAI_CHAT_COMPLETIONS_URL=https://supernovadevs.services.ai.azure.com/openai/v1/chat/completions
+LLM_TIMEOUT_MS=30000
+LLM_MAX_OUTPUT_TOKENS=1500
+```
+
+The `OPENAI_*` names describe the wire API, not an OpenAI-hosted model. Use the
+Azure deployment's key, not a key issued by the DeepSeek website. Never put the
+key in `.env.example`, the browser, the payment worker, chat, or version control.
+Restrict each private file with `chmod 600 .env.api .env.service-agent`.
+The client never reads `.env` files implicitly; pass a validated process config
+to `createAzureModelClient(config)`. Node can load a selected file with
+`--env-file=.env.api`. Existing app entry points remain disabled.
+
+After building, check configuration without contacting Azure:
+
+```sh
+node --env-file=.env.api packages/config/dist/cli.js api
+node --env-file=.env.service-agent packages/config/dist/cli.js service-agent
+```
+
+Call `client.generate({ instructions, input, promptVersion, schemaVersion,
+validator })` from server-side code only. `validator` must implement `safeParse`
+(for example a strict Zod schema). Output remains untrusted; this client cannot
+grant policy, sign payments, or mark a job settled. Calls have bounded input,
+output tokens, response bytes, and an overall deadline. Errors omit provider
+bodies and credentials; no retries occur automatically. Usage is `null` when
+Azure omits token counts. Request extraction and provider execution wiring
+remain later S4 tasks.
+
+### Opt-in model smoke test (S0-07)
+
+`packages/llm/smoke.mjs` sends exactly one request to the supplied Azure endpoint
+and `DeepSeek-V4-Pro` deployment. It overrides the output limit to 300 tokens
+and the deadline to 30 seconds, uses a fixed synthetic mug brief, and validates
+against the existing strict product-content schema. It never retries or prints
+the key, raw output, or provider error body. The report includes token usage and
+structural/script checks only, not a claim of translation quality.
+
+Every live run needs explicit approval because Azure may charge the account.
+Do not run it until any exposed credential is rotated and `.env.example`
+contains placeholders only. With approval and a built workspace, the command is:
+
+```sh
+node --env-file=.env.api packages/llm/smoke.mjs
+```
+
+This command does not need a database, providers, or payment keys. Routine tests
+use injected transports and never run the live command.
+
+### Request extraction and selected-provider execution (SC-16)
+
+The server-side integration is now connected, but production startup, durable
+permissions and paid execution remain disabled:
+
+- `apps/api/src/model-requests.ts` exports `extractServiceRequest` and
+  `collectLocalModelOffers`. One model call classifies the goal as supported,
+  needing one clarification, or unsupported. The coordinator preserves the
+  original brief and caller-supplied job/buyer/product/deadline fields, then
+  hashes the content input. The model cannot set payment or permission fields.
+- Supported requests use the existing pinned loopback quote path with the
+  caller's explicit fixture policy. Quotes and cheapest-offer selection are
+  deterministic and do not invoke provider models. Clarification/unsupported
+  outcomes stop before provider contact; no negotiation loop exists.
+- `apps/service-agent/src/model-content.ts` exports
+  `createProviderContentGenerator(providerId, model)`. Inject it through
+  `startLocalFixture(bootstrap, { contentGenerator, requestTimeoutMs: 35000 })`
+  only for separately approved local model integration. Default fixtures
+  remain synthetic and do not load model credentials.
+- The selected provider generates only after authenticated ACCEPT validation
+  and exact configured-offer matching. The model receives only product ID and
+  brief, not buyer policy, accepted prices, destinations or agreement metadata.
+  Result schema, product ID, input hash and deadlines are checked; signed
+  deliveries retain deterministic agreement/input/provider bindings.
+- For model-capable loopback delivery, call
+  `deliverLocalFixture(client, acceptance, registry, buyerPrivateKey, 35000)`.
+  The original default stays at 2000 ms. Transport/server limits are trusted
+  caller settings, not values from model output or provider cards.
+- Concurrent exact retries share generation; success and failure remain cached
+  in this process, with no automatic model retry. This memory-only behavior is
+  **not restart-safe provider task persistence**. A signed delivery is neither
+  quality approval nor permission to pay.
+
+The normal local integration test uses one extraction call and one selected
+provider call, both through fake model transports. No new live Azure calls
+were made for SC-16. Existing independent-process fixture demos remain passing;
+the new injected-model tests use two loopback provider servers in one test
+process. Financial reservation, ownership, replay persistence, recovery and
+production integration still require their S2/S3/S4 tasks and approvals.
+
 ## Status
 
 Local foundation only. The TypeScript workspace, strict commerce contracts,

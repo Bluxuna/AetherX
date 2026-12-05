@@ -74,6 +74,36 @@ For Georgian product explanations, open `aetherx-agentic-payments.ka.md` and use
 
 ## Status and Important Boundaries
 
+- S4 model integration (2026-12-05T20:29:17Z): SC-16 connects API request
+  classification to deterministic local quotes and authenticated selected-
+  provider generation. [Offline integration evidence](foundation-evidence.md#offline-model-request-and-provider-integration-s4-02s4-07)
+  records strict schemas, content hashing, output checks and memory-only retry
+  behavior. `pnpm check`: 683 passed, 12 DB skips, 22 files. No new live model
+  call or payment occurred; production startup and durable permissions remain
+  disabled. Integration portions of S4-02–S4-07 are IN_REVIEW, not complete.
+
+- S0-07 live smoke (2026-12-05T20:20:50Z): after user cleanup and explicit
+  instruction to proceed, the one SC-15 Azure request passed. `DeepSeek-V4-Pro`
+  returned strict bilingual JSON in 2002 ms with 100 input / 87 output tokens.
+  [Live evidence](foundation-evidence.md#successful-azure-model-smoke-s0-07)
+  records scope and limits. `pnpm check`: 641 passed, 12 DB tests skipped.
+  S0-07/S4-01 remain IN_REVIEW; human quality, model snapshot and integration
+  are not verified. The one-request allowance is consumed. The example now
+  contains placeholders; prior exposure history is preserved and rotation is
+  not verified. Older zero-request/blocked-test statements below are historical.
+
+- S0-07 smoke (2026-12-05T20:18:37Z): SC-15 authorizes one capped Azure request,
+  but **zero live requests were sent**. The runner is implemented and offline
+  checks pass. A non-placeholder model key was found in tracked `.env.example`;
+  the existing configuration test emitted it in failure output. Do not copy it
+  into evidence. Credential rotation and approved placeholder restoration are
+  required before the live test (B-08). `.env.api` and `.env.service-agent`
+  permissions were restricted from `0664` to `0600` without changing contents.
+  [Smoke evidence](foundation-evidence.md#azure-smoke-runner-and-credential-blocker-s0-07)
+  distinguishes passing targeted checks from the blocked full suite.
+
+- Azure/DeepSeek client (2026-12-05T20:11:57Z): SC-14 adds an uncommitted offline `packages/llm` Chat Completions adapter and configuration for the user-supplied Azure endpoint and `DeepSeek-V4-Pro` deployment. [Client evidence](foundation-evidence.md#offline-azuredeepseek-model-client-s4-01) and [README configuration](../README.md#azure-deepseek-client-configuration-offline-implementation) explain setup. `pnpm check`: 632 passed, 12 DB tests skipped. S4-01 is IN_REVIEW, not complete; no key was read or live request sent, and app entry points remain disabled. S0-07 compatibility/quality and S0-09 pinning remain pending. Local Git now contains PR #15 at `266e4d7`; older PR #15 branch/uncommitted records are historical and no new CI acceptance is claimed.
+
 - S2-01/S3-03 (2026-12-05T19:41:52Z): under [SC-13](sprints.md#scope-changes-and-follow-up-work), on the same branch, `packages/db` adds PostgreSQL migrations, exact `u64` money columns, financial constraints, and per-process roles. These are tested against actual PostgreSQL 18.7, and CI now runs a pinned PostgreSQL service ([persistence evidence](persistence-evidence.md)). `infra/compose.yaml` keeps the worker on internal networks with a CONNECT proxy allowlisted to the Devnet RPC; the Docker isolation check passed 25/25 ([network evidence](settlement-evidence.md#restricted-network-access-infracomposeyaml)). S2-01 and S3-03 are IN_REVIEW and complete on merge. `pnpm check` 582 passed with the database (570 passed, 12 skipped without it). No Devnet contact, broadcast, or worker startup. Counts stay 17/96 and 0/8.
 - S3 (2026-12-05T19:23:24Z): S3-02/S3-04 completed through PR #14 at `e6ba8e6` (PR/main CI passed), giving 17/96 (Giorgi 7/48, Nini 10/48), 0/8 gates. S3-03 is IN_PROGRESS on `nini/s3-03-payment-worker` under [SC-12](sprints.md#scope-changes-and-follow-up-work): payment-key loading, the only (narrow) signing path, and isolation tests ([evidence](settlement-evidence.md#s3-03--payment-worker-isolation)); database and network restriction remain. No broadcast or live RPC.
 - S3-02/S3-04 (2026-12-05T19:09:39Z): `nini/s3-02-s3-04-narrow-transfer` from `main` at `ae668a7` adds offline network/account checks and narrow `transferChecked` + memo construction with byte-level inspection in `packages/solana` under [SC-11](sprints.md#scope-changes-and-follow-up-work) ([evidence](settlement-evidence.md)). Both IN_REVIEW; no signing, keys, live RPC, or broadcast. Counts stay 15/96 and 0/8.

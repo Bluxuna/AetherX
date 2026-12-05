@@ -41,7 +41,32 @@ const VARIABLES = {
       return valid ? undefined : "must be a postgres:// or postgresql:// URL with a database name";
     }
   },
-  OPENAI_API_KEY: { sensitivity: "secret", check: () => undefined },
+  OPENAI_API_KEY: {
+    sensitivity: "secret",
+    check: (value) => value.length <= 4096 && !/[\r\n]/.test(value)
+      ? undefined : "must be a single-line key of at most 4096 characters"
+  },
+  OPENAI_CHAT_COMPLETIONS_URL: {
+    sensitivity: "redacted",
+    check: (value) => {
+      const url = parseUrl(value);
+      return url !== undefined && url.protocol === "https:" &&
+        /^[a-z0-9-]+\.services\.ai\.azure\.com$/.test(url.hostname) &&
+        url.pathname === "/openai/v1/chat/completions" && !url.port &&
+        !url.username && !url.password && !value.includes("?") && !value.includes("#")
+        ? undefined : "must be an Azure HTTPS /openai/v1/chat/completions URL without credentials, non-default port, query or fragment";
+    }
+  },
+  LLM_TIMEOUT_MS: {
+    sensitivity: "public",
+    check: (value) => /^(0|[1-9][0-9]*)$/.test(value) && Number(value) >= 100 && Number(value) <= 120000
+      ? undefined : "must be an integer from 100 to 120000"
+  },
+  LLM_MAX_OUTPUT_TOKENS: {
+    sensitivity: "public",
+    check: (value) => /^[1-9][0-9]*$/.test(value) && Number(value) <= 4096
+      ? undefined : "must be an integer from 1 to 4096"
+  },
   OPENAI_MODEL: {
     sensitivity: "public",
     // Public values are printed in readiness reports, so refuse a pasted API key.
@@ -97,13 +122,17 @@ export const SECRET_VARIABLES: readonly VariableName[] =
 export const PROCESS_PROFILES = {
   api: {
     required: [
-      "DATABASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL", "DEMO_CREDENTIAL",
+      "DATABASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL",
+      "OPENAI_CHAT_COMPLETIONS_URL", "LLM_TIMEOUT_MS", "LLM_MAX_OUTPUT_TOKENS", "DEMO_CREDENTIAL",
       "SOLANA_NETWORK", "SOLANA_RPC_URL", "SOLANA_GENESIS_HASH", "SOLANA_TEST_MINT"
     ],
     forbidden: ["PAYMENT_KEY_FILE"]
   },
   "service-agent": {
-    required: ["DATABASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL"],
+    required: [
+      "DATABASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL",
+      "OPENAI_CHAT_COMPLETIONS_URL", "LLM_TIMEOUT_MS", "LLM_MAX_OUTPUT_TOKENS"
+    ],
     forbidden: ["PAYMENT_KEY_FILE", "DEMO_CREDENTIAL"]
   },
   "payment-worker": {
@@ -111,7 +140,7 @@ export const PROCESS_PROFILES = {
       "DATABASE_URL", "SOLANA_NETWORK", "SOLANA_RPC_URL", "SOLANA_GENESIS_HASH",
       "SOLANA_TEST_MINT", "PAYMENT_KEY_FILE"
     ],
-    forbidden: ["OPENAI_API_KEY", "DEMO_CREDENTIAL"]
+    forbidden: ["OPENAI_API_KEY", "OPENAI_CHAT_COMPLETIONS_URL", "DEMO_CREDENTIAL"]
   }
 } as const satisfies Record<string, { required: readonly VariableName[]; forbidden: readonly VariableName[] }>;
 
