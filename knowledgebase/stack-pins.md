@@ -34,10 +34,11 @@ Evidence: `pnpm check` on `main` (457 tests, nine files) and the GitHub Actions 
 | Agent transport | `@a2a-js/sdk` | `1.3.0` (A2A protocol `1.0`, JSON-RPC binding) | `apps/api`, `apps/service-agent`; local A2A tests and S0-06 spike |
 | JWT (transitive) | `jose` | `6.3.0` | Only runtime dependency of the A2A SDK |
 | HTTP server | `node:http` / `node:https` | built in | Local A2A providers, session routes, pinned HTTPS transport |
+| Solana client | `@solana/kit` / `@solana-program/token` / `@solana-program/memo` | `8.6.0` / `0.18.0` / `0.16.0` | `packages/solana` network checks and narrow transfer construction (S3-02/S3-04, offline tests since 2026-12-05T19:09:39Z); live use is the S0-08 spike below |
 
 ## Tested in a spike only
 
-Evidence: [S0-06](spike-evidence.md#s0-06--independent-a2a-communication) (11/11) and [S0-08](spike-evidence.md#s0-08--devnet-test-token-settlement) (6/6 on Devnet, plus local rehearsal and `solana confirm`). Product packages must add these exact versions when they start using them (for example `packages/solana` in S3).
+Evidence: [S0-06](spike-evidence.md#s0-06--independent-a2a-communication) (11/11) and [S0-08](spike-evidence.md#s0-08--devnet-test-token-settlement) (6/6 on Devnet, plus local rehearsal and `solana confirm`). Product packages must add these exact versions when they start using them. `packages/solana` added Kit, token, and memo on 2026-12-05T19:09:39Z (S3-02/S3-04); `system` stays spike-only.
 
 | Area | Package or value | Version | Notes |
 | --- | --- | --- | --- |

@@ -84,7 +84,20 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
-  packages/solana: {}
+  packages/solana:
+    dependencies:
+      '@aetherx/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@solana-program/memo':
+        specifier: 0.16.0
+        version: 0.16.0(@solana/kit@8.6.0)
+      '@solana-program/token':
+        specifier: 0.18.0
+        version: 0.18.0(@solana/kit@8.6.0)
+      '@solana/kit':
+        specifier: 8.6.0
+        version: 8.6.0(typescript@5.9.3)
 
   packages/test-support:
     dependencies:
