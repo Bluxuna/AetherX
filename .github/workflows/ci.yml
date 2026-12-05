@@ -12,9 +12,12 @@ on:
 permissions:
   contents: read
 
+# Pull requests share one group per branch, so superseded runs are cancelled.
+# Pushes get one group per commit: GitHub cancels queued runs within a group
+# even without cancel-in-progress, so a shared group could skip a main commit.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:

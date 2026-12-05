@@ -5,6 +5,8 @@ export const COMMERCE_EXTENSION = "urn:aetherx:commerce:v1" as const;
 export const DEVNET_GENESIS_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1" as const;
 export const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as const;
 export const MAX_MESSAGE_BYTES = 65_536;
+/** Bounds how long a signed envelope stays usable before durable replay checks exist (S2-06). */
+export const MAX_ENVELOPE_LIFETIME_MS = 10 * 60_000;
 export const U64_MAX = 18_446_744_073_709_551_615n;
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/);
@@ -117,7 +119,8 @@ export const receiptSchema = z.strictObject({
   network: z.literal("devnet"),
   signature: transactionSignatureSchema,
   payment: paymentTermsSchema,
-  slot: z.string().regex(/^(0|[1-9][0-9]{0,19})$/),
+  slot: z.string().regex(/^(0|[1-9][0-9]{0,19})$/)
+    .refine((value) => /^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) <= U64_MAX, "Slot exceeds u64"),
   commitment: z.enum(["confirmed", "finalized"]),
   verifiedAt: timestamp
 });
@@ -154,6 +157,9 @@ export const envelopeSchema = z.discriminatedUnion("kind", [
   }
   if (Date.parse(envelope.expiresAt) <= Date.parse(envelope.issuedAt)) {
     context.addIssue({ code: "custom", message: "Envelope expiry must follow issue time" });
+  }
+  if (Date.parse(envelope.expiresAt) - Date.parse(envelope.issuedAt) > MAX_ENVELOPE_LIFETIME_MS) {
+    context.addIssue({ code: "custom", message: "Envelope lifetime exceeds the 10-minute maximum" });
   }
   if (envelope.kind === "REQUEST" && envelope.senderId !== envelope.payload.buyerId) {
     context.addIssue({ code: "custom", message: "Request sender must be buyer" });

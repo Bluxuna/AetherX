@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  COMMERCE_EXTENSION, MAX_ENVELOPE_LIFETIME_MS, MAX_JSON_DEPTH, assertEnvelopeMatchesAgreement,
   MAX_MESSAGE_BYTES, U64_MAX, UnsupportedVersionError, addressSchema, agreementSchema,
   amountSchema, canonicalBytes, commerceJsonSchemas, createAgreementNonce, deliverySchema,
   hashAgreement, parseAgreement, parseEnvelope, parseStrictJson, receiptSchema,
@@ -71,6 +72,14 @@ describe("bounded commerce schemas", () => {
     expect(() => parseEnvelope({ ...envelope, senderId: "impostor" })).toThrow();
     expect(() => parseEnvelope({ ...envelope, recipientId: "other-buyer" })).toThrow();
     expect(() => parseEnvelope({ ...envelope, expiresAt: envelope.issuedAt })).toThrow();
+  });
+
+  it("bounds envelope lifetime to the 10-minute maximum", () => {
+    const envelope = offerEnvelopeFixture(); // issued 13:00:00, expires 13:10:00
+    expect(MAX_ENVELOPE_LIFETIME_MS).toBe(600_000);
+    expect(parseEnvelope(envelope).expiresAt).toBe("2026-12-05T13:10:00Z");
+    expect(() => parseEnvelope({ ...envelope, expiresAt: "2026-12-05T13:10:01Z" })).toThrow("10-minute");
+    expect(() => parseEnvelope({ ...envelope, expiresAt: "2099-01-01T00:00:00Z" })).toThrow("10-minute");
   });
 
   it("requires ordered deadlines and a strong nonce representation", () => {
@@ -186,6 +195,15 @@ describe("strict raw JSON", () => {
     expect(() => parseStrictJson(JSON.stringify("ქ".repeat(MAX_MESSAGE_BYTES)))).toThrow("byte limit");
     expect(() => parseStrictJson("[".repeat(34) + "0" + "]".repeat(34))).toThrow("depth limit");
   });
+
+  it("accepts exactly the documented maximum nesting depth", () => {
+    const nested = (levels: number, inner: string) => "[".repeat(levels) + inner + "]".repeat(levels);
+    expect(MAX_JSON_DEPTH).toBe(32);
+    expect(() => parseStrictJson(nested(32, "0"))).not.toThrow();
+    expect(() => parseStrictJson(nested(31, '{"a":1}'))).not.toThrow();
+    expect(() => parseStrictJson(nested(33, ""))).toThrow("depth limit");
+    expect(() => parseStrictJson(nested(32, "{}"))).toThrow("depth limit");
+  });
 });
 
 describe("Ed25519 commerce envelopes", () => {
@@ -258,5 +276,94 @@ describe("Ed25519 commerce envelopes", () => {
       ...acceptance,
       payload: { ...acceptance.payload, agreementHash: hashAgreement(agreementFixture()).hash }
     }, privateKey).envelope.kind).toBe("ACCEPT");
+  });
+});
+
+describe("binding envelopes to an accepted agreement", () => {
+  const agreement = agreementFixture();
+  const hash = hashAgreement(agreement).hash;
+  const base = {
+    protocolVersion: "1", extension: COMMERCE_EXTENSION, messageId: "m-1", jobId: "job-1", offerVersion: 1,
+    issuedAt: "2026-12-05T13:00:00Z", expiresAt: "2026-12-05T13:05:00Z", nonce: "aa".repeat(32)
+  } as const;
+  const delivery = (overrides: Record<string, unknown> = {}) => parseEnvelope({
+    ...base, kind: "DELIVER", senderId: "provider-a", recipientId: "buyer-1",
+    payload: {
+      jobId: "job-1", providerId: "provider-a", offerVersion: 1, agreementHash: hash,
+      inputHash: agreement.inputHash, outputSchemaVersion: "product-content:v1",
+      result: { productId: "sample-product", ka: "აღწერა", en: "Description" }
+    },
+    ...overrides
+  });
+  const receipt = (senderId: string, recipientId: string, payment = agreement.payment) => parseEnvelope({
+    ...base, kind: "RECEIPT", senderId, recipientId,
+    payload: {
+      jobId: "job-1", agreementHash: hash, network: "devnet", signature: "1".repeat(64), payment,
+      slot: "1", commitment: "finalized", verifiedAt: "2026-12-05T13:01:00Z"
+    }
+  });
+
+  it("accepts messages between the agreement parties in the right direction", () => {
+    expect(() => assertEnvelopeMatchesAgreement(delivery(), agreement)).not.toThrow();
+    expect(() => assertEnvelopeMatchesAgreement(receipt("buyer-1", "provider-a"), agreement)).not.toThrow();
+    expect(() => assertEnvelopeMatchesAgreement(offerEnvelopeFixture(), agreement)).not.toThrow();
+  });
+
+  it("rejects outsiders and reversed directions that the schema alone allows", () => {
+    expect(() => assertEnvelopeMatchesAgreement(delivery({ recipientId: "someone-else" }), agreement))
+      .toThrow("sender or recipient");
+    expect(() => assertEnvelopeMatchesAgreement(receipt("random-party", "provider-a"), agreement))
+      .toThrow("sender or recipient");
+    expect(() => assertEnvelopeMatchesAgreement(receipt("provider-a", "buyer-1"), agreement))
+      .toThrow("sender or recipient");
+  });
+
+  it("rejects envelopes for another job, version, agreement hash, or payment terms", () => {
+    expect(() => assertEnvelopeMatchesAgreement(delivery(), { ...agreement, offerVersion: 2 }))
+      .toThrow("offer version");
+    expect(() => assertEnvelopeMatchesAgreement(delivery(), { ...agreement, agreementNonce: "12".repeat(32) }))
+      .toThrow("agreement hash");
+    expect(() => assertEnvelopeMatchesAgreement(
+      receipt("buyer-1", "provider-a", { ...agreement.payment, amount: "2500001" }), agreement
+    )).toThrow("payment terms");
+  });
+
+  it("rejects offers whose terms differ from the accepted agreement", () => {
+    const changed = offerEnvelopeFixture();
+    if (changed.kind !== "OFFER") throw new Error("Fixture kind mismatch");
+    changed.payload.payment.amount = "9999999999";
+    expect(() => assertEnvelopeMatchesAgreement(parseEnvelope(changed), agreement)).toThrow("Offer terms differ");
+  });
+
+  it("binds requests by content, not by the later offer version", () => {
+    const request = (overrides: Record<string, unknown> = {}, offerVersion = 1) => parseEnvelope({
+      ...base, offerVersion, kind: "REQUEST", senderId: "buyer-1", recipientId: "provider-a",
+      payload: {
+        jobId: "job-1", buyerId: "buyer-1", serviceId: "product-content", productId: agreement.productId,
+        brief: "Bilingual product description", inputHash: agreement.inputHash,
+        outputSchemaVersion: "product-content:v1", deliveryDeadline: agreement.deliveryDeadline, ...overrides
+      }
+    });
+    expect(() => assertEnvelopeMatchesAgreement(request(), agreement)).not.toThrow();
+    expect(() => assertEnvelopeMatchesAgreement(request({}, 7), agreement)).not.toThrow();
+    expect(() => assertEnvelopeMatchesAgreement(request({ productId: "other-product" }), agreement))
+      .toThrow("Request terms differ");
+    expect(() => assertEnvelopeMatchesAgreement(request({ deliveryDeadline: "2026-12-05T13:59:00Z" }), agreement))
+      .toThrow("Request terms differ");
+  });
+
+  it("rejects deliveries for another product", () => {
+    const other = delivery();
+    if (other.kind !== "DELIVER") throw new Error("Fixture kind mismatch");
+    other.payload.result.productId = "other-product";
+    expect(() => assertEnvelopeMatchesAgreement(other, agreement)).toThrow("product");
+  });
+});
+
+describe("receipt bounds", () => {
+  it("limits the slot to u64", () => {
+    expect(receiptSchema.shape.slot.safeParse(U64_MAX.toString()).success).toBe(true);
+    expect(receiptSchema.shape.slot.safeParse((U64_MAX + 1n).toString()).success).toBe(false);
+    expect(receiptSchema.shape.slot.safeParse("99999999999999999999").success).toBe(false);
   });
 });

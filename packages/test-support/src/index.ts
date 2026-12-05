@@ -85,7 +85,9 @@ export function providerRegistryFixture(
 
 /** Fresh public fixture terms for the offline agreement demo; no accounts exist. */
 export function selectionScenarioFixture(now: Date) {
-  const timestamp = (delta: number) => new Date(now.getTime() + delta).toISOString().replace(".000Z", "Z");
+  // Protocol timestamps have whole-second precision; drop any milliseconds in `now`.
+  const timestamp = (delta: number) =>
+    new Date(Math.floor((now.getTime() + delta) / 1000) * 1000).toISOString().replace(".000Z", "Z");
   const { protocolVersion: _protocolVersion, agreementNonce: _nonce, ...base } = agreementFixture();
   void _protocolVersion;
   void _nonce;

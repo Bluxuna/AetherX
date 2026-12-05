@@ -158,6 +158,10 @@ Counts remain 0/96 accepted numbered tasks and 0/8 gates.
   `pnpm build`: `success`, `changed-terms`, `no-offers`, and `wrong-signature`.
   Identity keys are ephemeral and never printed or persisted. The runner is
   separate from disabled application entry points and imports compiled modules.
+- Later move (branch `nini/review-main`, 2026-12-05T14:41:12Z): the runner is now
+  `apps/api/demo-agreements.mjs` and its tests are
+  `apps/api/tests/agreements.test.ts`. The paths below record the original
+  verification.
 
 ### Verification and review
 

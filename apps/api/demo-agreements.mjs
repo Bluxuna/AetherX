@@ -3,13 +3,13 @@ import process from "node:process";
 import {
   COMMERCE_EXTENSION, createProviderRegistry, PROTOCOL_VERSION, signEnvelope
 } from "@aetherx/protocol";
-import { selectOffer } from "../../apps/api/dist/offer-selection.js";
-import { acceptSelectedOffer } from "../../apps/api/dist/acceptance.js";
-import { providerRegistryFixture, selectionScenarioFixture } from "./dist/index.js";
+import { selectOffer } from "./dist/offer-selection.js";
+import { acceptSelectedOffer } from "./dist/acceptance.js";
+import { providerRegistryFixture, selectionScenarioFixture } from "@aetherx/test-support";
 
 const scenario = process.argv[2] ?? "success";
 if (!["success", "no-offers", "changed-terms", "wrong-signature"].includes(scenario)) {
-  process.stderr.write("Usage: node packages/test-support/demo-agreements.mjs [success|no-offers|changed-terms|wrong-signature]\n");
+  process.stderr.write("Usage: node apps/api/demo-agreements.mjs [success|no-offers|changed-terms|wrong-signature]\n");
   process.exitCode = 1;
 } else {
   const now = new Date();

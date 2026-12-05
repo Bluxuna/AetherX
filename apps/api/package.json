@@ -6,5 +6,8 @@
   "dependencies": {
     "@aetherx/domain": "workspace:*",
     "@aetherx/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@aetherx/test-support": "workspace:*"
   }
 }
