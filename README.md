@@ -15,9 +15,13 @@ provider processes using the official JavaScript SDK, selects a signed offer,
 and receives a signed synthetic bilingual result.
 
 The API, dashboard, service-agent runtime, database, model adapter, and payment
-worker production entry points remain disabled skeletons. A2A transport exists
-only for loopback fixtures; login, durable budget controls, RPC verification,
-transactions, and a user-facing workflow do not exist yet.
+worker production entry points remain disabled skeletons. The loopback demo runs
+locally; a separate pinned HTTPS SDK adapter now has offline security tests but
+has not contacted a live provider. Session authentication and injectable HTTP
+login/session/logout handlers have offline and loopback integration tests, but
+production startup and durable session storage are not wired.
+Durable budget controls, RPC verification, transactions, and a user-facing
+workflow do not exist yet.
 
 Start with [knowledgebase/init.md](knowledgebase/init.md), then read the
 [backlog](knowledgebase/sprints.md) and [repository instructions](AGENTS.md).
@@ -126,7 +130,7 @@ startup is enabled. Do not expose these providers publicly.
 
 | Path | Current purpose |
 | --- | --- |
-| `apps/api/` | Disabled production HTTP API; offline selection/acceptance and local A2A coordinator demo. |
+| `apps/api/` | Disabled production HTTP API; offline selection/acceptance, local A2A demo, protected HTTPS adapter, and injected session authentication core. |
 | `apps/service-agent/` | Disabled production entry point; IPC-only loopback fixture providers with distinct identities. |
 | `apps/payment-worker/` | Disabled settlement boundary; no key loading or signing. |
 | `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
@@ -195,6 +199,11 @@ It pins public identity keys, canonical endpoints, capabilities, and asset/
 destination terms. Its metadata checks are not an A2A card parser. The local
 adapter separately validates SDK cards, rejects redirects, and restricts fetches
 to pinned loopback URLs. Non-local discovery and DNS/network protection remain
+outside the fixture adapter. `apps/api/src/provider-transport.ts` supplies a
+separate protected HTTPS adapter with connection-time DNS checks, redirect
+rejection, pinned cards, TLS verification enabled, and bounded I/O. Its non-local
+tests inject DNS and request implementations; no live TLS/provider verification
+or production startup has occurred. Infrastructure egress controls remain
 future work. Matching registry terms does not authorize spending.
 
 Mainnet and real funds are prohibited. The approved initial batch excludes live
@@ -202,6 +211,32 @@ model calls, wallet setup, Devnet transactions, pushes, publication, and
 deployment. Unknown payments must never trigger blind repayment.
 
 ## Verification and next work
+
+Current uncommitted session/transport branch passes `pnpm check` with **457 tests**.
+`apps/api/src/session-routes.ts` provides `POST /auth/login`,
+`GET`/`HEAD /auth/session`, and `POST /auth/logout`, with bounded JSON requests,
+body deadlines, strict paths/methods, no-store responses, and session/CSRF guards.
+Tests run these handlers on ephemeral loopback HTTP servers with temporary stores.
+Node HTTPS rejection tests additionally prove forbidden DNS answers are rejected
+by the real request implementation before connecting. See
+[HTTP integration evidence](knowledgebase/foundation-evidence.md#local-session-http-integration-and-node-https-rejection-sc-09).
+Production startup, durable storage, login rate limiting, and real-provider/TLS
+smoke verification remain deferred; S1-07/S2-02 stay IN_REVIEW.
+
+The earlier uncommitted S2-02 session-core check passed with **421 tests**
+(84 new session cases above the transport baseline). See
+[session evidence](knowledgebase/foundation-evidence.md#offline-demo-session-core-s2-02).
+`apps/api/src/sessions.ts` provides credential checks, hash-only session storage,
+expiry/logout, secure HttpOnly cookies, and Origin/CSRF guards through injected
+storage. Temporary storage exists only in tests. Production routes, durable
+storage, login rate limits, and browser integration remain deferred; S2-02 is
+IN_REVIEW, not complete. Existing S1-07/S0 changes are preserved.
+
+The earlier uncommitted S1-07 transport check passed with **337 tests**
+(91 new offline transport cases). See
+[transport evidence](knowledgebase/foundation-evidence.md#pinned-https-provider-transport-s1-07).
+S1-07 remains IN_REVIEW pending review/merge/acceptance; no live endpoint,
+model, wallet, payment, commit, or push was performed.
 
 Current local `main` at PR #8 merge `730f624` passed `pnpm check` with 246 tests
 on 2026-12-05. The backlog records ten technically complete tasks under the
