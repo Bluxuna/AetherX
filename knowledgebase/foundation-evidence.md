@@ -1,11 +1,11 @@
 # Local Foundation — Implementation and Verification Evidence
 
 **Originally recorded at UTC:** 2026-12-05T13:10:52Z.
-**Updated at UTC:** 2026-12-05T13:35:16Z.
+**Updated at UTC:** 2026-12-05T13:48:41Z.
 **Branch:** `main`; source branch `giorgi/foundation-protocol`.
 **Commits:** Foundation `26fb8cfaa1b635778d8df6f0b0b40d6567ddb7b5`; PR #1 merge `270251135250195aade80ad3c06c31aac4c4d25d`.
 **Actor:** OpenCode working for Giorgi (Person 0).
-**Status:** Implemented, locally verified before push, and merged into `main`; recorded Nini cross-review and shared-branch verification remain pending. No task or sprint gate is accepted. This documentation update is uncommitted.
+**Status:** Implemented and merged into `main`; local shared-branch checks and GitHub CI results are recorded. Nini's foundation code review remains pending. No task or sprint gate is accepted. This documentation update is uncommitted.
 
 ## Merge status
 
@@ -26,9 +26,23 @@ at `a3a02eb`, Node.js `24.14.0` and pnpm `8.15.0`, frozen install, `pnpm check`
 (64 passed, 0 failed), and `pnpm audit` (no known vulnerabilities) passed. See
 the sprint readiness section. Nini's code review is still not recorded.
 
-The six implemented tasks remain `IN_REVIEW` until review evidence and checks
-on merged `main` are recorded. Counts remain 0/96 accepted tasks and 0/8 gates.
+The six implemented foundation tasks remain `IN_REVIEW` until Nini's code review
+is recorded; shared-branch checks are now available. Counts remain 0/96 accepted tasks and 0/8 gates.
 The agent made no commit, push, deployment, model call, or payment operation.
+
+### Later CI merge and review
+
+At 2026-12-05T13:48:41Z, local `main` and `origin/main` identify PR #2 merge
+`375dd122653bbdce5a9a6fa0d57cd835801da238`, containing Nini's CI commit
+`a829f3d12d3c4102184bb9bba94cc07974a147b8`. Read-only GitHub API lookups
+independently confirmed successful [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47526743368)
+and [merged-main CI](https://github.com/Bluxuna/AetherX/actions/runs/47526760670).
+OpenCode reviewed the CI diff for Giorgi and found no blocking CI code defect.
+The stale tracking finding is corrected by this documentation update.
+Full evidence and acceptance limits are in the sprint
+[S1-12 CI review record](sprints.md#s1-12-ci-verification-and-review).
+This CI review is not Nini's review of the foundation. No local application tests
+were rerun and no new workflow run was triggered.
 
 ## First push recheck
 
@@ -174,9 +188,10 @@ upgraded. A future toolchain change belongs to coordinated foundation work.
 
 ## Remaining limits and handoff
 
-1. The foundation is merged. Record Nini's review and run checks on merged
-   `main` before acceptance. All claimed tasks remain unchecked and in review;
-   pre-push validation and merge are not shared-branch acceptance.
+1. The foundation is merged and shared-branch checks passed. Record Nini's
+   foundation code review before acceptance. S1-12 CI review and GitHub runs
+   passed, but its sprint prerequisite or explicit early-acceptance exception
+   remains pending. All claimed tasks remain unchecked and in review.
 2. Confirm S0 team capacity, schedule, full rules, scenario, user feedback, and
    any separate model/Devnet permissions. No requirements or approvals were invented.
 3. The first local output contract uses `product-content:v1`, bounded `ka`/`en`
