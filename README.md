@@ -397,7 +397,16 @@ statuses, never treating a missing status as non-payment (S3-07). It never
 rebuilds an attempt by itself: one ends only on conclusive evidence, and a new
 one needs fresh authorization that only the API can record (S3-08); all
 complete, tested with fake RPCs, nothing sent. The signing authorization itself
-is serialized with policy revocation on the policy row lock (S2-09, in review). See
+is serialized with policy revocation on the policy row lock (S2-09, complete).
+Every job state change now writes its timeline event in the same transaction,
+and durable work items use fenced leases with no transaction open during
+external calls (S2-10, in review). A reservation is released only before the
+signing authorization or after conclusive non-execution, never while a payment
+may still execute (S2-11, in review). Durable demo sessions, owner checks on
+every API operation, policies with database-owned revisions, immutable
+agreements, message replay checks, stable provider tasks, and atomic budget
+reservation are in review too (S2-02–S2-08), with combined durability tests
+(S2-12). See
 [settlement evidence](knowledgebase/settlement-evidence.md) and
 [persistence evidence](knowledgebase/persistence-evidence.md).
 Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)

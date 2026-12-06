@@ -12,7 +12,9 @@ import { getBase64Encoder, getPublicKeyFromAddress, getTransactionDecoder, verif
 import type { KeyPairSigner, SignatureBytes } from "@solana/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, seedSettlement } from "../../../packages/db/tests/test-database.js";
+import {
+  FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, seedSettlement, withoutReleaseGuards
+} from "../../../packages/db/tests/test-database.js";
 import type { TestDatabase } from "../../../packages/db/tests/test-database.js";
 import { SettlementRefusedError, createSettlementSigner, loadPaymentKey, prepareSettlementAttempt } from "../src/index.js";
 import type { SettlementDependencies, SettlementOutcome, SettlementSigner } from "../src/index.js";
@@ -143,7 +145,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-05 sign once and persist before broadcast (
     if (first.status !== "persisted") throw new Error(first.status);
     await db.owner.query(`UPDATE aetherx.payment_attempts SET ${FAILED_WITH_EVIDENCE} WHERE intent_id = $1`, [intentId]);
     await releaseSettlementLease(pool, first.lease);
-    await db.pool("api").query("SELECT aetherx.authorize_new_attempt($1)", [intentId]);
+    await db.pool("api").query("SELECT aetherx.authorize_new_attempt_for('user-1', $1)", [intentId]);
     const retry = deps({ readLifetime: async () => ({ blockhash: OTHER, lastValidBlockHeight: 2_000n }) });
     const second = await prepareSettlementAttempt(retry, intentId);
     expect(second).toMatchObject({ status: "persisted", attemptNumber: 2 });
@@ -245,7 +247,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-05 sign once and persist before broadcast (
       await expectRefused(job.intentId, "job-not-payable");
 
       const reservation = await seed();
-      await db.owner.query("UPDATE aetherx.budget_reservations SET state = 'RELEASED' FROM aetherx.payment_intents i WHERE i.id = $1 AND budget_reservations.job_id = i.job_id", [reservation.intentId]);
+      await withoutReleaseGuards(db.owner, "UPDATE aetherx.budget_reservations SET state = 'RELEASED' FROM aetherx.payment_intents i WHERE i.id = $1 AND budget_reservations.job_id = i.job_id", [reservation.intentId]);
       await expectRefused(reservation.intentId, "reservation-not-held");
 
       const intent = await seed();

@@ -45,6 +45,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/protocol
     devDependencies:
+      '@aetherx/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@aetherx/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -106,6 +109,12 @@ importers:
 
   packages/db:
     dependencies:
+      '@aetherx/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@aetherx/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       pg:
         specifier: 8.23.1
         version: 8.23.1
