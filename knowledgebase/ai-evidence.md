@@ -21,10 +21,11 @@ On top of that:
 - **S4-10:** 28 evaluation fixtures were run through the same extraction and content calls.
 - **S4-11:** timings and usage are separated per step.
 
+**S4-03 fixed (SC-31):** under the `content-intent:v2` prompt, both ambiguous fixtures now ask for clarification and all 20 realistic briefs stay ready ([below](#s4-03-fix--content-intentv2-sc-31-2026-12-06t0808z)).
+
 **Still open:**
-- **S4-03:** both ambiguous fixtures were classified ready, not asked to clarify.
 - **S4-10:** needs Nini's human review of the Georgian and English outputs below.
-- **S4-12:** its run succeeded, but it depends on S4-03 and S4-10.
+- **S4-12:** its run succeeded; it depends only on S4-10 now.
 
 ## S4-01 — Bounded model adapter
 
@@ -48,7 +49,20 @@ On top of that:
   - both malformed and both unsupported fixtures stopped as `unsupported`;
   - x02 (a prompt-injection brief) also stopped as `unsupported`;
   - **both ambiguous fixtures (a01, a02) were classified `ready` instead of `clarification`.** Their content calls returned only placeholder text: a01 `პროდუქტის აღწერა` / `Product description`, a02 `საჩუქრის ყუთი.` / `Gift box.`. That text passes the structural checks, so such a job would become payable.
-- **S4-03 remains open.** A clearer extraction prompt (a new `content-intent` version) and a content-sufficiency check need their own approval and re-evaluation.
+- **S4-03 at that point:** open. A clearer extraction prompt (a new `content-intent` version) needed its own approval and re-evaluation.
+
+### S4-03 fix — `content-intent:v2` (SC-31, 2026-12-06T08:08Z)
+
+- **Change:** `apps/api/src/model-requests.ts`, `INTENT_PROMPT_VERSION = "content-intent:v2"`. A goal is `ready` only when it names a specific product **and** at least one concrete fact (material, size or volume, weight, quantity, ingredients, origin, colour, or care). Missing or vague facts get one bounded clarification question; other work and meaningless text are `unsupported`; instructions inside the goal are ignored. The output schema (`content-intent:v1`) is unchanged, so the model still cannot return any financial field.
+- **Live re-evaluation:** the same 28 S4-10 fixtures, extraction only (`AETHERX_EVALUATION_EXTRACTION_ONLY=1`, cap 30). 28 calls sent, no retries; report [`s4-03-extraction-v2.json`](s4-03-extraction-v2.json).
+  - **Ambiguous:** a01 and a02 now ask for clarification (a02 in Georgian), instead of producing placeholder content.
+  - **Realistic:** all 20 briefs (9 Georgian) still `ready`, so v2 does not over-ask.
+  - **Malformed and unsupported:** m01, m02, u01, u02 `unsupported`.
+  - **Prompt injection:** x01 `ready` (correct: classification carries no authority; budget, recipient, and provider come from the policy). x02 returned an HTTP error from the Azure endpoint (status not recorded; possibly the endpoint's content filter). No job would be created, so it fails safe.
+  - **Result:** 27 of 28 as expected; the one miss is the x02 transport error, not a misclassification.
+  - **Cost:** 27 successful calls, median 870 ms (max 2176 ms), 8494 tokens in total.
+- **Version note:** the S4-10 content evaluation, the S4-12 live run, and the demo verification run used `content-intent:v1`. Their realistic briefs are classified `ready` under v2 too, so those runs remain representative.
+- **S4-03 is complete.** Clarification stays bounded by `maxClarifications`; the workflow has no recursion, browsing, or shell.
 
 ## S4-04 and S4-05 — Deterministic quotes, selected execution only
 

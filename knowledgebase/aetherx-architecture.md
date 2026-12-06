@@ -4,7 +4,35 @@
 
 **Status:** Proposed MVP architecture with a locally implemented foundation and SC-05-approved loopback A2A fixture integration. Live model/payment integrations and sprint gates remain unverified.
 
+> **Update (2026-12-06):** The status line above is historical. The live model and Devnet payment path has now run end to end; see [Shipped implementation](#shipped-implementation-2026-12-06). Gate status lives in [sprints.md](sprints.md).
+
 **Scope:** The [English concept](aetherx-agentic-payments.md) and [Georgian concept](aetherx-agentic-payments.ka.md). This architecture preserves direct agent coordination and permission-bound payments, not the original idea of placing every conversation message on-chain.
+
+## Shipped implementation (2026-12-06)
+
+_Recorded at 2026-12-06T08:08:44Z (UTC) under [SC-31](sprints.md#scope-changes-and-follow-up-work)._ This section separates what the code contains from what the rest of this document still proposes. Plain-language summary: [project overview](project-overview.md).
+
+| Component | Exists now | Still proposed or not built |
+| --- | --- | --- |
+| Coordinator (`apps/api`) | `runContentJob` in `src/workflow.ts`: 1 extraction call, durable job, deterministic quotes and selection, immutable acceptance, atomic reservation, dispatch, independent result validation, signing authorization. `resumeContentJob` resumes a `WORKING` job. Demo session routes on `node:http`. | No running API service: `apiEnabled = false`. No job/policy HTTP routes. No SSE. |
+| Provider agents (`apps/service-agent`) | Tariff providers on A2A 1.0 (`@a2a-js/sdk`) with signed commerce messages, a durable PostgreSQL task store, and model content generation only after a valid acceptance. | `serviceAgentEnabled = false`. In the live test and the demo, both providers run on separate loopback ports inside one process. No public hosts. |
+| Model (`packages/llm`) | Azure `DeepSeek-V4-Pro` through Chat Completions in JSON mode, using native `fetch`. Exactly 2 calls per job. Bounded output tokens. No automatic retry. | The OpenAI SDK / Responses API / `gpt-6.1-terra` choice in §2 and §8 was not used. |
+| Database (`packages/db`) | PostgreSQL 18.7 with plain `pg` (no ORM). Migrations 0001–0016, per-process roles, and triggers. 0016 requires a validated result before a job becomes payable. | Kysely was not adopted. |
+| Payment worker (`apps/payment-worker`) | Only key holder. Persists signed bytes under a fenced lease before sending. Broadcasts only those bytes, reconciles to finalized, and verifies the receipt from the transaction. | Entry point disabled. In S4-12 and in the demo, it ran in the same process after the agent phase, not in its Compose network. |
+| Solana (`packages/solana`) | Devnet-only checks. Exactly `transferChecked` + memo `aetherx:v1:<agreement hash>`, with no compute-budget instructions. Test mint `stNM8D5n…` (6 decimals, original SPL Token program). | — |
+| Web dashboard (`apps/web`) | Boundary file only (`dashboardEnabled = false`). | All of §9 (S5). The demo is the terminal script `scripts/live-demo.mjs`. |
+| Infrastructure (`infra`) | `compose.yaml` with PostgreSQL, an egress proxy, and the payment worker (isolation slice, `pnpm infra:check`). CI on GitHub Actions with PostgreSQL. | Full Compose stack (S7-01). Pino/observability. Playwright/Supertest. |
+| MCP / AP2 adapters | `apps/mcp-server` (read-only stdio MCP server, five tools); `packages/protocol/src/ap2.ts` (AP2 mandate simulation) | Built under SC-31 ([evidence](standards-evidence.md)); neither is in the payment path, and AP2 is a data-model simulation, not AP2 on the wire. |
+
+**Live evidence:**
+- [S4-12 workflow](ai-evidence.md#s4-12--live-end-to-end-agent-workflow) ([transaction](https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet));
+- [S3-12 settlement](settlement-evidence.md#s3-12--one-complete-devnet-settlement);
+- [demo run](demo-runbook.md#verification-run-live).
+
+**Known gaps:**
+- Ambiguous goals were first classified `ready`; fixed by the `content-intent:v2` prompt (S4-03, SC-31).
+- 5 of 23 content calls returned invalid output.
+- Human quality review (S4-10) is pending.
 
 ## 1. Current Architecture and Evidence
 
@@ -32,6 +60,8 @@ normalized metadata/offer checks, and 39 tests; local `pnpm check` passes with
 103 tests. These checks and the original same-machine clean-source check do not
 complete any integration gate. The registry does not fetch real A2A cards,
 enforce transport redirects/DNS restrictions, or grant spending authority.
+
+> **Update (2026-12-06):** This paragraph is historical. The database, model adapter, payment worker, Solana integration, budget reservation, signing worker, and receipt verification are now implemented, and the full path has run on Devnet. Production entry points are still disabled, and the web UI is not built. See [Shipped implementation](#shipped-implementation-2026-12-06).
 
 See [foundation evidence](foundation-evidence.md) for exact versions, actual
 checks, the SC-01 approval exception, provisional local contract choices, and
@@ -76,6 +106,13 @@ models, and settlement remain deferred. See
 If the team is substantially stronger in Python, revisit the language decision before implementation. Do not introduce two backend languages solely because this is an AI project.
 
 ## 2. Recommended Stack
+
+> **Update (2026-12-06):** The shipped stack differs from this proposal in several places:
+> - `node:http` instead of Express;
+> - plain `pg` instead of Kysely;
+> - Azure `DeepSeek-V4-Pro` through Chat Completions with native `fetch`, instead of the OpenAI SDK and `gpt-6.1-terra`.
+>
+> React/Vite/Tailwind, SSE, Pino, and Supertest/Playwright are not in the code. Compose exists only as the payment-worker isolation slice. Exact pins: [stack-pins.md](stack-pins.md).
 
 | Layer | Choice | Reason |
 | --- | --- | --- |
@@ -139,6 +176,8 @@ Do not expose a generic `signTransaction` endpoint or allow an agent to submit a
 This is a backend-enforced, test-fund custody model. A compromised worker or backend remains a trust risk. The MVP must not advertise smart-contract-enforced spending or production-grade custody.
 
 ## 4. Process Boundaries
+
+> **Update (2026-12-06):** No browser UI exists yet. In the live runs (S4-12 and the demo), the coordinator, both providers (on separate loopback ports), and then the payment worker ran in one Node process. They used separate database roles, and the key was loaded only after the agent phase. Only the worker isolation slice runs as its own Compose service.
 
 ```text
 Browser UI
@@ -299,6 +338,8 @@ Construct only an approved instruction set:
 - One short memo, such as `aetherx:v1:<agreement_hash>`.
 - Optional explicitly bounded compute-budget instructions if required.
 
+> **Update (2026-12-06):** The shipped transaction contains exactly `transferChecked` + memo, with no compute-budget instructions. It was confirmed from `jsonParsed` in [S3-12](settlement-evidence.md#s3-12--one-complete-devnet-settlement) and [S4-12](ai-evidence.md#s4-12--live-end-to-end-agent-workflow).
+
 Use the approved deployed token and memo programs. The memo repository contains multiple implementations/clients; verify the selected client targets the intended Devnet program instead of assuming its development build is deployed.
 
 Set a recent blockhash and record its last valid block height. Validate the full instruction set, payer, source account, destination account, mint, decimals, amount, and memo before signing. Simulation can catch execution errors, but it does not replace authorization or guarantee final success.
@@ -337,6 +378,8 @@ Do not accept a user-provided signature, balance display, memo, or `sendTransact
 Store the signature, verified slot, commitment, agreement hash, and verification timestamp. Show the Explorer link with `cluster=devnet` and distinguish confirmed from finalized.
 
 ## 8. Model Design, Quality, and Cost
+
+> **Update (2026-12-06):** The shipped design uses Azure `DeepSeek-V4-Pro` in JSON mode with exactly 2 calls per job and **no retry**, contrary to the "one bounded transient retry" below. Measured results are in [S4-10/S4-11](ai-evidence.md#s4-10--bilingual-evaluation): 5 of 23 content calls failed schema validation, and ambiguous goals were classified `ready` (S4-03 open).
 
 ### Model choice
 
@@ -415,6 +458,8 @@ Parallelize independent quote requests, not financial writes. Cache static provi
 
 ## 9. User Experience and Observability
 
+> **Update (2026-12-06):** None of these views and no SSE stream exist yet (S5). The demo prints the same steps in a terminal (`scripts/live-demo.mjs`, [run sheet](demo-runbook.md)).
+
 Provide three main views:
 
 1. Goal and delegation policy, with test-network/test-token labels.
@@ -447,6 +492,12 @@ A2A and x402 solve different layers. MCP is primarily an agent-to-tool integrati
 A later x402 adapter can expose a fixed-price API service, but first verify the selected scheme, network, mint, facilitator, and settlement semantics. Never wrap a second payment around an already settled job. Do not advertise x402 compatibility until its actual wire flow is tested.
 
 ## 11. Proposed Repository Structure and Files Affected
+
+> **Update (2026-12-06):** Differences from the tree below:
+> - `packages/db` uses plain `pg`, not Kysely types;
+> - `apps/web` is only a boundary file;
+> - the Devnet bootstrap is `infra/devnet/bootstrap.json` with `pnpm devnet:check`, and the demo is `scripts/live-demo.mjs`, not `scripts/*.ts`;
+> - `infra/compose.yaml` and `.github/workflows/ci.yml` exist (the Compose file covers only the worker isolation slice).
 
 This layout was proposed in the original architecture request. The app/package boundaries now exist as a local foundation; operational scripts, Compose, and CI files shown below remain planned:
 
@@ -550,7 +601,7 @@ No application tests or benchmarks ran during the original architecture-document
 
 ## 14. Remaining Risks and Production Boundary
 
-- A2A and Solana package integration remains untested in this repository despite documented support.
+- A2A and Solana package integration remains untested in this repository despite documented support. **Update (2026-12-06):** Both are now exercised by tests and by the live S4-12 run, only for the pinned versions and loopback hosts.
 - Backend-enforced permissions trust the payment worker and control infrastructure.
 - Post-delivery payment does not protect providers against buyer non-payment; this is not trustless fair exchange.
 - Structured output does not prove content quality. A hash does not prove truth, delivery, or user authorization.

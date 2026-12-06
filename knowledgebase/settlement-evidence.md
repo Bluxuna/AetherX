@@ -599,6 +599,11 @@ After every case the test checks: at most one successful transfer, the destinati
 - **Offline tests (`packages/solana/tests/bootstrap.test.ts`, 28 cases):** the committed configuration derives exactly the S0-08 token accounts (`EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD`, `9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY`); a ready report; a non-Devnet RPC stops before any account read; provisioning steps for an empty network and for missing token accounts; eleven single-condition failures; malformed answers; twelve refused configurations.
 - **Mutation check:** 21 changes; 19 caught at once, 2 after adding tests (negative or zero-padded money, a three-account answer).
 - **Devnet check (2026-12-06T06:30:57Z, `api.devnet.solana.com`):** genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`; ready; payer 997 935 300 lamports; mint 6 decimals, supply 10 000 000; source 7 500 000; recipient 2 500 000; no failures, no provisioning steps.
+- **Minimum lowered (2026-12-06T08:02:26Z, [SC-30](sprints.md#scope-changes-and-follow-up-work)).**
+  - **Why:** after the S4-12 run (2.5 test tokens) and one demo run (0.5), the source held 2 000 000 base units, below the configured minimum of 2 500 000. The check reported not ready and blocked the demo.
+  - **Change:** `minSourceBalance` is now 500 000, the demo amount, rather than minting more tokens (another Devnet transaction). The test pinning the committed configuration and the low-balance case changed with it.
+  - **Check:** 28/28 tests pass, and a read-only `pnpm devnet:check` reports ready (source 2 000 000, recipient 8 000 000).
+  - **Larger transfers stay safe:** the 2.5-token opt-in tests (S3-12, S4-12) would now pass the bootstrap check but stop at the worker's own balance check before signing.
 
 ## S3-12 — One complete Devnet settlement
 

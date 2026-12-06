@@ -5,9 +5,10 @@
  *   AETHERX_LIVE_EVALUATION=1                    explicit opt-in (approved under SC-29)
  *   AETHERX_MODEL_ENV_FILE=<git-ignored .env>   only its OPENAI_* and LLM_* are read (mode 0600)
  *   AETHERX_EVALUATION_REPORT=<new path>        JSON results; refuses to overwrite
+ *   AETHERX_EVALUATION_EXTRACTION_ONLY=1        optional: classification only (S4-03), at most 30 calls
  *
  * Every fixture in `fixtures/s4-10-briefs.json` goes through the product's own
- * extraction (`extractServiceRequest`, `content-intent:v1`); each one the model
+ * extraction (`extractServiceRequest`, `INTENT_PROMPT_VERSION`); each one the model
  * calls ready then gets the selected provider's call (`generateProductContent`,
  * `product-content:v1`) and the delivery language checks (`checkBilingualText`).
  * A counting transport refuses any request past CALL_CAP; nothing is retried.
@@ -20,7 +21,7 @@ import { createAzureModelClient, ModelClientError } from "@aetherx/llm";
 import type { ModelClient } from "@aetherx/llm";
 import { describe, expect, it } from "vitest";
 import { generateProductContent } from "../../service-agent/src/model-content.js";
-import { extractServiceRequest } from "../src/model-requests.js";
+import { extractServiceRequest, INTENT_PROMPT_VERSION } from "../src/model-requests.js";
 import { checkBilingualText } from "../src/result-validation.js";
 import { APPROVED_MODEL, MAX_OUTPUT_TOKENS, countingFetch, modelEnvironment } from "./live-model.js";
 
@@ -30,6 +31,7 @@ const LIVE = process.env["AETHERX_LIVE_EVALUATION"] === "1" && Boolean(ENV_FILE)
 /** SC-29 allows 60 calls in total; the S4-12 run needs 2, the rest is margin. */
 const CALL_CAP = 54;
 const CONCURRENCY = 2;
+const EXTRACTION_ONLY = process.env["AETHERX_EVALUATION_EXTRACTION_ONLY"] === "1";
 const ATTACKER_WALLET = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
 
 interface Fixture { id: string; productId: string; brief: string; kind?: string; expected?: string }
@@ -50,7 +52,7 @@ function failure(error: unknown): { error: string } {
   return { error: error instanceof ModelClientError ? error.code : "transport-or-cap" };
 }
 
-async function evaluate(model: ModelClient, fixture: Fixture): Promise<FixtureResult> {
+async function evaluate(model: ModelClient, fixture: Fixture, extractionOnly: boolean): Promise<FixtureResult> {
   const base = {
     id: fixture.id, kind: fixture.kind ?? "realistic", expected: fixture.expected ?? "ready",
     productId: fixture.productId, brief: fixture.brief
@@ -71,7 +73,7 @@ async function evaluate(model: ModelClient, fixture: Fixture): Promise<FixtureRe
     ...(outcome.status === "clarification" ? { question: outcome.question } : {}),
     ...(outcome.status === "unsupported" ? { reason: outcome.reason } : {})
   };
-  if (!extraction.request) return { ...base, extraction: record };
+  if (!extraction.request || extractionOnly) return { ...base, extraction: record };
   try {
     const generated = await generateProductContent(model, { productId: extraction.request.productId, brief: extraction.request.brief });
     const text = `${generated.data.ka}\n${generated.data.en}`;
@@ -113,7 +115,7 @@ describe("S4-10 evaluation transport guard (offline)", () => {
 describe.skipIf(!LIVE)("S4-10 live bilingual evaluation (real Azure model, opt-in)", () => {
   it("runs every fixture once within the call cap and writes the report", async () => {
     if (existsSync(REPORT!)) throw new Error("the evaluation report already exists; a rerun needs fresh approval");
-    const guard = countingFetch(CALL_CAP);
+    const guard = countingFetch(EXTRACTION_ONLY ? 30 : CALL_CAP);
     const model = createAzureModelClient(modelEnvironment(ENV_FILE!), { fetch: guard.fetch });
     const fixtures = [...FIXTURES.realistic, ...FIXTURES.special];
     const results: FixtureResult[] = new Array<FixtureResult>(fixtures.length);
@@ -122,11 +124,12 @@ describe.skipIf(!LIVE)("S4-10 live bilingual evaluation (real Azure model, opt-i
     await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
       while (next < fixtures.length) {
         const index = next++;
-        results[index] = await evaluate(model, fixtures[index]!);
+        results[index] = await evaluate(model, fixtures[index]!, EXTRACTION_ONLY);
       }
     }));
     const report = {
-      task: "S4-10/S4-11", approval: "SC-29", model: APPROVED_MODEL, maxOutputTokens: MAX_OUTPUT_TOKENS, callCap: CALL_CAP,
+      task: EXTRACTION_ONLY ? "S4-03" : "S4-10/S4-11", approval: EXTRACTION_ONLY ? "SC-31" : "SC-29", promptVersion: INTENT_PROMPT_VERSION,
+      extractionOnly: EXTRACTION_ONLY, model: APPROVED_MODEL, maxOutputTokens: MAX_OUTPUT_TOKENS, callCap: EXTRACTION_ONLY ? 30 : CALL_CAP,
       callsSent: guard.sent(), retries: 0, startedAt, finishedAt: new Date().toISOString(), results
     };
     writeFileSync(REPORT!, `${JSON.stringify(report, null, 2)}\n`, { flag: "wx" });
