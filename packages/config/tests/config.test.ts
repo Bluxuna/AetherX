@@ -117,6 +117,8 @@ describe("clear failures for missing or invalid values", () => {
     ["SOLANA_RPC_URL", "http://rpc.example.test", "must be an https URL"],
     ["SOLANA_RPC_URL", "not a url", "must be an https URL"],
     ["SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com", "must not point to a mainnet endpoint"],
+    ["SOLANA_RPC_URL", "https://rpc-user:rpc-pass@rpc.example.test", "must not embed user:password credentials"],
+    ["SOLANA_RPC_URL", "https://rpc-token@rpc.example.test", "must not embed user:password credentials"],
     ["SOLANA_TEST_MINT", "not-a-mint", "must be a base58 Solana address of 32 bytes"],
     ["DATABASE_URL", "mysql://user:pw@localhost/db", "must be a postgres:// or postgresql:// URL with a database name"],
     ["DATABASE_URL", "postgresql://user:pw@localhost", "must be a postgres:// or postgresql:// URL with a database name"],

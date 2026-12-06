@@ -89,6 +89,8 @@ const VARIABLES = {
     check: (value) => {
       const url = parseUrl(value);
       if (url === undefined || url.protocol !== "https:" || url.hostname === "") return "must be an https URL";
+      // S6-07: fetch errors echo user:password URLs verbatim; use a query or header token instead.
+      if (url.username || url.password) return "must not embed user:password credentials";
       // Defense in depth only; S3-02 verifies the genesis hash over RPC.
       return url.hostname.toLowerCase().includes("mainnet") ? "must not point to a mainnet endpoint" : undefined;
     }
@@ -183,14 +185,13 @@ function present(env: Environment, name: VariableName): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
-function validate(processName: ProcessName, env: Environment): {
+function checkRequired(variables: readonly VariableName[], env: Environment): {
   values: Partial<Record<VariableName, string>>;
   problems: ConfigProblem[];
 } {
-  const profile = PROCESS_PROFILES[processName];
   const values: Partial<Record<VariableName, string>> = {};
   const problems: ConfigProblem[] = [];
-  for (const variable of profile.required) {
+  for (const variable of variables) {
     const value = present(env, variable);
     if (value === undefined) {
       problems.push({ variable, reason: "is missing" });
@@ -200,6 +201,23 @@ function validate(processName: ProcessName, env: Environment): {
     if (reason === undefined) values[variable] = value;
     else problems.push({ variable, reason });
   }
+  return { values, problems };
+}
+
+/**
+ * S6-09: checks only the named variables (for example the model settings) with
+ * the same rules as `loadConfig`. Problems name variables and reasons only.
+ */
+export function variableProblems(variables: readonly VariableName[], env: Environment): ConfigProblem[] {
+  return checkRequired(variables, env).problems;
+}
+
+function validate(processName: ProcessName, env: Environment): {
+  values: Partial<Record<VariableName, string>>;
+  problems: ConfigProblem[];
+} {
+  const profile = PROCESS_PROFILES[processName];
+  const { values, problems } = checkRequired(profile.required, env);
   for (const variable of profile.forbidden) {
     if (present(env, variable) !== undefined) problems.push({ variable, reason: `must not be set for ${processName}` });
   }
@@ -238,3 +256,9 @@ export function readinessReport(processName: ProcessName, env: Environment): Rea
   }
   return { process: processName, ready: problems.length === 0, problems, variables, dependencyChecks: "not_implemented" };
 }
+
+// S6-09: dependency checks run separately, before a demo (`pnpm preflight`).
+export * from "./preflight.js";
+
+export { loadStackConfig, parseStackConfig, providerEndpoint, readSecretFile } from "./stack.js";
+export type { StackConfig, StackProvider } from "./stack.js";

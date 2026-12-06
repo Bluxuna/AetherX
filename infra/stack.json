@@ -1,0 +1,29 @@
+{
+  "ownerId": "demo-user",
+  "ownerDisplayName": "Demo shop owner",
+  "payment": {
+    "network": "devnet",
+    "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+    "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "mint": "stNM8D5nBYyDFrSSiN33xFNuxUkC3YhdPA2FQfPEkPW",
+    "decimals": 6,
+    "payer": "DXgfjELRBr6x9oEY1JrpVimudaKfcRgEndjPetWysRkT",
+    "sourceTokenAccount": "EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD"
+  },
+  "providers": [
+    {
+      "providerId": "provider-a",
+      "price": "500000",
+      "port": 4201,
+      "recipientOwner": "6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T",
+      "recipientTokenAccount": "9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY"
+    },
+    {
+      "providerId": "provider-b",
+      "price": "600000",
+      "port": 4202,
+      "recipientOwner": "6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T",
+      "recipientTokenAccount": "9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY"
+    }
+  ]
+}

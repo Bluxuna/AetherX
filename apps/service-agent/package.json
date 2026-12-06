@@ -9,8 +9,10 @@
   },
   "dependencies": {
     "@a2a-js/sdk": "1.3.0",
+    "@aetherx/config": "workspace:*",
     "@aetherx/db": "workspace:*",
     "@aetherx/llm": "workspace:*",
-    "@aetherx/protocol": "workspace:*"
+    "@aetherx/protocol": "workspace:*",
+    "pg": "8.23.1"
   }
 }
