@@ -634,3 +634,23 @@ The session core and HTTP handlers already existed in `apps/api` (`createDemoSes
 **CI.** `.github/workflows/ci.yml` already runs these tests against a pinned PostgreSQL service with `AETHERX_TEST_DATABASE_URL` set, so they cannot skip there.
 
 **Limit.** The tests prove the database layer. The end-to-end flow through API routes belongs to S5/S6.
+
+## Migration 0016 — validated results (S4-06)
+
+**Recorded at UTC:** 2026-12-06T07:30:24Z, under [SC-29](sprints.md#scope-changes-and-follow-up-work); uncommitted from `main` at `5f5b797`. Full S4 evidence: [ai-evidence.md](ai-evidence.md#s4-06-and-s4-07--result-validation-and-bad-outcomes).
+
+- **Columns:** `0016_result_validation.sql` extends the existing `aetherx.results` table with the delivery binding:
+  - provider, agreement hash, input hash, output-schema version, and offer version;
+  - the delivery digest and a rejection reason;
+  - object and 64 KiB size constraints.
+- **Insert guard:** `aetherx.guard_result()` (trigger `results_guard`) checks every insert.
+  - Rows are insert-once; updates and deletes are refused for every role.
+  - The job must be `WORKING`.
+  - The binding must match the job's stored agreement bytes, and an accepted result must name the agreement's product. Otherwise the insert fails with AXR02.
+  - The database computes `result_hash` and `validated_at`.
+- **State guard:** `aetherx.require_validated_result()` (trigger `jobs_require_validated_result`) refuses `DELIVERED` or `RESULT_VALIDATED` without a matching `ACCEPTED` result. This applies to every role.
+- **Repository:** `packages/db/src/results.ts` `recordResult` locks the job (owner-checked) and records the outcome in one transaction.
+  - Accepted: `WORKING → DELIVERED → RESULT_VALIDATED`.
+  - Rejected: `RESULT_REJECTED`, then the S2-11 release.
+  - A repeated identical delivery returns `existing`; a different one is refused.
+- **Tests:** `packages/db/tests/results.test.ts`, 13 cases. Existing seeds now insert an accepted result through `seedAcceptedResult` before moving a job past `WORKING`. The migration-count tests expect 16 versions.

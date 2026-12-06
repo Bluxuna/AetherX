@@ -55,7 +55,7 @@ describe("S3-01 Devnet bootstrap", () => {
   it("derives the S0-08 token accounts from the committed address-only configuration", async () => {
     expect(config).toEqual({
       network: "devnet", mint: "stNM8D5nBYyDFrSSiN33xFNuxUkC3YhdPA2FQfPEkPW", decimals: 6, payer: "DXgfjELRBr6x9oEY1JrpVimudaKfcRgEndjPetWysRkT",
-      recipientOwner: "6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T", minPayerLamports: 10_000_000n, minSourceBalance: 2_500_000n
+      recipientOwner: "6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T", minPayerLamports: 10_000_000n, minSourceBalance: 500_000n
     });
     expect(await deriveBootstrapAccounts(config)).toEqual({
       mint: config.mint, payer: config.payer, sourceTokenAccount: "EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD",
@@ -110,7 +110,7 @@ describe("S3-01 Devnet bootstrap", () => {
     ["other decimals", with_(1, mintAccount({ decimals: 9 })), ["mint has 9 decimals, the bootstrap says 6"], []],
     ["a freeze authority", with_(1, mintAccount({ freeze: true })), ["mint has a freeze authority"], []],
     ["an uninitialized mint", with_(1, mintAccount({ initialized: false })), ["mint is not initialized"], []],
-    ["a low token balance", with_(2, tokenAccount(config.payer, 2_499_999n)), ["source balance 2499999 is below the required 2500000"],
+    ["a low token balance", with_(2, tokenAccount(config.payer, 499_999n)), ["source balance 499999 is below the required 500000"],
       ["mint or transfer at least 1 more base units of the test mint to EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD"]],
     ["a source owned by someone else", with_(2, tokenAccount(OTHER, 7_500_000n)), [`source token account is owned by ${OTHER}`], []],
     ["a destination in another mint", with_(3, tokenAccount(config.recipientOwner, 0n, { mint: OTHER })), [`destination token account holds mint ${OTHER}`], []],

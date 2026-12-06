@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { appendJobEvent, getJob } from "@aetherx/db";
+import { appendJobEvent, getJob, recordResult, reserveBudget } from "@aetherx/db";
 import { hashAgreement } from "@aetherx/protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TEST_ADMIN_URL } from "../../../packages/db/tests/test-database.js";
+import { TEST_ADMIN_URL, withTriggersDisabled } from "../../../packages/db/tests/test-database.js";
 import { createDashboardFixture } from "./dashboard-fixture.js";
 import { createPostgresDashboardStore } from "../src/dashboard-store.js";
 
@@ -151,8 +151,27 @@ describe.skipIf(!TEST_ADMIN_URL)("S5 dashboard PostgreSQL integration (API role,
   });
   it("invalidates corrupt result bindings and never displays rejected content", async () => {
     const input = goal(); await fx.finish(input);
-    await fx.db.owner.query("UPDATE aetherx.results SET result_hash = $2 WHERE job_id = $1", [input.jobId, "00".repeat(32)]);
+    await expect(fx.db.owner.query("UPDATE aetherx.results SET result_hash = $2 WHERE job_id = $1",
+      [input.jobId, "00".repeat(32)])).rejects.toMatchObject({ code: "23514" });
+    await withTriggersDisabled(fx.db.owner, [["results", "results_guard"]],
+      "UPDATE aetherx.results SET result_hash = $2 WHERE job_id = $1", [input.jobId, "00".repeat(32)]);
     expect((await fx.store.job(fx.owner, input.jobId))?.result).toMatchObject({ accepted: false, content: null });
+  });
+  it("hides an S4 rejected result and keeps it unpaid", async () => {
+    const input = goal();
+    const agreement = await fx.accept(input);
+    await reserveBudget(fx.pool, fx.owner, input.jobId);
+    await recordResult(fx.pool, {
+      ownerId: fx.owner, jobId: input.jobId, delivery: {
+        providerId: agreement.providerId, agreementHash: hashAgreement(agreement).hash,
+        inputHash: agreement.inputHash, outputSchemaVersion: agreement.outputSchemaVersion,
+        offerVersion: agreement.offerVersion
+      }, deliveryDigest: "ab".repeat(32),
+      outcome: { accepted: false, reason: "invalid-output", result: { productId: input.productId, ka: "invalid", en: "invalid" } }
+    });
+    expect(await fx.store.job(fx.owner, input.jobId)).toMatchObject({
+      state: "RESULT_REJECTED", signingAuthorized: false, result: { accepted: false, content: null }, receipts: []
+    });
   });
   it("replays ordered owner-only redacted events after a cursor", async () => {
     const input = goal(); await fx.store.create(fx.owner, input);

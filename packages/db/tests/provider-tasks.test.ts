@@ -14,7 +14,7 @@ import {
   transitionJobState, updateTaskState
 } from "../src/index.js";
 import type { ProviderTaskState } from "../src/index.js";
-import { ADDRESS, TEST_ADMIN_URL, createTestDatabase, seedValidatedJob } from "./test-database.js";
+import { ADDRESS, TEST_ADMIN_URL, createTestDatabase, seedAcceptedResult, seedValidatedJob, withTriggersDisabled } from "./test-database.js";
 import type { TestDatabase } from "./test-database.js";
 
 let db: TestDatabase;
@@ -37,7 +37,9 @@ async function seedJob(state = "WORKING"): Promise<{ jobId: string; agreementHas
   const agreementHash = createHash("sha256").update(bytes).digest("hex");
   await seedValidatedJob(db.owner, { jobId, agreementBytes: bytes, agreementHash, amount: "2500000",
     mint: ADDRESS[0], recipientOwner: ADDRESS[1], recipientTokenAccount: ADDRESS[2] });
-  await db.owner.query("UPDATE aetherx.jobs SET state = $2 WHERE id = $1", [jobId, state]);
+  // Seeds only the state; S4-06 results are not what these tests check.
+  await withTriggersDisabled(db.owner, [["jobs", "jobs_require_validated_result"]], "UPDATE aetherx.jobs SET state = $2 WHERE id = $1", [jobId, state]);
+  await seedAcceptedResult(db.owner, jobId);
   return { jobId, agreementHash };
 }
 

@@ -599,6 +599,11 @@ After every case the test checks: at most one successful transfer, the destinati
 - **Offline tests (`packages/solana/tests/bootstrap.test.ts`, 28 cases):** the committed configuration derives exactly the S0-08 token accounts (`EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD`, `9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY`); a ready report; a non-Devnet RPC stops before any account read; provisioning steps for an empty network and for missing token accounts; eleven single-condition failures; malformed answers; twelve refused configurations.
 - **Mutation check:** 21 changes; 19 caught at once, 2 after adding tests (negative or zero-padded money, a three-account answer).
 - **Devnet check (2026-12-06T06:30:57Z, `api.devnet.solana.com`):** genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`; ready; payer 997 935 300 lamports; mint 6 decimals, supply 10 000 000; source 7 500 000; recipient 2 500 000; no failures, no provisioning steps.
+- **Minimum lowered (2026-12-06T08:02:26Z, [SC-30](sprints.md#scope-changes-and-follow-up-work)).**
+  - **Why:** after the S4-12 run (2.5 test tokens) and one demo run (0.5), the source held 2 000 000 base units, below the configured minimum of 2 500 000. The check reported not ready and blocked the demo.
+  - **Change:** `minSourceBalance` is now 500 000, the demo amount, rather than minting more tokens (another Devnet transaction). The test pinning the committed configuration and the low-balance case changed with it.
+  - **Check:** 28/28 tests pass, and a read-only `pnpm devnet:check` reports ready (source 2 000 000, recipient 8 000 000).
+  - **Larger transfers stay safe:** the 2.5-token opt-in tests (S3-12, S4-12) would now pass the bootstrap check but stop at the worker's own balance check before signing.
 
 ## S3-12 — One complete Devnet settlement
 
@@ -644,3 +649,23 @@ No signature is unresolved, nothing was signed a second time, and no further Dev
 - The run used the worker steps directly from a test; the worker process, its loop, and its Compose startup are not running anything (`paymentWorkerEnabled` stays `false`). The API approval flow and the AI work that would create the job are S4/S5.
 - One transfer finalized on the first reconciliation round, so Devnet retransmission and expiry paths were not exercised live; they are covered by the S3-06–S3-08 and S3-11 tests.
 - The payer is also the mint authority (an S0-08 test choice). The mint has no freeze authority, and only Devnet test tokens exist.
+
+## Demo command run (SC-30)
+
+Moved here at 2026-12-06T08:28:56Z from the video run sheet, which is now kept locally and outside git at Nini's request.
+
+- **Command:** `node scripts/live-demo.mjs success --live` (2026-12-06, under [SC-30](sprints.md#scope-changes-and-follow-up-work)).
+- **Model calls:** 2.
+- **Selection:** provider-a at 500000 base units (0.5 test tokens); provider-b generated nothing.
+- **Validated result:**
+  - `ka`: ხელნაკეთი კერამიკული ჭიქა, 300 მლ, ცისფერი მინანქრით, ჭურჭლის სარეცხ მანქანაში რეცხვადი.
+  - `en`: Handmade ceramic mug, 300 ml, blue glaze, dishwasher-safe.
+- **Transaction:** [`D8x1vCgb…fT7uYX`](https://explorer.solana.com/tx/D8x1vCgbUeQGGmpgJv3dn8TsN46GBemYbZxTYUwgZLAVHCMP51a2uWXHwsJ6C49W5BQmKYsVfVeZYKkKzfT7uYX?cluster=devnet).
+  - Slot 530035837, block time 2026-12-06T07:59:12Z, fee 5000 lamports.
+  - Job `PAYMENT_FINALIZED`, reservation `SPENT`.
+- **Independent `jsonParsed` check:**
+  - success, one signature, the payer is the fee payer;
+  - exactly `transferChecked` + memo;
+  - source `EHQKoNW7…`, destination `9eL7DPBA…`, mint `stNM8D5n…`, amount 500000, decimals 6;
+  - memo `aetherx:v1:9572ddc4b8a9f8f0c5b57900d05fd59d33eb6bc11df055dcde8528e1ebff182b`, equal to the accepted agreement's hash.
+- **Recipient balance:** 7.5 → 8.0 test tokens.

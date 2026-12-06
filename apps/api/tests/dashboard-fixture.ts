@@ -8,7 +8,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   acceptAgreement, appendJobEvent, authorizeSigning, claimSettlementLease, getJob,
   persistSignedAttempt, recordOffer, recordReconciliation, recordVerifiedReceipt,
-  reserveBudget, transitionJobState
+   recordResult, reserveBudget, transitionJobState
 } from "@aetherx/db";
 import { canonicalBytes, hashAgreement, hashContentInput } from "@aetherx/protocol";
 import type { Agreement, Offer } from "@aetherx/protocol";
@@ -116,10 +116,11 @@ export async function createDashboardFixture() {
       agreementHash: hashAgreement(agreement).hash, inputHash: agreement.inputHash, outputSchemaVersion: agreement.outputSchemaVersion,
       result: { productId: goal.productId, ka: "ლურჯი ხელნაკეთი კერამიკული ჭიქა.",
         en: "Blue handmade ceramic mug. <img src=x onerror=alert('unsafe')>" } };
-    await transitionJobState(pool, { ownerId: owner, jobId: goal.jobId, from: "WORKING", to: "DELIVERED", evidence: { deliveryBoundToAgreement: true } });
-    await pool.query(`INSERT INTO aetherx.results (job_id, result, result_hash, verifier_outcome) VALUES ($1, $2, $3, 'ACCEPTED')`,
-      [goal.jobId, JSON.stringify(delivery), digest(delivery)]);
-    await transitionJobState(pool, { ownerId: owner, jobId: goal.jobId, from: "DELIVERED", to: "RESULT_VALIDATED", evidence: { resultAccepted: true } });
+    const recorded = await recordResult(pool, {
+      ownerId: owner, jobId: goal.jobId, delivery, deliveryDigest: digest(delivery),
+      outcome: { accepted: true, result: delivery.result }
+    });
+    if (recorded.status !== "validated") throw new Error("Fixture result was not validated");
     const signing = await authorizeSigning(pool, owner, goal.jobId);
     if (signing.status === "refused") throw new Error(signing.reason);
     if (outcome === "pending") return;

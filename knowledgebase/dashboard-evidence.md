@@ -2,8 +2,52 @@
 
 **Recorded at UTC:** 2026-12-06T07:46:57Z.  
 **Branch:** `s5/dashboard-workflow`, based on `5f5b797798e1a83a101f1b851448724cb749628e`.  
-**Implementation:** OpenCode under SC-29; task ownership remains Giorgi/Nini as allocated.  
-**Status:** Uncommitted, local implementation in review. S5 is not accepted or complete.
+**Implementation:** OpenCode under SC-32 (originally branch-local SC-29); task ownership remains Giorgi/Nini as allocated.
+
+**Status:** Committed in `3ed3ccf`; local implementation in review. S5 is not accepted or complete.
+
+## Remote-main synchronization (2026-12-06T09:06:50Z)
+
+At the user's request, `origin/main` at `c746a38` was fetched and merged into
+`s5/dashboard-workflow` from `3ed3ccf`. Both implementations and their evidence
+remain present. This is a local feature-branch merge, not a push or a merge into
+GitHub's `main`.
+
+- Main retains canonical SC-29–SC-31 for S4, submission preparation and standards.
+  Dashboard approvals are SC-32–SC-34; older dashboard references to SC-29,
+  SC-30 and SC-31 identify their original branch-local IDs respectively.
+- Main's `0016_result_validation.sql` remains unchanged. Dashboard approvals
+  move unchanged to `0017_dashboard_approvals.sql`, preserving ordered migrations.
+  A previous S5-only disposable database with dashboard migration 0016 must not
+  be reused with this tree. Restart the fixture to create a fresh disposable
+  database; do not edit migration history or reset an existing data-bearing database.
+- The dashboard reads S4's content-only result rows, independently checks their
+  persisted provider/agreement/input/schema/version binding and PostgreSQL
+  SHA-256, and hides rejected or corrupted content.
+- Synthetic dashboard execution now uses `recordResult`, including the existing
+  result validation triggers and atomic state transitions. No trigger is disabled
+  during normal fixture execution. A corruption regression disables the result
+  trigger only inside the existing test-only transactional helper.
+- The jury README and S5 launcher instructions coexist. Accepted totals remain
+  55/96, Giorgi 30/48, Nini 25/48; three gates accepted. S4 is 12/12 with its gate
+  open; S5 remains in review, 0/12 accepted. The merge does not connect the live
+  S4 runtime to the dashboard or supply human usability feedback.
+
+Verification actually run on the combined tree:
+
+| Command / check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | Passed after merging both recorded dependency graphs; no direct dependency version changed. |
+| `AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres pnpm check` | Typecheck, lint, build and 1232 tests passed; three live opt-ins skipped, 57 test files passed and two skipped. |
+| `AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres pnpm test:e2e` | Sixteen Chromium tests passed using port 4106, preserving the user's 4105 preview. |
+| `git diff --check` | Passed. |
+
+Both test commands explicitly unset live evaluation/settlement/workflow opt-ins
+and model/payment env-file settings. Only the existing disposable loopback
+PostgreSQL server and fresh isolated test databases were used. No live model,
+RPC, Devnet transaction, wallet, payment key, push or deployment occurred.
+The original offline lockfile-only attempt failed on missing MCP metadata;
+frozen installation of the resolved recorded graph then passed.
 
 ## Guided-story follow-up (SC-31)
 
@@ -85,7 +129,7 @@ The sprint checkboxes remain unchanged: the default S4 integration prerequisite,
 - `packages/protocol/src/dashboard.ts`: browser-safe schemas/types, exact amount rendering, and validated Devnet Explorer links. The `@aetherx/protocol/dashboard` subpath imports no Node crypto, database or signing code.
 - `apps/api/src/dashboard-routes.ts`: bounded Node HTTP routes, session/CSRF/ownership guards and SSE. Errors redact storage details. No route accepts a user-supplied owner or financial evidence flags.
 - `apps/api/src/dashboard-store.ts`: API-role PostgreSQL adapter, read-only consistent job snapshots, public event allowlisting, policy/job mutations, approval, safe cancellation, and fresh attempt authorization. It never loads a key, calls a model/RPC, signs, broadcasts, or starts the payment worker.
-- `packages/db/migrations/0016_dashboard_approvals.sql`: append-only human approvals and an owner-checked lock helper. Lock order stays intent, reservation, job, policy. The helper avoids granting the API direct UPDATE on payment intents.
+- `packages/db/migrations/0017_dashboard_approvals.sql` (originally 0016 on the S5-only branch): append-only human approvals and an owner-checked lock helper. Lock order stays intent, reservation, job, policy. The helper avoids granting the API direct UPDATE on payment intents.
 - `apps/web/src/`: dashboard, same-origin client, timeline merging, styles and browser entry point. Session cookies remain HttpOnly; only the CSRF token is kept in sessionStorage. Generated content is rendered as text.
 - `apps/api/tests/dashboard-*.ts`, `packages/protocol/tests/dashboard.test.ts`, `apps/web/tests/client.test.ts`, `apps/web/e2e/`, and `playwright.config.ts`: local verification and fixtures.
 - Root/app manifests, lockfile, TypeScript/ESLint configuration and CI: pinned frontend/browser dependencies and build/test integration.
@@ -121,7 +165,7 @@ All dashboard routes require a valid session. Mutations also require the exact O
 4. Derive agent identity, payment source, deadlines and credentials from trusted runtime configuration, not model text or the browser.
 5. Commit state changes and events together. Persist authenticated offers and the deterministic selection reason. A changed-terms block uses `APPROVAL_REQUIRED` with a strict `proposedOffer` and public reason; no brief, prompt, key or signed bytes belongs in its payload.
 6. A replacement job contains `request.approval = { sourceJobId, offerHash, proposedOffer }`. Requote for the new job ID and enforce the exact explicitly approved terms. Do not silently substitute a different provider, price, recipient, asset or deadline.
-7. Store the verified delivery payload in `results.result`, SHA-256 of its canonical bytes in `result_hash`, and the independent verifier outcome. The dashboard checks schema, product/provider/input/agreement/version/hash binding before showing accepted content.
+7. Use S4's `recordResult` after independent delivery validation. Store the content object in `results.result`, with separate provider/agreement/input/schema/version binding columns, delivery digest and verifier outcome. Migration 0016 computes `result_hash` from PostgreSQL's JSONB text representation; the dashboard recomputes that same hash before showing accepted content. Do not store a delivery envelope in the content column.
 8. Consume settlement work through the existing isolated worker. Its verified receipt records, not provider task completion or a browser-supplied signature, feed the receipt view.
 9. Run the separately approved live workflow, then collect teammate usability observations and gate acceptance.
 

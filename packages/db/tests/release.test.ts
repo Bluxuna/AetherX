@@ -33,7 +33,7 @@ async function seed(state?: string): Promise<string> {
   await seedValidatedJob(db.owner, { jobId, agreementBytes: bytes, agreementHash: createHash("sha256").update(bytes).digest("hex"),
     amount: AMOUNT, mint: ADDRESS[0], recipientOwner: ADDRESS[1], recipientTokenAccount: ADDRESS[2] });
   // Payment states need a verified receipt (0015); these tests only need the job to be in the state.
-  if (state) await withTriggersDisabled(db.owner, [["jobs", "jobs_payment_receipt"]], "UPDATE aetherx.jobs SET state = $2 WHERE id = $1", [jobId, state]);
+  if (state) await withTriggersDisabled(db.owner, [["jobs", "jobs_payment_receipt"], ["jobs", "jobs_require_validated_result"]], "UPDATE aetherx.jobs SET state = $2 WHERE id = $1", [jobId, state]);
   return jobId;
 }
 

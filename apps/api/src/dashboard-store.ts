@@ -7,7 +7,7 @@ import {
 } from "@aetherx/db";
 import { canonicalBytes, hashAgreement, hashContentInput, parseEnvelope } from "@aetherx/protocol";
 import {
-  deliverySchema, eventSchema, jobViewSchema, metadataSchema, offerSchema, policyTermsSchema
+  eventSchema, jobViewSchema, metadataSchema, offerSchema, policyTermsSchema, resultSchema
 } from "@aetherx/protocol/dashboard";
 import type {
   ApprovalInput, DashboardMetadata, GoalInput, JobSummaryView, JobView, PolicyTerms, PolicyView, ProgressEvent
@@ -156,20 +156,25 @@ export function createPostgresDashboardStore(pool: Pool, options: {
       offer: proposed.data, hash: digest(proposed.data),
       reason: typeof eventRows.rows[0]?.payload["reason"] === "string" ? eventRows.rows[0].payload["reason"].slice(0, 256) : "Changed terms require explicit approval"
     } : null;
-    const resultRows = await db.query<{ result: unknown; result_hash: string; verifier_outcome: string }>(
-      `SELECT r.result, r.result_hash, r.verifier_outcome FROM aetherx.results r JOIN aetherx.jobs j ON j.id = r.job_id
+    const resultRows = await db.query<{
+      result: unknown; verifier_outcome: string; provider_id: string; agreement_hash: string;
+      input_hash: string; output_schema_version: string; offer_version: number; hash_valid: boolean;
+    }>(
+      `SELECT r.result, r.verifier_outcome, r.provider_id, r.agreement_hash, r.input_hash,
+         r.output_schema_version, r.offer_version,
+         encode(sha256(convert_to(r.result::text, 'UTF8')), 'hex') = r.result_hash AS hash_valid
+       FROM aetherx.results r JOIN aetherx.jobs j ON j.id = r.job_id
        WHERE j.id = $1 AND j.owner_id = $2`, [jobId, ownerId]);
     let result: JobView["result"] = null;
     const saved = resultRows.rows[0];
     if (saved) {
-      const delivered = deliverySchema.safeParse(saved.result);
-      const bound = delivered.success && agreement !== null && delivered.data.jobId === jobId &&
-        delivered.data.providerId === agreement.providerId && delivered.data.agreementHash === job.agreementHash &&
-        delivered.data.offerVersion === agreement.offerVersion && delivered.data.inputHash === agreement.inputHash &&
-        delivered.data.outputSchemaVersion === agreement.outputSchemaVersion && delivered.data.result.productId === agreement.productId &&
-        digest(delivered.data) === saved.result_hash;
+      const delivered = resultSchema.safeParse(saved.result);
+      const bound = delivered.success && agreement !== null && saved.provider_id === agreement.providerId &&
+        saved.agreement_hash === job.agreementHash && saved.offer_version === agreement.offerVersion &&
+        saved.input_hash === agreement.inputHash && saved.output_schema_version === agreement.outputSchemaVersion &&
+        delivered.data.productId === agreement.productId && saved.hash_valid;
       const accepted = bound && saved.verifier_outcome === "ACCEPTED";
-      result = { content: accepted && delivered.success ? delivered.data.result : null, accepted,
+      result = { content: accepted && delivered.success ? delivered.data : null, accepted,
         checks: accepted ? ["Schema, product, provider, input and agreement binding verified", "Semantic quality is not guaranteed"] : ["Result was rejected or its stored binding is invalid"] };
     }
     const receipts = (await listReceipts(db, ownerId, jobId)).map((receipt) => {

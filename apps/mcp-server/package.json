@@ -1,0 +1,19 @@
+{
+  "name": "@aetherx/mcp-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@aetherx/protocol": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@aetherx/test-support": "workspace:*",
+    "@types/pg": "8.23.1"
+  }
+}
