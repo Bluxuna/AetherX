@@ -121,6 +121,12 @@ node --env-file=.env.api packages/llm/smoke.mjs
 - S0-07 is IN_REVIEW, not accepted or merged. S4-01 remains IN_REVIEW; no
   application startup, extraction/provider integration, payment, commit or
   push occurred. The SC-15 single-request allowance is consumed.
+- Update (2026-12-06T08:36:58Z): the missing quality observation now exists.
+  Nini confirmed human observations on the 18 S4-10 outputs of the same
+  model ([S4-10](ai-evidence.md#s4-10--bilingual-evaluation)): no invented
+  facts, correct English, and Georgian issues in 7 of 16 realistic outputs.
+  S0-07 is complete (model `DeepSeek-V4-Pro`, usage in the S4-10 and S4-11
+  records).
 
 ## Offline Azure/DeepSeek Model Client (S4-01)
 

@@ -57,11 +57,11 @@ Spending limits are enforced by AetherX's backend (PostgreSQL roles and triggers
 
 ## Current limits
 
-- No web dashboard (S5); the demo is the terminal script [`scripts/live-demo.mjs`](demo-runbook.md).
+- No web dashboard (S5); the demo is the terminal script [`scripts/live-demo.mjs`](../README.md#run-it).
 - The providers run on loopback, not on public hosts. In the live runs, all components ran in one process with separate database roles.
 - Ambiguous goals were first classified `ready`; the `content-intent:v2` prompt now asks for clarification (S4-03, re-checked live under SC-31). The content evaluation and live runs predate v2.
 - In the evaluation, 5 of 23 content calls returned invalid output. Those jobs stay unpaid.
-- Human review of bilingual quality is pending (S4-10).
+- Bilingual quality: human review found no invented facts and correct English, but Georgian issues in 7 of 16 realistic outputs (4 affecting meaning or grammar) that structural checks cannot catch ([S4-10](ai-evidence.md#s4-10--bilingual-evaluation)).
 - Standards: a read-only MCP server and an AP2 data-model simulation exist ([evidence](standards-evidence.md)); callbacks and refunds are not built.
 - Cost is measured in tokens only; the price per token is unverified ([S4-11](ai-evidence.md#s4-11--cost-and-latency)).
 

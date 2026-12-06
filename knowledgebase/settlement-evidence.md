@@ -649,3 +649,23 @@ No signature is unresolved, nothing was signed a second time, and no further Dev
 - The run used the worker steps directly from a test; the worker process, its loop, and its Compose startup are not running anything (`paymentWorkerEnabled` stays `false`). The API approval flow and the AI work that would create the job are S4/S5.
 - One transfer finalized on the first reconciliation round, so Devnet retransmission and expiry paths were not exercised live; they are covered by the S3-06–S3-08 and S3-11 tests.
 - The payer is also the mint authority (an S0-08 test choice). The mint has no freeze authority, and only Devnet test tokens exist.
+
+## Demo command run (SC-30)
+
+Moved here at 2026-12-06T08:28:56Z from the video run sheet, which is now kept locally and outside git at Nini's request.
+
+- **Command:** `node scripts/live-demo.mjs success --live` (2026-12-06, under [SC-30](sprints.md#scope-changes-and-follow-up-work)).
+- **Model calls:** 2.
+- **Selection:** provider-a at 500000 base units (0.5 test tokens); provider-b generated nothing.
+- **Validated result:**
+  - `ka`: ხელნაკეთი კერამიკული ჭიქა, 300 მლ, ცისფერი მინანქრით, ჭურჭლის სარეცხ მანქანაში რეცხვადი.
+  - `en`: Handmade ceramic mug, 300 ml, blue glaze, dishwasher-safe.
+- **Transaction:** [`D8x1vCgb…fT7uYX`](https://explorer.solana.com/tx/D8x1vCgbUeQGGmpgJv3dn8TsN46GBemYbZxTYUwgZLAVHCMP51a2uWXHwsJ6C49W5BQmKYsVfVeZYKkKzfT7uYX?cluster=devnet).
+  - Slot 530035837, block time 2026-12-06T07:59:12Z, fee 5000 lamports.
+  - Job `PAYMENT_FINALIZED`, reservation `SPENT`.
+- **Independent `jsonParsed` check:**
+  - success, one signature, the payer is the fee payer;
+  - exactly `transferChecked` + memo;
+  - source `EHQKoNW7…`, destination `9eL7DPBA…`, mint `stNM8D5n…`, amount 500000, decimals 6;
+  - memo `aetherx:v1:9572ddc4b8a9f8f0c5b57900d05fd59d33eb6bc11df055dcde8528e1ebff182b`, equal to the accepted agreement's hash.
+- **Recipient balance:** 7.5 → 8.0 test tokens.

@@ -19,3 +19,6 @@ test-ledger/
 # Local Claude Code agent worktrees and settings (never commit)
 .claude/worktrees/
 .claude/settings.local.json
+
+# Video run sheet, kept locally only (Nini's request)
+knowledgebase/demo-runbook.md
