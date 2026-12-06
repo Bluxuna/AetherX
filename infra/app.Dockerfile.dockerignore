@@ -1,0 +1,30 @@
+# Allowlist for infra/app.Dockerfile: only what the API, service agent, and web build need.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!tsconfig.base.json
+!apps/api
+!apps/service-agent
+!apps/web
+!packages/config
+!packages/db
+!packages/domain
+!packages/llm
+!packages/protocol
+!packages/test-support
+!infra/stack.json
+
+# Never sent, even inside allowed folders.
+**/node_modules
+**/dist
+**/site
+**/tests
+**/e2e
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/*.keypair.json
+**/secrets
+**/coverage

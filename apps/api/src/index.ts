@@ -1,5 +1,5 @@
 /** Coordinator boundary only. No routes, sessions, database, or paid jobs exist. */
-/** The original skeleton comment is historical. S5 exports embeddable routes below; production startup remains disabled. */
+/** The original skeleton comment is historical. S5 exports embeddable routes below. S7-01: the process entry is `main.ts` (dashboard + coordinator); `apiEnabled` is a legacy library flag. */
 export const apiEnabled = false;
 export { extractServiceRequest, collectLocalModelOffers } from "./model-requests.js";
 export type { RequestContext } from "./model-requests.js";

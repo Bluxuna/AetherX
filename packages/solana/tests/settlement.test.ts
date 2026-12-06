@@ -265,6 +265,24 @@ describe("S3-02 JSON-RPC caller", () => {
     await expect(call("getGenesisHash", [])).rejects.toThrow(message);
   });
 
+  it("S6-07: refuses an RPC URL with embedded credentials without echoing them", async () => {
+    // Node's own fetch error would print such a URL, password included.
+    const leaked = await fetch("https://rpc-user:rpc-pass-9c1e@127.0.0.1:1/").catch((e: unknown) => String(e));
+    expect(leaked).toContain("rpc-pass-9c1e");
+    for (const url of ["https://rpc-user:rpc-pass-9c1e@rpc.example.test", "https://rpc-pass-9c1e@rpc.example.test", "not a url rpc-pass-9c1e"]) {
+      const fetchImpl = vi.fn();
+      let message = "";
+      try {
+        createJsonRpcCall(url, { fetch: fetchImpl });
+      } catch (error) {
+        message = String(error);
+      }
+      expect(message).toMatch(/RPC URL/);
+      expect(message).not.toContain("rpc-pass-9c1e");
+      expect(fetchImpl).not.toHaveBeenCalled();
+    }
+  });
+
   it("reports a node's JSON-RPC error object as JsonRpcError, and nothing else", async () => {
     const rpcError = createJsonRpcCall("https://rpc.example.test", { fetch: fakeFetch((b) =>
       Response.json({ jsonrpc: "2.0", id: b.id, error: { code: -32002, message: `Transaction simulation failed ${"x".repeat(500)}` } })) });

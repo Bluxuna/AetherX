@@ -72,3 +72,8 @@ export const persistenceEnabled = false;
 export { hasAgentRequest, listAgentRecords, queueAgentRequest, queueAgentResponse, recordPayload } from "./agent-records.js";
 export type { AgentRecordView, RecordRow } from "./agent-records.js";
 export { startPollingLoop } from "./polling.js";
+// S6-09: read-only demo preflight (migrations, roles, unresolved payments).
+export { checkDatabase, countUnresolvedPayments } from "./preflight.js";
+export type { DatabaseCheckOptions, DatabaseCheckResult, UnresolvedPaymentCounts } from "./preflight.js";
+export { DEPLOYMENT_LOGINS, setupDeployment } from "./setup.js";
+export type { DeploymentRole, DeploymentSetup, DeploymentSetupResult, ProviderPin } from "./setup.js";

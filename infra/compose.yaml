@@ -1,19 +1,42 @@
-# S3-03 / S2-01 isolation slice of the local stack. S7-01 builds the payment
-# worker image (infra/payment-worker.Dockerfile); the API, service agents,
-# agent-record worker, and web follow once their process entries exist.
-# Devnet development only: no mainnet, no real funds, nothing published.
+# AetherX local stack (S3-03 isolation, S7-01 full stack). Devnet and test
+# tokens only: no mainnet, no real funds.
+#
+# Full stack (README "Run the full stack"):
+#   node infra/init-stack.mjs --model-env <file> --devnet-env <file>
+#   docker compose --env-file ~/.aetherx-stack/compose.env -f infra/compose.yaml \
+#     --profile app --profile payment-worker up -d --build --wait
+# Services: postgres -> setup (one-shot: migrations, LOGIN roles, demo user,
+# provider pins) -> api (dashboard + coordinator, 127.0.0.1:${AETHERX_HTTP_PORT:-8080}) with
+# provider-a/provider-b in the api's network namespace (loopback A2A only)
+# -> payment-worker (the only key holder) behind the egress proxy.
 #
 # Networks:
 #   data           internal: PostgreSQL and its clients; no route out.
 #   worker-egress  internal: payment worker <-> egress proxy only.
 #   outbound       the egress proxy's only route out; nothing else joins it.
+#   app-public     the api's published port and its model calls (the api and
+#                  the providers hold no payment key).
 # The payment worker joins only `data` and `worker-egress`, so its single way
 # out is a CONNECT tunnel through the proxy to EGRESS_ALLOW (the Devnet RPC).
 #
-# Secrets come from private files outside the repository (paths in the
-# variables below). Only the payment worker receives the payment key.
+# Secrets come from private files outside the repository (AETHERX_STACK_DIR,
+# made by infra/init-stack.mjs). Only the payment worker receives the payment
+# key; each provider receives only its own identity key and token.
 # `node infra/check-isolation.ts` verifies this file and the networks.
 name: aetherx
+
+x-app: &app
+  image: aetherx/app:local
+  build:
+    context: ..
+    dockerfile: infra/app.Dockerfile
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  user: node
+  working_dir: /app
+  tmpfs: [/tmp]
+  profiles: [app]
 
 x-hardened: &hardened
   read_only: true
@@ -55,6 +78,88 @@ services:
       timeout: 3s
       retries: 15
 
+  setup:
+    <<: *app
+    command: ["node", "apps/api/dist/setup-main.js"]
+    restart: "no"
+    environment:
+      AETHERX_SETUP_DATABASE_URL: postgresql://postgres@postgres:5432/aetherx
+    secrets: [postgres_admin_password, db_api_password, db_worker_password, db_provider_password,
+      provider_a_identity_public, provider_b_identity_public]
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    command: ["node", "apps/api/dist/main.js"]
+    restart: unless-stopped
+    env_file:
+      - ${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR (made by infra/init-stack.mjs)}/api.env
+    environment:
+      AETHERX_LISTEN_HOST: 0.0.0.0
+      AETHERX_LISTEN_PORT: "8080"
+      AETHERX_PUBLIC_ORIGIN: ${AETHERX_PUBLIC_ORIGIN:-http://127.0.0.1:8080}
+    secrets: [buyer_identity, provider_a_token, provider_b_token]
+    ports: ["127.0.0.1:${AETHERX_HTTP_PORT:-8080}:8080"]
+    networks: [data, app-public]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  provider-a:
+    <<: *app
+    command: ["node", "apps/service-agent/dist/main.js", "provider-a"]
+    restart: unless-stopped
+    # Shares the api's network namespace: its A2A port is loopback-only and
+    # reachable from the coordinator alone. It joins no network of its own.
+    network_mode: "service:api"
+    env_file:
+      - ${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/service-agent.env
+    secrets: [provider_a_identity, provider_a_token, buyer_identity_public]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4301/healthz').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      api: { condition: service_started }
+
+  provider-b:
+    <<: *app
+    command: ["node", "apps/service-agent/dist/main.js", "provider-b"]
+    restart: unless-stopped
+    network_mode: "service:api"
+    env_file:
+      - ${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/service-agent.env
+    secrets: [provider_b_identity, provider_b_token, buyer_identity_public]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4302/healthz').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      api: { condition: service_started }
+
+  # S7-10: optional public HTTPS entry through a Cloudflare quick tunnel
+  # (profile `public`). It forwards https://<random>.trycloudflare.com to the
+  # api; the URL is printed in its log and changes on every restart, so set
+  # AETHERX_PUBLIC_ORIGIN to it (init-stack --origin) and restart the api.
+  # No account, no secret, no published port.
+  tunnel:
+    <<: *hardened
+    profiles: [public]
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: ["tunnel", "--no-autoupdate", "--url", "http://api:8080"]
+    restart: unless-stopped
+    networks: [app-public]
+    depends_on:
+      api: { condition: service_healthy }
+
   payment-worker:
     <<: *hardened
     profiles: [payment-worker]
@@ -77,12 +182,22 @@ services:
       HTTPS_PROXY: http://egress-proxy:3128
       NODE_USE_ENV_PROXY: "1"
       NO_PROXY: postgres
+      AETHERX_HEARTBEAT_FILE: /tmp/worker-heartbeat
     secrets: [payment_key]
+    # Healthy while settlement rounds keep completing (a round can take up to ~90 s).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('node:fs').statSync('/tmp/worker-heartbeat');process.exit(Date.now()-s.mtimeMs<300000?0:1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
     tmpfs: [/tmp]
     networks: [data, worker-egress]
     depends_on:
       postgres: { condition: service_healthy }
       egress-proxy: { condition: service_healthy }
+      # In the full stack the worker's LOGIN user exists only after setup.
+      setup: { condition: service_completed_successfully, required: false }
 
 networks:
   data:
@@ -90,6 +205,7 @@ networks:
   worker-egress:
     internal: true
   outbound: {}
+  app-public: {}
 
 volumes:
   postgres-data: {}
@@ -99,3 +215,14 @@ secrets:
     file: ${AETHERX_POSTGRES_ADMIN_PASSWORD_FILE:?set AETHERX_POSTGRES_ADMIN_PASSWORD_FILE to a private file outside the repository}
   payment_key:
     file: ${AETHERX_PAYMENT_KEY_FILE:?set AETHERX_PAYMENT_KEY_FILE to the Devnet test key file outside the repository}
+  db_api_password: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/db_api_password" }
+  db_worker_password: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/db_worker_password" }
+  db_provider_password: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/db_provider_password" }
+  buyer_identity: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/buyer_identity" }
+  buyer_identity_public: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/buyer_identity_public" }
+  provider_a_identity: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/provider_a_identity" }
+  provider_a_identity_public: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/provider_a_identity_public" }
+  provider_a_token: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/provider_a_token" }
+  provider_b_identity: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/provider_b_identity" }
+  provider_b_identity_public: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/provider_b_identity_public" }
+  provider_b_token: { file: "${AETHERX_STACK_DIR:?set AETHERX_STACK_DIR}/provider_b_token" }

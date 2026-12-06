@@ -147,10 +147,20 @@ const MAX_RPC_RESPONSE_BYTES = 1_048_576;
  * JSON-RPC over HTTPS with a timeout, no redirects, and a response size cap.
  * The RPC URL itself is validated by `@aetherx/config`; the genesis check
  * above, not the URL, decides which network this is.
+ * S6-07: a URL with embedded user:password credentials is refused up front,
+ * with a value-free error, because Node's fetch echoes such a URL, password
+ * included, in its error message, which CLIs and the demo script print.
  */
 export function createJsonRpcCall(
   rpcUrl: string, options: { fetch?: typeof fetch; timeoutMs?: number } = {}
 ): JsonRpcCall {
+  let parsed: URL;
+  try {
+    parsed = new URL(rpcUrl);
+  } catch {
+    throw new TypeError("RPC URL is not a valid URL");
+  }
+  if (parsed.username || parsed.password) throw new TypeError("RPC URL must not embed user:password credentials");
   const doFetch = options.fetch ?? fetch;
   let nextId = 1;
   return async (method, params) => {

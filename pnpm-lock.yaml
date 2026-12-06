@@ -66,6 +66,9 @@ importers:
       '@a2a-js/sdk':
         specifier: 1.3.0
         version: 1.3.0(pg@8.23.1)
+      '@aetherx/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@aetherx/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -146,7 +149,10 @@ importers:
     dependencies:
       '@a2a-js/sdk':
         specifier: 1.3.0
-        version: 1.3.0(express@5.3.0)
+        version: 1.3.0(pg@8.23.1)
+      '@aetherx/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@aetherx/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -156,6 +162,9 @@ importers:
       '@aetherx/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
     devDependencies:
       '@aetherx/test-support':
         specifier: workspace:*

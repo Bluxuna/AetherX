@@ -8,7 +8,7 @@
  * opens no port: its only connections are PostgreSQL and the Devnet RPC.
  * Logs are one JSON object per line, without keys, URLs, or signed bytes.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { loadConfig } from "@aetherx/config";
 import { startPollingLoop } from "@aetherx/db";
@@ -60,7 +60,12 @@ async function main(): Promise<void> {
     limits: { maxBroadcasts: 5, minIntervalMs: 5_000 },
     sleep, now: () => Date.now(), log
   };
-  const loop = startPollingLoop((signal) => drainSettlements(deps, signal), {
+  // Optional liveness file for the Compose health check: rewritten after every
+  // completed round (the worker opens no port). Holds only a timestamp.
+  const heartbeat = process.env["AETHERX_HEARTBEAT_FILE"];
+  const beat = () => { if (heartbeat) writeFileSync(heartbeat, new Date().toISOString()); };
+  beat();
+  const loop = startPollingLoop(async (signal) => { await drainSettlements(deps, signal); beat(); }, {
     intervalMs: 2_000, onError: () => log({ event: "loop-error" })
   });
   for (const signal of ["SIGTERM", "SIGINT"] as const) {

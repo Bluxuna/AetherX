@@ -32,7 +32,8 @@ database rules.
 | Bilingual evaluation: 20 realistic briefs (9 in Georgian) plus malformed, ambiguous, unsupported, and prompt-injection cases, with measured latency and tokens | [S4-10/S4-11](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation) |
 | Vague goals now get a clarification question, re-checked live on the same 28 fixtures | [S4-03 fix](knowledgebase/ai-evidence.md#s4-03-fix--content-intentv2-sc-31-2026-12-06t0808z) |
 | Historical S4 check: 1157 automated tests for protocol, PostgreSQL rules, A2A transport, payment worker crash/retry boundaries, MCP and AP2 | `pnpm check`; current merge verification is in [dashboard evidence](knowledgebase/dashboard-evidence.md) |
-| Guided dashboard with authenticated HTTP/SSE, explicit approvals and synthetic execution; sixteen browser checks in the original S5 verification | [S5 evidence](knowledgebase/dashboard-evidence.md); not a live dashboard payment |
+| Guided dashboard with authenticated HTTP/SSE, explicit approvals and synthetic execution; sixteen browser checks in the original S5 verification | [S5 evidence](knowledgebase/dashboard-evidence.md) |
+| The full Docker Compose stack: a goal submitted through the dashboard API ran through the containerized coordinator, both provider agents, and the payment worker to a finalized 0.5-test-token payment, verified on Devnet | [S7-01 run](knowledgebase/deployment-evidence.md#s7-01--full-stack-run), [Explorer](https://explorer.solana.com/tx/2WfqszxufNc1Z3vbYJjpM3BF4iLURrAd51qXFnhsujmZCZueqtPTb98bRmA1rRRdNpSW8ZR9F57osctQHZDFEpcV?cluster=devnet) |
 
 ## Architecture
 
@@ -58,7 +59,7 @@ flowchart LR
 | Protocol (`packages/protocol`) | Strict schemas, RFC 8785 canonical JSON, Ed25519 signatures, agreement hashes | No |
 | Solana (`packages/solana`) | Devnet-only network and account checks, narrow `transferChecked` + memo construction, receipt parsing | No |
 | MCP server (`apps/mcp-server`) | Read-only MCP tools for an assistant: jobs, budgets, Devnet receipts, AP2-shaped mandates; stdio only | No: read-only PostgreSQL transactions, no keys |
-| Dashboard (`apps/web`, embeddable API routes) | Authenticated policy controls, persisted timeline, explicit changed-terms approvals, validated results and verified receipts | Browser holds no keys; the explicit local live launcher connects separate coordinator/provider/payment processes (offline verified; live browser acceptance pending) |
+| Dashboard (`apps/web`, served by `apps/api`) | Authenticated policy controls, persisted timeline, explicit changed-terms approvals, validated results and verified receipts | Browser holds no keys and the dashboard routes hold no RPC or signing. Two live launchers queue goals for a coordinator: the Docker Compose stack, and the local `pnpm dashboard:live` launcher (offline verified; live browser acceptance pending) |
 
 ### AI's role
 
@@ -93,8 +94,8 @@ timeouts, and failed validation never reach payment.
 | --- | --- |
 | Azure `DeepSeek-V4-Pro` calls (evaluation and live runs) | Product briefs are synthetic demo data |
 | Solana Devnet transfers of a test-token mint we created | Test tokens are not USDC or real value |
-| A2A 1.0 over HTTP between separate provider servers | Providers run on local loopback ports, not on public hosts |
-| PostgreSQL with per-process roles and triggers | The dashboard fixture is synthetic. A separate persistent live dashboard launcher is implemented and offline verified; its live browser run remains unverified |
+| A2A 1.0 over HTTP between separate provider processes (separate containers in the Compose stack) | Providers use loopback ports (in Compose, inside one network namespace), not public hosts |
+| PostgreSQL with per-process roles and triggers; the Compose stack ran the dashboard against the live coordinator to a finalized Devnet payment | `pnpm dashboard:fixture` remains a synthetic offline preview. The separate `pnpm dashboard:live` launcher is offline verified; its live browser run remains unverified |
 | Ed25519 signatures, canonical agreement hashes, receipt verification | AP2 is simulated: AP2-shaped Intent/Cart/Payment mandates built from our records, not AP2 on the wire |
 | A read-only MCP server (stdio), tested with an MCP client | No callbacks or refunds |
 
@@ -149,6 +150,88 @@ AETHERX_MCP_DATABASE_URL="$AETHERX_DEMO_DATABASE_URL" node apps/mcp-server/dist/
 
 Its tools are `list_jobs`, `get_job`, `get_receipts`, `get_budget`, and
 `get_ap2_mandates`. None of them can create, sign, or pay.
+
+## Run the full stack (Docker Compose)
+
+The complete product runs as separate containers (S7-01):
+
+| Service | What it runs | Gets |
+| --- | --- | --- |
+| `postgres` | PostgreSQL 18.7 (pinned digest), data in the `postgres-data` volume | its admin password |
+| `setup` | One-shot: applies the migrations, sets one LOGIN user per process role, records the demo user, pins the providers' endpoints, public keys, and recipients. Safe to run again | DB passwords, provider public keys |
+| `api` | Dashboard (sessions, policies, goals, timeline) + coordinator (S4 workflow) on `127.0.0.1:8080` | its DB login, model settings, demo credential, buyer identity key, A2A tokens |
+| `provider-a`, `provider-b` | Tariff provider agents (0.5 / 0.6 test tokens), loopback A2A inside the api's network namespace | its own identity key and token, the model settings |
+| `payment-worker` | The only key holder; settles `settle_payment` work, reaches only the Devnet RPC through `egress-proxy` | the Devnet test payer key |
+| `tunnel` (optional) | Public HTTPS through a Cloudflare quick tunnel | nothing |
+
+**Prerequisites**
+- Docker with Compose v2.20 or later, and Node.js 24.14.0 to run the setup script;
+- a private env file (mode 0600) with the five model settings from [`.env.example`](.env.example):
+  `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_CHAT_COMPLETIONS_URL`, `LLM_TIMEOUT_MS`, `LLM_MAX_OUTPUT_TOKENS`;
+- for payments: the Devnet test accounts in [`infra/devnet/bootstrap.json`](infra/devnet/bootstrap.json) and
+  [`infra/stack.json`](infra/stack.json), and a private env file with `DEVNET_PAYER_SECRET_KEY` (base58).
+  The payer needs at least 0.01 test SOL ([faucet](https://faucet.solana.com)); the source token account needs at least 0.5 test tokens per job.
+
+**1. Create the private files** (outside the repository, default `~/.aetherx-stack`, mode 0600):
+
+```sh
+node infra/init-stack.mjs --model-env <model env file> --devnet-env <devnet env file> [--port 8080]
+# Stack files in /home/you/.aetherx-stack
+# New: postgres_admin_password, db_api_password, ..., payment_key; env files rewritten: api.env, ...
+# Demo login credential: in /home/you/.aetherx-stack/demo_credential (not printed)
+```
+
+It generates random database passwords, the demo login credential, Ed25519 identity keys for the buyer and both providers,
+and the A2A tokens; it copies only the five model settings. Existing secrets are kept when you run it again.
+
+**2. Check before a demo** (S6-09, read-only: configuration, Devnet genesis, accounts, and balances):
+
+```sh
+pnpm build
+pnpm preflight --api-env ~/.aetherx-stack/api.env --service-agent-env ~/.aetherx-stack/service-agent.env \
+  --payment-worker-env ~/.aetherx-stack/payment-worker.env
+```
+
+What each failure means and how to recover safely: [demo preflight](knowledgebase/demo-preflight.md).
+
+**3. Start** (builds the images and waits until every service is healthy; the `setup` job runs the migrations first):
+
+```sh
+export AX="docker compose --env-file $HOME/.aetherx-stack/compose.env -f infra/compose.yaml --profile app --profile payment-worker"
+$AX up -d --build --wait
+$AX ps        # api, provider-a, provider-b healthy; payment-worker, postgres, egress-proxy up; setup exited 0
+```
+
+**4. Use it.** Open `http://127.0.0.1:8080` and sign in with the credential from `~/.aetherx-stack/demo_credential`.
+Save a spending limit (for example, per-job cap 0.6, total 1 test token; providers a and b), then submit a goal such as
+“Handmade ceramic mug, 300 ml, blue glaze. Write Georgian and English descriptions.” Expected, within about 15 seconds:
+`WORKING` → `PAYMENT_PENDING` → `PAYMENT_FINALIZED`. The result shows the validated ka/en text, and the receipt links to the Devnet transaction.
+Each goal makes up to two model calls and one real Devnet test-token transfer. The coordinator starts at most
+20 goals per hour (`AETHERX_MAX_JOBS_PER_HOUR`).
+
+```sh
+$AX logs -f api payment-worker   # one JSON line per event; no keys, credentials, or prompts
+```
+
+**5. Stop.** `$AX stop` (or `$AX down`) keeps the database volume, and a restart resumes unfinished settlement from the stored attempt.
+Do **not** run `$AX down -v` while any payment is unresolved: it deletes the only record of a signed transfer
+([recovery rules](knowledgebase/demo-preflight.md)).
+
+**Without payments:** omit `--devnet-env` and the `payment-worker` profile; jobs stop at `PAYMENT_PENDING`, with the signing authorization recorded.
+
+**Public HTTPS (optional, S7-10).** Add `--profile public` to start the `tunnel` service, read its
+`https://….trycloudflare.com` URL from `$AX --profile public logs tunnel`, then set it as the origin and restart:
+
+```sh
+node infra/init-stack.mjs --model-env <file> --devnet-env <file> --origin https://<name>.trycloudflare.com
+$AX --profile public up -d --wait
+```
+
+The session cookie is then `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`, and other origins are refused.
+A quick-tunnel URL changes when the tunnel restarts, so repeat both steps.
+
+**Tests for the stack:** `pnpm infra:check` (Compose isolation: key, secrets, networks, ports; needs Docker) and
+`AETHERX_TEST_DATABASE_URL=… pnpm exec vitest run apps/api/tests/coordinator.test.ts` (coordinator loop on PostgreSQL).
 
 ## Run the S5 offline dashboard
 
@@ -426,7 +509,7 @@ Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](kno
 - **Ambiguous goals.** The first live evaluation classified vague goals as ready. The `content-intent:v2` prompt fixed this on re-evaluation (S4-03). The content evaluation and live runs predate v2.
 - **Malformed model output.** About one content call in five returned JSON that failed the strict schema. The job then stays unpaid.
 - **Quality checks are structural only.** They check fields, product, and script. Human review of 18 outputs found no invented facts and correct English, but 7 of 16 Georgian texts had an issue (for example, one changed fact and one grammar error) that these checks cannot catch ([S4-10](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation)).
-- **No production deployment yet.** SC-38 implements a loopback live dashboard runtime with offline verification only. Its live browser run remains unverified. No public provider hosts or full Compose stack exist (S5, S7).
+- **Demo hosting only.** The full stack runs with Docker Compose on one machine. Public HTTPS is a temporary Cloudflare quick tunnel to that machine, so it is reachable only while the stack runs ([deployment evidence](knowledgebase/deployment-evidence.md)). Providers are not on public hosts. Both coordinators run approved changed-term replacements through `runApprovedContentJob`; no live replacement has run yet. The `pnpm dashboard:live` browser run remains unverified ([live dashboard evidence](knowledgebase/live-dashboard-evidence.md)). Do not run both coordinators against the same database: both consume `coordinate_job` work.
 - **Scaling has not been measured.** Single-run timings are in [S4-11](knowledgebase/ai-evidence.md#s4-11--cost-and-latency).
 - **Standards.** MCP is a read-only side server, and AP2 is a simulation of its data model ([evidence](knowledgebase/standards-evidence.md)). Callbacks and refunds are not built. See the [requirements mapping](knowledgebase/sprints.md#s0-02-official-requirements-mapping).
 
@@ -436,7 +519,7 @@ Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](kno
 - [Product concept (English)](knowledgebase/aetherx-agentic-payments.md) · [ქართულად](knowledgebase/aetherx-agentic-payments.ka.md).
 - [Architecture](knowledgebase/aetherx-architecture.md) · [backlog and progress](knowledgebase/sprints.md).
 - [Project overview](knowledgebase/project-overview.md): problem, users, solution, why Solana, and commercial hypotheses.
-- Evidence: [settlement](knowledgebase/settlement-evidence.md) · [persistence](knowledgebase/persistence-evidence.md) · [AI and execution](knowledgebase/ai-evidence.md) · [MCP and AP2](knowledgebase/standards-evidence.md) · [dashboard](knowledgebase/dashboard-evidence.md).
+- Evidence: [settlement](knowledgebase/settlement-evidence.md) · [persistence](knowledgebase/persistence-evidence.md) · [AI and execution](knowledgebase/ai-evidence.md) · [MCP and AP2](knowledgebase/standards-evidence.md) · [dashboard](knowledgebase/dashboard-evidence.md) · [deployment](knowledgebase/deployment-evidence.md) · [security audit](knowledgebase/security-audit.md) · [demo preflight](knowledgebase/demo-preflight.md).
 - [Development log](knowledgebase/development-log.md): the former README with dated history and earlier demos.
 - [Repository instructions](AGENTS.md).
 
