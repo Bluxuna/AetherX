@@ -13,6 +13,7 @@
  * S2-03: every API operation on a user's records takes the authenticated owner.
  * S2-12: durability (restart, rollback, replay and concurrency) is tested on an actual server.
  * S3-09/S3-10: verified receipts, spending a reservation exactly once at finalization, and network fees.
+ * S4-06/S4-07: a job becomes payable only through a recorded, validated result.
  * No in-memory store may authorize payments.
  */
 export { SIGNING_REFUSALS, authorizeNewAttempt, authorizeSigning, revokePolicy } from "./authorization.js";
@@ -34,6 +35,8 @@ export type {
 } from "./receipts.js";
 export type { BudgetReservation, ReservationRefusal } from "./budget.js";
 export { DISPATCH_REFUSALS, getDispatch, recordDispatch, recordDispatchTask } from "./dispatch.js";
+export { RESULT_REFUSALS, recordResult } from "./results.js";
+export type { DeliveryBinding, ResultOutcome, ResultRecording, ResultRefusal } from "./results.js";
 export type { Dispatch, DispatchRecord, DispatchRefusal, DispatchTaskRecord } from "./dispatch.js";
 export { MAX_TASK_RESULT_BYTES, PROVIDER_TASK_STATES, acceptTask, getTask, updateTaskState } from "./provider-tasks.js";
 export type { ProviderTask, ProviderTaskState, TaskAcceptance, TaskUpdate } from "./provider-tasks.js";

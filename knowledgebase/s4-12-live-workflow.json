@@ -1,0 +1,117 @@
+{
+  "startedAt": "2026-12-06T07:29:13.597Z",
+  "rpc": "api.devnet.solana.com",
+  "accounts": {
+    "mint": "stNM8D5nBYyDFrSSiN33xFNuxUkC3YhdPA2FQfPEkPW",
+    "payer": "DXgfjELRBr6x9oEY1JrpVimudaKfcRgEndjPetWysRkT",
+    "sourceTokenAccount": "EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD",
+    "recipientOwner": "6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T",
+    "recipientTokenAccount": "9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY"
+  },
+  "before": {
+    "payerLamports": "997930300",
+    "mintDecimals": 6,
+    "mintSupply": "10000000",
+    "sourceBalance": "5000000",
+    "recipientBalance": "5000000"
+  },
+  "jobId": "live-s4-12-1796542153897",
+  "goal": "Handmade ceramic mug, 300 ml, blue glaze, dishwasher-safe. Please write Georgian and English descriptions for our online shop.",
+  "outcome": {
+    "status": "payable",
+    "intentId": "1",
+    "providerId": "provider-a",
+    "agreementHash": "6b1cf61f030e3d78295ff3570463bb792eb574b2577c44576cc0fbab76d81b34",
+    "amount": "2500000",
+    "resultHash": "558883d2f0df4ea695437a3b043a52873b2c5eccce7488053eb300de712237ea"
+  },
+  "workflowMs": 2291.7,
+  "workflowTimings": {
+    "extraction": 1199.2,
+    "db.createJob": 13.4,
+    "db.quoting": 4.4,
+    "db.policy": 2,
+    "quotes": 24.2,
+    "db.offer.provider-a": 3,
+    "db.offer.provider-b": 1.3,
+    "db.accept": 6.1,
+    "db.reserve": 4.8,
+    "db.dispatch": 2.6,
+    "service": 1018.4,
+    "validation": 0.3,
+    "db.result": 7.1,
+    "db.authorize": 3.6
+  },
+  "extraction": {
+    "model": "DeepSeek-V4-Pro",
+    "promptVersion": "content-intent:v1",
+    "schemaVersion": "content-intent:v1",
+    "durationMs": 1197.5021249999998,
+    "usage": {
+      "inputTokens": 172,
+      "outputTokens": 19,
+      "totalTokens": 191
+    }
+  },
+  "modelCalls": 2,
+  "generations": {
+    "provider-a": 1,
+    "provider-b": 0
+  },
+  "result": {
+    "result": {
+      "en": "Handmade ceramic mug, 300 ml, blue glaze, dishwasher-safe.",
+      "ka": "ხელნაკეთი კერამიკული ფინჯანი, 300 მლ, ლურჯი მინანქრით, ჭურჭლის სარეცხ მანქანაში რეცხვადი.",
+      "productId": "ceramic-mug"
+    },
+    "result_hash": "558883d2f0df4ea695437a3b043a52873b2c5eccce7488053eb300de712237ea",
+    "verifier_outcome": "ACCEPTED"
+  },
+  "signature": "54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW",
+  "explorer": "https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet",
+  "memo": "aetherx:v1:6b1cf61f030e3d78295ff3570463bb792eb574b2577c44576cc0fbab76d81b34",
+  "broadcasts": [
+    "sent"
+  ],
+  "reconciliations": [
+    "finalized-success"
+  ],
+  "reconciliationRounds": 1,
+  "database": {
+    "job": "PAYMENT_FINALIZED",
+    "result": "ACCEPTED",
+    "intent": "FINALIZED",
+    "attempt": "FINALIZED",
+    "reservation": "SPENT",
+    "spent": "2500000",
+    "reserved": "0"
+  },
+  "settlementTimings": {
+    "prepare": 270.8,
+    "broadcast": 251,
+    "finalization": 4333.6,
+    "receipt": 204.8
+  },
+  "slot": 530028362,
+  "blockTime": "2026-12-06T07:29:16.000Z",
+  "feeLamports": 5000,
+  "independent": {
+    "success": true,
+    "onlySignature": true,
+    "feePayer": true,
+    "exactlyTwoInstructions": true,
+    "noInnerInstructions": true,
+    "transferChecked": true,
+    "memo": true,
+    "sourceDelta": true,
+    "destinationDelta": true
+  },
+  "after": {
+    "payerLamports": "997925300",
+    "mintDecimals": 6,
+    "mintSupply": "10000000",
+    "sourceBalance": "2500000",
+    "recipientBalance": "7500000"
+  },
+  "finishedAt": "2026-12-06T07:29:21.549Z"
+}

@@ -1,429 +1,185 @@
 # AetherX
 
-Permission-bound agreements between independent agents, with planned Solana
-Devnet test-token settlement. Humans define spending rules; models do not
-authorize money or hold payment keys.
+**AI agents that buy work for you, within limits you set, and pay only for validated results on Solana Devnet.**
 
-## Azure DeepSeek client configuration (offline implementation)
+A small business owner describes a goal, for example “write Georgian and English
+descriptions for this ceramic mug”. Their **coordinator agent**:
+1. asks two **independent provider agents** for signed quotes;
+2. picks the cheapest offer that fits the owner's **spending policy**;
+3. freezes the agreed terms;
+4. lets only the chosen provider do the work;
+5. checks the delivered result;
+6. only then has a separate **payment worker** pay the provider in test tokens on
+   Solana Devnet.
 
-`packages/llm` now exports `createAzureModelClient`. No app starts it automatically,
-and app integration remains pending. One approved S0-07 smoke request verified
-the supplied `DeepSeek-V4-Pro` deployment path, Bearer authentication,
-JSON-object mode and `max_tokens: 300`. Human bilingual quality, the underlying
-model snapshot and broader request settings remain unverified.
+The payment's memo binds the transaction to the agreement hash, so anyone can
+check what was paid for.
 
-Create private `.env.api` and `.env.service-agent` files in the repository root.
-Both names are git-ignored. Put these model settings in each process that will
-call the model, together with its other required settings from `.env.example`:
+Language models do useful work here: they classify the request and write the
+bilingual text. They never decide money: budgets, recipients, prices, and
+signing come only from the owner's stored policy, signed agreements, and
+database rules.
 
-```dotenv
-OPENAI_API_KEY=REPLACE_WITH_YOUR_AZURE_DEPLOYMENT_KEY
-OPENAI_MODEL=DeepSeek-V4-Pro
-OPENAI_CHAT_COMPLETIONS_URL=https://supernovadevs.services.ai.azure.com/openai/v1/chat/completions
-LLM_TIMEOUT_MS=30000
-LLM_MAX_OUTPUT_TOKENS=1500
+> Devnet and test tokens only. No real funds, no mainnet, no real card data.
+
+## What has actually run
+
+| Evidence | Where |
+| --- | --- |
+| One goal → live model → two A2A provider agents → validated Georgian/English result → finalized Devnet payment, verified independently from the chain | [S4-12 run](knowledgebase/ai-evidence.md#s4-12--live-end-to-end-agent-workflow), [Explorer](https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet) |
+| The same flow through the demo command (0.5 test tokens) | [Explorer](https://explorer.solana.com/tx/D8x1vCgbUeQGGmpgJv3dn8TsN46GBemYbZxTYUwgZLAVHCMP51a2uWXHwsJ6C49W5BQmKYsVfVeZYKkKzfT7uYX?cluster=devnet) |
+| A persisted job settled by the payment worker (S3-12) | [Explorer](https://explorer.solana.com/tx/48byPJWWCThcbU7MgD7P91kP37Ycxs7FyXzv1ST6RSK6ucsbLzMCNMpuUrWVK6kuF3XT8F4cK33J2VEHU2EffPpN?cluster=devnet) |
+| Bilingual evaluation: 20 realistic briefs (9 in Georgian) plus malformed, ambiguous, unsupported, and prompt-injection cases, with measured latency and tokens | [S4-10/S4-11](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation) |
+| Vague goals now get a clarification question, re-checked live on the same 28 fixtures | [S4-03 fix](knowledgebase/ai-evidence.md#s4-03-fix--content-intentv2-sc-31-2026-12-06t0808z) |
+| 1157 automated tests: protocol, PostgreSQL rules, A2A transport, payment worker crash/retry boundaries, MCP and AP2; CI runs them against a pinned PostgreSQL | `pnpm check` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Shop owner] -->|goal + spending policy| C[Coordinator agent<br/>apps/api]
+  C -->|classify goal| M1[(DeepSeek-V4-Pro<br/>Azure)]
+  C <-->|A2A 1.0 + signed commerce messages| A[Provider agent A<br/>apps/service-agent]
+  C <-->|A2A 1.0 + signed commerce messages| B[Provider agent B<br/>apps/service-agent]
+  A -->|write ka/en content| M2[(DeepSeek-V4-Pro)]
+  C --> DB[(PostgreSQL<br/>per-process roles)]
+  A --> DB
+  W[Payment worker<br/>apps/payment-worker<br/>only key holder] --> DB
+  W -->|transferChecked + memo| S[(Solana Devnet)]
 ```
 
-The `OPENAI_*` names describe the wire API, not an OpenAI-hosted model. Use the
-Azure deployment's key, not a key issued by the DeepSeek website. Never put the
-key in `.env.example`, the browser, the payment worker, chat, or version control.
-Restrict each private file with `chmod 600 .env.api .env.service-agent`.
-The client never reads `.env` files implicitly; pass a validated process config
-to `createAzureModelClient(config)`. Node can load a selected file with
-`--env-file=.env.api`. Existing app entry points remain disabled.
+| Component | Role | Can it move money? |
+| --- | --- | --- |
+| Coordinator (`apps/api`) | Classifies the goal, collects signed offers, selects, accepts, validates the delivery, authorizes signing | Only records an authorization in the database; holds no key |
+| Provider agents (`apps/service-agent`) | Quote a configured tariff without a model call; after a valid acceptance, generate content with the model; one durable task per job | No |
+| Payment worker (`apps/payment-worker`) | Signs exactly one narrow transfer for an authorized intent, stores it before sending, broadcasts only those bytes, reconciles to finalized, verifies the receipt | Yes, within database-enforced limits |
+| PostgreSQL (`packages/db`) | Policies, jobs, immutable agreements, reservations, results, intents, attempts, receipts; triggers enforce the rules for every role | Enforces the rules |
+| Protocol (`packages/protocol`) | Strict schemas, RFC 8785 canonical JSON, Ed25519 signatures, agreement hashes | No |
+| Solana (`packages/solana`) | Devnet-only network and account checks, narrow `transferChecked` + memo construction, receipt parsing | No |
+| MCP server (`apps/mcp-server`) | Read-only MCP tools for an assistant: jobs, budgets, Devnet receipts, AP2-shaped mandates; stdio only | No: read-only PostgreSQL transactions, no keys |
 
-After building, check configuration without contacting Azure:
+### AI's role
 
-```sh
-node --env-file=.env.api packages/config/dist/cli.js api
-node --env-file=.env.service-agent packages/config/dist/cli.js service-agent
-```
+A normal job makes exactly **two model calls**:
+1. **Classification:** the coordinator classifies the goal as `ready`, `clarification`, or `unsupported`.
+2. **Content:** the selected provider writes the Georgian and English text from only the product ID and the brief.
 
-Call `client.generate({ instructions, input, promptVersion, schemaVersion,
-validator })` from server-side code only. `validator` must implement `safeParse`
-(for example a strict Zod schema). Output remains untrusted; this client cannot
-grant policy, sign payments, or mark a job settled. Calls have bounded input,
-output tokens, response bytes, and an overall deadline. Errors omit provider
-bodies and credentials; no retries occur automatically. Usage is `null` when
-Azure omits token counts. Request extraction and provider execution wiring
-remain later S4 tasks.
+The models have no tools, no browsing, no shell, and no access to policy, prices,
+recipients, or keys. Model output must pass strict schemas. A delivery is
+accepted only if it binds the accepted provider, agreement, input, schema, and
+product, and passes language-script checks. Refusals, malformed output,
+timeouts, and failed validation never reach payment.
 
-### Opt-in model smoke test (S0-07)
+### Safety and human control
 
-`packages/llm/smoke.mjs` sends exactly one request to the supplied Azure endpoint
-and `DeepSeek-V4-Pro` deployment. It overrides the output limit to 300 tokens
-and the deadline to 30 seconds, uses a fixed synthetic mug brief, and validates
-against the existing strict product-content schema. It never retries or prints
-the key, raw output, or provider error body. The report includes token usage and
-structural/script checks only, not a claim of translation quality.
+- **The owner sets the limits.** A per-job cap, a total budget, allowed providers and services, an expiry, and revocation. A budget is reserved atomically before any paid work starts.
+- **Accepted terms are immutable.** Changed prices or recipients are refused by the provider and by the database. They need a new acceptance.
+- **Signing comes last.** It is authorized only after a validated result, and it is serialized with revocation.
+- **The payment key lives only in the payment worker.** It never reaches the API, the providers, the browser, model inputs, logs, or git. In the Compose slice, the worker reaches only the Devnet RPC, through an allowlisted proxy (`pnpm infra:check`).
+- **Payments are signed once and never re-signed blindly.** The worker stores the signed bytes before sending. If the outcome is unknown, the reservation stays held and nothing is signed again without conclusive non-execution and fresh authorization.
+- **The receipt is verified from the landed transaction itself.** The check covers network, program, mint, amount, source, destination, and the memo with the agreement hash.
 
-Every live run needs explicit approval because Azure may charge the account.
-Do not run it until any exposed credential is rotated and `.env.example`
-contains placeholders only. With approval and a built workspace, the command is:
+### Trade-offs
 
-```sh
-node --env-file=.env.api packages/llm/smoke.mjs
-```
+- **The worker signs, not the user's wallet.** A server-side worker with a narrow signer gives autonomy within limits. It means trusting the operator's key custody; [trust boundaries](knowledgebase/trust-boundaries.md) records this.
+- **Model output is untrusted.** Structured classification is used instead of tool calling, and model output never controls money.
+- **Recovery relies on the database.** PostgreSQL triggers enforce the financial invariants, so a crash or restart cannot pay twice.
 
-This command does not need a database, providers, or payment keys. Routine tests
-use injected transports and never run the live command.
+## Real versus simulated
 
-### Request extraction and selected-provider execution (SC-16)
+| Real | Simulated or not yet built |
+| --- | --- |
+| Azure `DeepSeek-V4-Pro` calls (evaluation and live runs) | Product briefs are synthetic demo data |
+| Solana Devnet transfers of a test-token mint we created | Test tokens are not USDC or real value |
+| A2A 1.0 over HTTP between separate provider servers | Providers run on local loopback ports, not on public hosts |
+| PostgreSQL with per-process roles and triggers | The web dashboard (S5) is not built; the demo is a terminal command |
+| Ed25519 signatures, canonical agreement hashes, receipt verification | AP2 is simulated: AP2-shaped Intent/Cart/Payment mandates built from our records, not AP2 on the wire |
+| A read-only MCP server (stdio), tested with an MCP client | No callbacks or refunds |
 
-The server-side integration is now connected, but production startup, durable
-permissions and paid execution remain disabled:
+## Run it
 
-- `apps/api/src/model-requests.ts` exports `extractServiceRequest` and
-  `collectLocalModelOffers`. One model call classifies the goal as supported,
-  needing one clarification, or unsupported. The coordinator preserves the
-  original brief and caller-supplied job/buyer/product/deadline fields, then
-  hashes the content input. The model cannot set payment or permission fields.
-- Supported requests use the existing pinned loopback quote path with the
-  caller's explicit fixture policy. Quotes and cheapest-offer selection are
-  deterministic and do not invoke provider models. Clarification/unsupported
-  outcomes stop before provider contact; no negotiation loop exists.
-- `apps/service-agent/src/model-content.ts` exports
-  `createProviderContentGenerator(providerId, model)`. Inject it through
-  `startLocalFixture(bootstrap, { contentGenerator, requestTimeoutMs: 35000 })`
-  only for separately approved local model integration. Default fixtures
-  remain synthetic and do not load model credentials.
-- The selected provider generates only after authenticated ACCEPT validation
-  and exact configured-offer matching. The model receives only product ID and
-  brief, not buyer policy, accepted prices, destinations or agreement metadata.
-  Result schema, product ID, input hash and deadlines are checked; signed
-  deliveries retain deterministic agreement/input/provider bindings.
-- For model-capable loopback delivery, call
-  `deliverLocalFixture(client, acceptance, registry, buyerPrivateKey, 35000)`.
-  The original default stays at 2000 ms. Transport/server limits are trusted
-  caller settings, not values from model output or provider cards.
-- Concurrent exact retries share generation; success and failure remain cached
-  in this process, with no automatic model retry. This memory-only behavior is
-  **not restart-safe provider task persistence**. A signed delivery is neither
-  quality approval nor permission to pay.
-
-The normal local integration test uses one extraction call and one selected
-provider call, both through fake model transports. No new live Azure calls
-were made for SC-16. Existing independent-process fixture demos remain passing;
-the new injected-model tests use two loopback provider servers in one test
-process. Financial reservation, ownership, replay persistence, recovery and
-production integration still require their S2/S3/S4 tasks and approvals.
-
-## Status
-
-Local foundation only. The TypeScript workspace, strict commerce contracts,
-canonical agreement hashing, Ed25519 identity signatures, and guarded domain
-state transitions exist and have deterministic offline tests. The coordinator
-also has offline signed-offer selection and immutable acceptance, with a runnable
-terminal agreement demo. A separate local A2A demo now runs two independent
-provider processes using the official JavaScript SDK, selects a signed offer,
-and receives a signed synthetic bilingual result.
-
-The API, dashboard, service-agent runtime, database, model adapter, and payment
-worker production entry points remain disabled skeletons. The loopback demo runs
-locally; a separate pinned HTTPS SDK adapter now has offline security tests but
-has not contacted a live provider. Session authentication and injectable HTTP
-login/session/logout handlers have offline and loopback integration tests, but
-production startup and durable session storage are not wired.
-Durable budget controls, RPC verification, transactions, and a user-facing
-workflow do not exist yet. An isolated A2A
-spike (`spikes/a2a`) separately checks SDK discovery and envelope byte integrity.
-
-Start with [knowledgebase/init.md](knowledgebase/init.md), then read the
-[backlog](knowledgebase/sprints.md) and [repository instructions](AGENTS.md).
-Person 0 is Giorgi; Person 1 is Nini.
-
-## Local setup
-
-Prerequisites: Node.js **24.14.0** and pnpm **8.15.0**. Runtime versions are
-strictly enforced. Install these versions using your preferred version manager;
-do not silently substitute another runtime.
+Prerequisites:
+- Node.js **24.14.0** and pnpm **8.15.0** (enforced);
+- Docker, for a throwaway PostgreSQL.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
+pnpm check                      # typecheck, lint, tests, build (database tests skip without a database)
+
+# Throwaway PostgreSQL for the database tests and the demo
+docker run -d --rm --name aetherx-test-pg -e POSTGRES_PASSWORD="$(openssl rand -hex 16)" \
+  -p 127.0.0.1:55432:5432 \
+  postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+export AETHERX_TEST_DATABASE_URL="postgresql://postgres:<that password>@127.0.0.1:55432/postgres"
+pnpm test                       # now also runs the PostgreSQL rule tests
 ```
 
-`pnpm check` runs strict type checking, linting, tests, and compilation.
-The tests require no supplied credentials, model access, wallets, or RPC. The
-PostgreSQL schema and role tests (`packages/db`) are skipped unless
-`AETHERX_TEST_DATABASE_URL` points to a throwaway local server; CI always runs
-them against a pinned PostgreSQL service. See the
-[local test-database command](knowledgebase/persistence-evidence.md#running-the-database-tests-locally). Local A2A tests bind ephemeral IPv4 loopback ports and generate temporary
-service credentials and agent identity keys in memory.
-Build output lives under each app/package's ignored `dist/` directory.
-
-Individual checks:
+**Demo.** Build first with `pnpm build`. The offline scenarios need no keys:
 
 ```sh
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
-pnpm audit
+export AETHERX_DEMO_DATABASE_URL="$AETHERX_TEST_DATABASE_URL"
+node scripts/live-demo.mjs success        # fake model answers; stops before payment
+node scripts/live-demo.mjs over-budget    # no offer fits the cap: nothing accepted or paid
+node scripts/live-demo.mjs changed-terms  # changed price or recipient refused by the provider
 ```
 
-`pnpm test` builds workspace packages first so fixture imports cannot use missing
-or stale output on a clean checkout.
-
-`pnpm infra:check` (needs Docker) verifies the payment worker's Compose
-isolation in `infra/compose.yaml`: internal networks, egress only through a proxy
-allowlisted to the Devnet RPC, and the key mounted only in the worker. It uses
-throwaway placeholder secrets and never contacts Devnet.
-
-No `dev`, server, migration, wallet, payment, Compose, or deployment command
-exists yet. Running a skeleton entry point does not start a service.
-
-## Run the offline agreement demo
-
-Build first, then run one scenario from the repository root:
+**Live mode** makes 2 model calls and sends one real 0.5-test-token Devnet
+transfer:
 
 ```sh
-pnpm build
-node apps/api/demo-agreements.mjs success
-node apps/api/demo-agreements.mjs changed-terms
-node apps/api/demo-agreements.mjs no-offers
-node apps/api/demo-agreements.mjs wrong-signature
+AETHERX_MODEL_ENV_FILE=$PWD/.env \
+AETHERX_DEVNET_ENV_FILE=$PWD/spikes/devnet/.env \
+node scripts/live-demo.mjs success --live
 ```
 
-The demo compares two signed in-process fixture offers, selects the cheapest
-eligible provider, freezes accepted terms, and prints the agreement hash.
-`changed-terms` visibly rejects a price change from `"2500000"` to `"4000000"`
-while the fixture cap remains `"5000000"`. `wrong-signature` rejects provider A
-and selects valid provider B; `no-offers` stops without acceptance.
+Live mode requires:
+- an Azure deployment key in a git-ignored, owner-only env file (see `.env.example`);
+- the Devnet test accounts in [`infra/devnet/bootstrap.json`](infra/devnet/bootstrap.json), with their payer key in a git-ignored file.
 
-These are synthetic policy/account fixtures, not user spending authorization.
-Ephemeral agent identity keys stay in memory; no payment key is created or used.
-There are no network requests, independent A2A processes, model calls, database
-writes, work dispatch, or transactions. This demonstrates acceptance-layer term
-binding, not the later signing boundary or a completed S0-03 payment demo.
+Check readiness with `pnpm build && pnpm devnet:check`.
 
-## Run the local A2A fixture demo
+**Read-only MCP server** (stdio, for an assistant such as Claude Desktop). It needs
+a role that can read the tables, for example the demo database:
 
 ```sh
-pnpm build
-node apps/api/local-a2a-demo.mjs success
-node apps/api/local-a2a-demo.mjs changed-terms
-node apps/api/local-a2a-demo.mjs no-offers
-node apps/api/local-a2a-demo.mjs provider-unavailable
-node apps/api/local-a2a-demo.mjs wrong-signature
-node apps/api/local-a2a-demo.mjs wrong-offer-signature
+AETHERX_MCP_DATABASE_URL="$AETHERX_DEMO_DATABASE_URL" node apps/mcp-server/dist/main.js
 ```
 
-The launcher starts two child processes on distinct `127.0.0.1` ports. Each
-provider creates its own Ed25519 identity. The coordinator discovers and checks
-their pinned A2A cards, sends signed requests, compares signed offers, and sends
-acceptance only to the selected provider. `success` returns a signed synthetic
-Georgian/English result bound to the accepted agreement. Output includes provider
-PIDs/endpoints, base-unit prices, agreement hash, and `paymentExecuted: false`.
+Its tools are `list_jobs`, `get_job`, `get_receipts`, `get_budget`, and
+`get_ap2_mandates`. None of them can create, sign, or pay.
 
-The transport uses `@a2a-js/sdk` **1.3.0**, A2A **1.0** JSON-RPC, and the required
-`urn:aetherx:commerce:v1` extension. Separate temporary bearer credentials protect
-each provider, including card discovery. The launcher supplies public identity
-pins and credentials through IPC, never private keys or parent environment
-secrets. Providers stop when the launcher finishes.
+## Tech stack
 
-`changed-terms` rejects a newly signed acceptance for `"4000000"` instead of the
-quoted `"2500000"`. This is a provider acceptance check, not a payment-signing
-test. `provider-unavailable` stops provider A and selects B. `wrong-signature`
-rejects an incoming corrupted buyer signature. `wrong-offer-signature` injects
-corruption into the collected A offer before selection, which then selects B;
-that scenario does not dispatch acceptance or delivery.
-
-Only canonical literal IPv4 loopback endpoints are allowed. Redirects, alternate
-card-controlled URLs, unsupported extensions, task references, and push
-notifications are disabled. Requests/responses are bounded to 65,536 bytes;
-client requests time out after two seconds. Providers support one fixture job
-per process with temporary exact-retry/replay handling, lost on restart.
-
-These fixtures do not authorize spending or paid work. No model, durable state,
-result-quality evaluation, Solana RPC, wallet, payment, or production server
-startup is enabled. Do not expose these providers publicly.
-
-## Workspace
-
-| Path | Current purpose |
+| Area | Choice |
 | --- | --- |
-| `apps/api/` | Disabled production HTTP API; offline selection/acceptance, local A2A demo, protected HTTPS adapter, and injected session authentication core. |
-| `apps/service-agent/` | Disabled production entry point; IPC-only loopback fixture providers with distinct identities. |
-| `apps/payment-worker/` | Payment-key loading (outside the repository, owner-only), the only, narrow settlement signer, sign-once-and-persist under a fenced lease, bounded broadcast of persisted bytes, status reconciliation, and conclusive-expiry checks (no automatic re-signing); process startup still disabled. |
-| `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
-| `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
-| `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
-| `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
-| `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
-| `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles, fenced settlement lease, attempt-authorization guards, signing authorization serialized with revocation), the migration runner, and settlement persistence for the payment worker. |
-| `packages/solana/` | Offline Devnet network/account checks and narrow `transferChecked` + memo construction. |
-| `packages/llm/` | Disabled future model boundary. |
-| `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures and the PostgreSQL tests against a pinned PostgreSQL service, without secrets. |
-| `infra/` | `compose.yaml` payment-worker isolation slice (PostgreSQL, egress proxy, worker), the egress proxy, and `check-isolation.ts`. The full stack is S7-01. |
-| `scripts/` | Documented ownership boundary. |
-| `spikes/` | Isolated S0 feasibility spikes, not product code ([rules](spikes/README.md)). `spikes/a2a`: two provider processes and a buyer exchange signed envelopes over A2A JSON-RPC on loopback. |
+| Language and runtime | TypeScript 5.9.3 (strict), Node.js 24.14.0, pnpm 8.15.0 workspace |
+| Agent protocol | A2A 1.0 JSON-RPC via `@a2a-js/sdk` 1.3.0, plus the `urn:aetherx:commerce:v1` signed commerce extension |
+| Tools and standards | MCP via `@modelcontextprotocol/sdk` 1.32.2 (read-only, stdio); AP2 mandate simulation in `packages/protocol` |
+| Model | `DeepSeek-V4-Pro` on Azure AI Foundry (Chat Completions, JSON mode, bounded tokens, no automatic retries) |
+| Contracts | Zod 4.6.7, RFC 8785 canonical JSON, Ed25519 and SHA-256 from Node `crypto` |
+| Database | PostgreSQL 18.7 with `pg` 8.23.1; migrations, roles, and triggers in `packages/db` |
+| Solana | `@solana/kit` 8.6.0, `@solana-program/token` 0.18.0, SPL Memo; Devnet only |
+| Quality | Vitest 5.1.2, ESLint 10, GitHub Actions CI with PostgreSQL |
 
-## Configuration and safety
+Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](knowledgebase/stack-pins.md).
 
-`.env.example` contains placeholders only. No credentials are needed for the
-current checks. `packages/config` defines what each process (`api`,
-`service-agent`, `payment-worker`) requires and what it must not receive: only
-the payment worker may get `PAYMENT_KEY_FILE`, and the payment worker may not
-get model or demo-login secrets. Missing values, unreplaced placeholders,
-non-Devnet networks, and forbidden variables fail with variable names only;
-values are never printed.
+## Known limitations
 
-Keep one private, git-ignored env file per process (for example `.env.api`),
-then check it:
+- **Ambiguous goals.** The first live evaluation classified vague goals as ready. The `content-intent:v2` prompt fixed this on re-evaluation (S4-03). The content evaluation and live runs predate v2.
+- **Malformed model output.** About one content call in five returned JSON that failed the strict schema. The job then stays unpaid.
+- **Quality checks are structural only.** They check fields, product, and script. Human review of the bilingual quality is in progress (S4-10).
+- **No production deployment yet.** There is no dashboard, no public provider hosts, and no full Compose stack (S5, S7).
+- **Scaling has not been measured.** Single-run timings are in [S4-11](knowledgebase/ai-evidence.md#s4-11--cost-and-latency).
+- **Standards.** MCP is a read-only side server, and AP2 is a simulation of its data model ([evidence](knowledgebase/standards-evidence.md)). Callbacks and refunds are not built. See the [requirements mapping](knowledgebase/sprints.md#s0-02-official-requirements-mapping).
 
-```sh
-pnpm build
-node --env-file=.env.api packages/config/dist/cli.js api
-```
+## Documentation
 
-`pnpm config:check <process>` runs the same check against the current shell
-environment. It prints a readiness report with secrets shown as `[set]` and
-exits `0` when ready, `1` when invalid, `2` for an unknown process.
-Readiness covers configuration only; database, RPC, and model connectivity
-checks are not implemented yet. The app entry points are still disabled
-skeletons and do not call this validation yet.
+- [knowledgebase/init.md](knowledgebase/init.md): index of all project documents.
+- [Product concept (English)](knowledgebase/aetherx-agentic-payments.md) · [ქართულად](knowledgebase/aetherx-agentic-payments.ka.md).
+- [Architecture](knowledgebase/aetherx-architecture.md) · [backlog and progress](knowledgebase/sprints.md).
+- [Project overview](knowledgebase/project-overview.md): problem, users, solution, why Solana, and commercial hypotheses.
+- Evidence: [settlement](knowledgebase/settlement-evidence.md) · [persistence](knowledgebase/persistence-evidence.md) · [AI and execution](knowledgebase/ai-evidence.md) · [MCP and AP2](knowledgebase/standards-evidence.md).
+- [Development log](knowledgebase/development-log.md): the former README with dated history and earlier demos.
+- [Repository instructions](AGENTS.md).
 
-Commerce version `1` uses extension `urn:aetherx:commerce:v1`. Monetary amounts
-are positive canonical decimal base-unit strings bounded by SPL Token `u64`.
-The initial contract allows decimals `0–9`; a later verified mint must pin one
-exact value. Network/program literals are contract restrictions, not evidence
-that any RPC or account has been verified.
-
-Canonicalization follows RFC 8785 without Unicode normalization. Raw message
-parsing rejects duplicate decoded JSON keys, nesting deeper than 32, and input
-over 65,536 UTF-8 bytes. Identity signatures bind participants, job/offer
-version, timestamps, nonce, and payload. An envelope may live at most 10
-minutes (`expiresAt - issuedAt`). Payloads that do not name both parties
-(request, delivery, receipt) are bound to an accepted agreement with
-`assertEnvelopeMatchesAgreement`: right sender and recipient for the message
-direction, same job and offer version (requests are bound by content), the
-same request/offer terms, agreement hash, delivered product, and, for receipts,
-the exact accepted payment terms. Receipt slots are bounded by u64.
-
-Exported JSON Schemas describe wire shape. Custom runtime checks additionally
-enforce u64/address bounds, participant binding, Unicode validity, and deadline
-ordering. Consumers must still use the runtime validators.
-
-Signature verification **does not** implement durable replay/idempotency,
-authorization, immutable storage, result quality checks, or chain receipt
-verification. Domain evidence flags are internal fixture contracts, never
-user/model/provider-supplied authorization. Provider completion is not result
-acceptance or payment finalization.
-
-The offline provider registry accepts trusted application configuration only.
-It pins public identity keys, canonical endpoints, capabilities, and asset/
-destination terms. Its metadata checks are not an A2A card parser. The local
-adapter separately validates SDK cards, rejects redirects, and restricts fetches
-to pinned loopback URLs. Non-local discovery and DNS/network protection remain
-outside the fixture adapter. `apps/api/src/provider-transport.ts` supplies a
-separate protected HTTPS adapter with connection-time DNS checks, redirect
-rejection, pinned cards, TLS verification enabled, and bounded I/O. Its non-local
-tests inject DNS and request implementations; no live TLS/provider verification
-or production startup has occurred. Infrastructure egress controls remain
-future work. Matching registry terms does not authorize spending.
-
-Mainnet and real funds are prohibited. SC-07 approves only Nini's A2A and
-Devnet test-token spikes (keys in a git-ignored `.env`, never committed); live model calls,
-publication, and deployment remain excluded. Unknown payments must never
-trigger blind repayment.
-
-## Verification and next work
-
-The published session/transport commit `45f4a7d` and PR #9 main `bd455a5` are
-synchronized in a verified local feature-branch merge snapshot. Frozen
-installation and `pnpm check` passed with **457 tests**; the isolated A2A spike
-passed **11/11** checks. Both source trees and Nini's task acceptance are
-preserved. The local merge is being finalized; GitHub main has not been merged.
-`apps/api/src/session-routes.ts` provides `POST /auth/login`,
-`GET`/`HEAD /auth/session`, and `POST /auth/logout`, with bounded JSON requests,
-body deadlines, strict paths/methods, no-store responses, and session/CSRF guards.
-Tests run these handlers on ephemeral loopback HTTP servers with temporary stores.
-Node HTTPS rejection tests additionally prove forbidden DNS answers are rejected
-by the real request implementation before connecting. See
-[HTTP integration evidence](knowledgebase/foundation-evidence.md#local-session-http-integration-and-node-https-rejection-sc-09).
-Production startup, durable storage, login rate limiting, and real-provider/TLS
-smoke verification remain deferred; S1-07/S2-02 stay IN_REVIEW.
-
-The earlier uncommitted S2-02 session-core check passed with **421 tests**
-(84 new session cases above the transport baseline). See
-[session evidence](knowledgebase/foundation-evidence.md#offline-demo-session-core-s2-02).
-`apps/api/src/sessions.ts` provides credential checks, hash-only session storage,
-expiry/logout, secure HttpOnly cookies, and Origin/CSRF guards through injected
-storage. Temporary storage exists only in tests. Production routes, durable
-storage, login rate limits, and browser integration remain deferred; S2-02 is
-IN_REVIEW, not complete. Existing S1-07/S0 changes are preserved.
-
-The earlier uncommitted S1-07 transport check passed with **337 tests**
-(91 new offline transport cases). See
-[transport evidence](knowledgebase/foundation-evidence.md#pinned-https-provider-transport-s1-07).
-S1-07 was then merged through PR #11 and is complete under SC-28 (26-mutation
-check, three new regression cases; see the
-[completion record](knowledgebase/foundation-evidence.md#s1-07-completion-sc-28)).
-No live provider endpoint or TLS handshake has been contacted.
-
-Historical local `main` at PR #8 merge `730f624` passed `pnpm check` with 246 tests
-on 2026-12-05. The backlog records ten technically complete tasks under the
-user's SC-06 tracking exception, without an additional teammate approval:
-S1-01–S1-02, S1-04–S1-06, and S1-08–S1-12. S1-03 startup wiring and S1-07
-non-local transport protection were incomplete at that record. Nini's PR #9
-records acceptance of S0-10 and S1-03, bringing progress to **12/96** tasks:
-Giorgi **7/48**, Nini **5/48**. S0-05 and S0-06 then completed through PR #9,
-bringing progress to **14/96** (Nini **7/48**); S0-08 completed through PR #10,
-giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, giving
-**17/96** (Nini **10/48**); S2-01 and S3-03 completed through PR #15, giving
-**19/96** (Nini **12/48**); S3-05–S3-08 completed through PR #17, giving
-**23/96** (Nini **16/48**); S2-09 and the remaining S2 tasks completed through
-PRs #18 and #19, giving **34/96**; S3-01 and S3-09–S3-12 completed through
-PR #20, giving **39/96**; S1-07 and S0-04 completed under SC-28, giving
-**41/96** (Giorgi **19/48**, Nini **22/48**). S2-GATE and S3-GATE are accepted
-at the user's decision (SC-27) and S1-GATE under SC-28, so S1, S2, and S3 are
-done; the other five gates remain open. The protected transport (S1-07) and
-session handlers (S2-02) are complete. Technical completion and gate acceptance
-do not authorize further live work or payments.
-
-See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
-versions, check results, known limits, and the review handoff. Only S1-GATE (SC-28),
-S2-GATE, and S3-GATE (SC-27) are accepted. The original offline agreement batch passed 165 tests;
-combined configuration/agreement checks passed 197 tests. Current local A2A
-checks pass 246 tests, including 38 new transport/provider/integration cases. See the
-[agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
-See [local A2A evidence](knowledgebase/foundation-evidence.md#local-a2a-fixture-integration-s1-08)
-for the SC-05 exception, actual compatibility checks, and limitations. S0 spike
-evidence is in [spike-evidence.md](knowledgebase/spike-evidence.md). S0-10 and
-S1-03 are accepted under SC-07; S1-03 startup wiring stays a recorded limitation.
-The Devnet transfer spike (S0-08) is complete (PR #10).
-`packages/solana` now has offline Devnet network/account checks and narrow
-transfer construction (S3-02/S3-04, complete). `apps/payment-worker` now loads the
-payment key and signs only that narrow transfer; its database role and Compose
-network isolation are in place (S3-03 with S2-01, complete). It now persists
-each signed attempt under a fenced lease before anything could be broadcast
-(S3-05) and broadcasts only those persisted bytes within lifetime and retry
-limits (S3-06), and reconciles outcomes from Devnet-verified signature
-statuses, never treating a missing status as non-payment (S3-07). It never
-rebuilds an attempt by itself: one ends only on conclusive evidence, and a new
-one needs fresh authorization that only the API can record (S3-08); all
-complete, tested with fake RPCs, nothing sent. The signing authorization itself
-is serialized with policy revocation on the policy row lock (S2-09, complete).
-Every job state change now writes its timeline event in the same transaction,
-and durable work items use fenced leases with no transaction open during
-external calls (S2-10, complete). A reservation is released only before the
-signing authorization or after conclusive non-execution, never while a payment
-may still execute (S2-11, complete). Durable demo sessions, owner checks on
-every API operation, policies with database-owned revisions, immutable
-agreements, message replay checks, stable provider tasks, and atomic budget
-reservation are complete too (S2-02–S2-08), with combined durability tests
-(S2-12); all S2 tasks merged through PR #19. All S3 tasks are complete too
-(uncommitted at this record): receipts verified from the landed transaction
-itself (S3-09), a reservation spent exactly once at a finalized receipt with
-network fees on the separate SOL allowance (S3-10), a crash and concurrency
-test matrix (S3-11), a reproducible Devnet bootstrap check (`pnpm devnet:check`,
-S3-01), and one real Devnet settlement of a persisted fixture job through the
-worker steps, verified independently (S3-12,
-[Explorer](https://explorer.solana.com/tx/48byPJWWCThcbU7MgD7P91kP37Ycxs7FyXzv1ST6RSK6ucsbLzMCNMpuUrWVK6kuF3XT8F4cK33J2VEHU2EffPpN?cluster=devnet)). See
-[settlement evidence](knowledgebase/settlement-evidence.md) and
-[persistence evidence](knowledgebase/persistence-evidence.md).
-Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)
-(S0-09; the model choice waits for S0-07). Next: the
-remaining S0 feasibility/approval requirements before persistence, model work,
-or settlement.
+**Team:** Giorgi and Nini; task allocation is in the [backlog](knowledgebase/sprints.md#team-allocation).

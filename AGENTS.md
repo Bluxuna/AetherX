@@ -33,7 +33,10 @@
 - `pnpm infra:check`: Docker check of the payment worker's Compose isolation (`infra/compose.yaml`); placeholder secrets only, no Devnet contact.
 - CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile` and `pnpm check` on pull requests and pushes to `main`, with a pinned PostgreSQL service and no secrets.
 - `pnpm devnet:check [config]` (after `pnpm build`): S3-01 read-only Devnet bootstrap check of `infra/devnet/bootstrap.json` (addresses only); holds no key, sends nothing.
-- No live-service command exists in the product yet; application entry points are intentionally disabled skeletons. The only payment path is the S3-12 opt-in test `apps/payment-worker/tests/devnet-settlement.test.ts`, skipped unless `AETHERX_DEVNET_SETTLEMENT=1`, `AETHERX_DEVNET_ENV_FILE`, and `AETHERX_TEST_DATABASE_URL` are set; it sends a real Devnet transfer, so every run needs separate approval.
+- No live-service command exists in the product yet; application entry points are intentionally disabled skeletons. The only payment paths are the S3-12 opt-in test `apps/payment-worker/tests/devnet-settlement.test.ts`, skipped unless `AETHERX_DEVNET_SETTLEMENT=1`, `AETHERX_DEVNET_ENV_FILE`, and `AETHERX_TEST_DATABASE_URL` are set, and the S4-12 opt-in test `apps/payment-worker/tests/live-workflow.test.ts` (live model plus Devnet), skipped unless `AETHERX_LIVE_WORKFLOW=1`, `AETHERX_MODEL_ENV_FILE`, `AETHERX_DEVNET_ENV_FILE`, `AETHERX_LIVE_WORKFLOW_REPORT` (a new path), and `AETHERX_TEST_DATABASE_URL` are set. Both send a real Devnet transfer, so every run needs separate approval.
+- `apps/api/tests/live-evaluation.test.ts` (S4-10): live model evaluation of `apps/api/tests/fixtures/s4-10-briefs.json`, skipped unless `AETHERX_LIVE_EVALUATION=1`, `AETHERX_MODEL_ENV_FILE` (git-ignored, mode 0600; only its `OPENAI_*`/`LLM_*` are read), and `AETHERX_EVALUATION_REPORT` (a new path) are set. Capped at 54 calls; every run needs separate approval.
+- `node scripts/live-demo.mjs <success|changed-terms|over-budget> [--live]` (after build): the SC-30 demo for the video; needs `AETHERX_DEMO_DATABASE_URL` (throwaway local PostgreSQL) except `changed-terms`. `--live` (success only) makes two model calls and sends one real 0.5-test-token Devnet transfer, so every live run needs approval (SC-30 covers the video takes).
+- `AETHERX_MCP_DATABASE_URL=<URL> node apps/mcp-server/dist/main.js` (after build): SC-31 read-only MCP server on stdio (five tools; read-only PostgreSQL transactions; no keys, no network port).
 - `node apps/api/local-a2a-demo.mjs <scenario>` (after build): SC-05-approved local fixture launcher; two separate loopback A2A providers. No model, database, payment, or production startup. Never expose the fixture providers publicly.
 - `pnpm --filter @aetherx/spike-a2a spike`: run the isolated S0-06 A2A spike (SC-07; loopback only, after `pnpm build`).
 - `pnpm --filter @aetherx/spike-devnet spike` / `spike:local`: S0-08 Devnet test-token transfer spike, or its rehearsal on a local `solana-test-validator` (SC-07; Devnet/test funds only; keys in the git-ignored `spikes/devnet/.env`, never committed).
@@ -42,7 +45,7 @@
 
 - `apps/api`, `apps/service-agent`: Giorgi's coordinator and provider runtime boundaries.
 - `packages/protocol`, `packages/domain`, `packages/llm`: Giorgi's contracts, state rules, and future model adapter.
-- `apps/web`, `apps/payment-worker`, `infra`, bootstrap scripts, CI: Nini's areas.
+- `apps/web`, `apps/payment-worker`, `apps/mcp-server` (SC-31), `infra`, bootstrap scripts, CI: Nini's areas.
 - `packages/db`, `packages/solana`: shared areas with module ownership in the backlog.
 - `packages/config`: Nini's per-process runtime configuration. Add a variable there (with its process profile) and to `.env.example` together; tests enforce that they match.
 - Put offline fixtures in `packages/test-support`; never add actual credentials or signed payment bytes.
