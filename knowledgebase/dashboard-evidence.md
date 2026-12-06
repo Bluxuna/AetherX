@@ -159,6 +159,13 @@ All dashboard routes require a valid session. Mutations also require the exact O
 
 ## S4/runtime handoff
 
+**SC-38 implementation follow-up (2026-12-06T12:38:26Z):** A separate persistent
+loopback live launcher, durable coordinator consumer, exact-approval execution
+and atomic initial settlement enqueue are now implemented. Full checks passed
+1294 tests (three live skips) and all twenty browser checks pass. The checklist
+below describes the contracts used; actual live browser startup and acceptance
+remain separately approved. See [live runtime evidence](live-dashboard-evidence.md).
+
 1. Configure the existing session core with the durable PostgreSQL session store and the API-role pool.
 2. Embed `createDashboardRoutes` with `createPostgresDashboardStore`. Do not enable `executionMode: "live"` or coordinator readiness for a synthetic or incomplete runtime.
 3. The approved S4 consumer must read `coordinate_job` work from PostgreSQL. The saved goal contains `brief` and `productId`; permissions come only from its owner-checked policy.

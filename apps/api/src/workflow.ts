@@ -1,15 +1,15 @@
-import { createPublicKey, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createPublicKey, randomBytes, randomUUID } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import {
-  acceptAgreement, appendJobEvent, authorizeSigning, createJob, getJob, getPolicy, recordDispatch, recordOffer, recordResult,
+  acceptAgreement, appendJobEvent, authorizeSigningAndQueue, createJob, getJob, getPolicy, recordDispatch, recordOffer, recordResult,
   releaseReservation, reserveBudget, transitionJobState
 } from "@aetherx/db";
 import type { ModelClient, ModelResult } from "@aetherx/llm";
 import {
-  agreementSchema, canonicalBytes, COMMERCE_EXTENSION, hashContentInput, parseStrictJson, PROTOCOL_VERSION, requestSchema, signEnvelope, verifyEnvelope
+  agreementSchema, canonicalBytes, COMMERCE_EXTENSION, hashContentInput, offerSchema, parseStrictJson, PROTOCOL_VERSION, requestSchema, signEnvelope, verifyEnvelope
 } from "@aetherx/protocol";
-import type { Agreement, CommerceEnvelope, ProviderRegistry } from "@aetherx/protocol";
+import type { Agreement, CommerceEnvelope, Offer, ProviderRegistry } from "@aetherx/protocol";
 import type { Pool } from "pg";
 import type { JobRecord } from "@aetherx/db";
 import { connectLocalProvider, collectLocalOffers, deliverLocalFixture, fixtureMessage } from "./local-a2a.js";
@@ -138,7 +138,34 @@ export async function runQueuedContentJob(config: WorkflowConfig, input: { jobId
   }, job);
 }
 
-async function coordinateContentJob(config: WorkflowConfig, input: ContentJobInput, queuedJob?: JobRecord): Promise<WorkflowOutcome> {
+/** A dashboard replacement is executable only under its exact durable human approval. */
+export async function runApprovedContentJob(config: WorkflowConfig, jobId: string): Promise<WorkflowOutcome> {
+  const refused = (): WorkflowOutcome => ({
+    timings: {}, extraction: null, status: "refused", step: "job", reason: "approval-not-allowed"
+  });
+  const job = await getJob(config.pool, config.ownerId, jobId);
+  if (!job || job.policyId !== config.policyId || job.state !== "REQUESTED" ||
+    typeof job.request["brief"] !== "string" || typeof job.request["productId"] !== "string") return refused();
+  const approval = job.request["approval"];
+  if (!approval || typeof approval !== "object" || Array.isArray(approval)) return refused();
+  const fields = approval as Record<string, unknown>;
+  const parsed = offerSchema.safeParse(fields["proposedOffer"]);
+  if (!parsed.success || typeof fields["sourceJobId"] !== "string" || typeof fields["offerHash"] !== "string") return refused();
+  const offer = parsed.data;
+  const { rows } = await config.pool.query(
+    `SELECT 1 FROM aetherx.human_approvals WHERE new_job_id = $1 AND source_job_id = $2
+      AND owner_id = $3 AND offer_hash = $4 AND policy_revision = $5`,
+    [jobId, fields["sourceJobId"], config.ownerId, fields["offerHash"], job.policyRevision]);
+  if (rows.length !== 1 || createHash("sha256").update(canonicalBytes(offer)).digest("hex") !== fields["offerHash"] || offer.jobId !== fields["sourceJobId"] ||
+    offer.buyerId !== config.buyerId || offer.productId !== job.request["productId"] ||
+    hashContentInput({ serviceId: offer.serviceId, productId: offer.productId, brief: job.request["brief"],
+      outputSchemaVersion: offer.outputSchemaVersion }) !== offer.inputHash) return refused();
+  return coordinateContentJob(config, {
+    jobId, productId: offer.productId, goal: job.request["brief"], deliveryDeadline: offer.deliveryDeadline, clarificationsUsed: 0
+  }, job, offer);
+}
+
+async function coordinateContentJob(config: WorkflowConfig, input: ContentJobInput, queuedJob?: JobRecord, approvedOffer?: Offer): Promise<WorkflowOutcome> {
   if (!Number.isInteger(config.maxClarifications) || config.maxClarifications < 0 || config.maxClarifications > 3) {
     throw new RangeError("maxClarifications must be 0..3");
   }
@@ -146,6 +173,7 @@ async function coordinateContentJob(config: WorkflowConfig, input: ContentJobInp
   const time = timer(timings);
   const base = (): WorkflowMetrics => ({ timings, extraction });
   let extraction: WorkflowMetrics["extraction"] = null;
+  if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
 
   // 1. One extraction call. IDs, deadline, and money come from trusted context, not the model.
   const extracted = await time("extraction", () => extractServiceRequest(config.model, {
@@ -178,6 +206,7 @@ async function coordinateContentJob(config: WorkflowConfig, input: ContentJobInp
 
   // 3. Independent quotes; deterministic eligibility and selection, no model call (S4-04).
   const policy = await time("db.policy", () => policySnapshot(config));
+  if (approvedOffer) policy.allowedProviderIds = policy.allowedProviderIds.filter((id) => id === approvedOffer.providerId);
   const offers = await time("quotes", () => collectLocalOffers({
     request, policy, registry: config.registry, providers: config.providers, buyerPrivateKey: config.buyerPrivateKey,
     // The selected provider's ACCEPT reuses this client, so its transport must outlast the content work.
@@ -198,6 +227,27 @@ async function coordinateContentJob(config: WorkflowConfig, input: ContentJobInp
       ...base(), status: "no-offer",
       rejected: [...offers.selection.rejected, ...offers.unavailable.map((providerId) => ({ providerId, reason: "UNAVAILABLE" }))]
     };
+  }
+  if (approvedOffer) {
+    const { jobId: _oldJob, offerId: _oldId, ...expected } = approvedOffer;
+    const { jobId: _newJob, offerId: _newId, protocolVersion: _version, agreementNonce: _nonce, ...actual } = acceptance.agreement;
+    void _oldJob; void _oldId; void _newJob; void _newId; void _version; void _nonce;
+    if (!canonicalBytes(expected).equals(canonicalBytes(actual))) {
+      const { protocolVersion: _v, agreementNonce: _n, ...proposedOffer } = acceptance.agreement;
+      void _v; void _n;
+      const client = await config.pool.connect();
+      try {
+        await client.query("BEGIN");
+        const changed = await transitionJobState(client, { jobId: input.jobId, ownerId: config.ownerId,
+          from: "QUOTING", to: "NEEDS_APPROVAL", expectedRevision: quoting });
+        if (changed !== null) await appendJobEvent(client, input.jobId, "APPROVAL_REQUIRED", {
+          reason: "Provider terms differ from the exact human approval", proposedOffer
+        });
+        await client.query("COMMIT");
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
+      return { ...base(), status: "refused", step: "acceptance", reason: "approved-terms-changed" };
+    }
   }
 
   // 4. Immutable acceptance and the atomic reservation before paid work.
@@ -233,7 +283,7 @@ export async function resumeContentJob(config: WorkflowConfig, jobId: string): P
   const base = (): WorkflowMetrics => ({ timings, extraction: null });
   const job = await getJob(config.pool, config.ownerId, jobId);
   if (!job || !job.agreementBytes || !job.agreementHash) return { ...base(), status: "refused", step: "dispatch", reason: "job-missing" };
-  if (job.state === "RESULT_VALIDATED" && config.records) {
+  if (job.state === "RESULT_VALIDATED") {
     const agreement = agreementSchema.parse(parseStrictJson(job.agreementBytes.toString("utf8")));
     return authorizeAfterRecords(config, jobId, agreement, job.agreementHash, "", base, time);
   }
@@ -314,7 +364,7 @@ async function authorizeAfterRecords(
   if (config.records && !await config.records.response(jobId)) return { ...base(), status: "record-pending", kind: "response" };
   if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
   // 7. The durable signing authorization (S2-09); the payment worker settles from here.
-  const authorized = await time("db.authorize", () => authorizeSigning(config.pool, config.ownerId, jobId));
+  const authorized = await time("db.authorize", () => authorizeSigningAndQueue(config.pool, config.ownerId, jobId));
   if (authorized.status === "refused") return { ...base(), status: "refused", step: "authorization", reason: authorized.reason };
   return {
     ...base(), status: "payable", intentId: authorized.intentId, providerId: agreement.providerId, agreementHash,

@@ -11,7 +11,8 @@
  * S2-03: each takes the authenticated owner; another owner's job, intent, or
  * policy is treated exactly as a missing one (migration 0014).
  */
-import type { ClientBase } from "pg";
+import type { ClientBase, Pool } from "pg";
+import { enqueueWork } from "./work.js";
 
 type Queryable = Pick<ClientBase, "query">;
 
@@ -47,6 +48,21 @@ export async function authorizeSigning(db: Queryable, ownerId: string, jobId: st
   const reason = SIGNING_REFUSALS.find((r) => r === row.refusal);
   if (!reason) throw new Error(`authorize_signing returned an unknown result: ${String(row.refusal)}`);
   return { status: "refused", reason };
+}
+
+/** Initial authorization and settlement work commit together, exactly once. */
+export async function authorizeSigningAndQueue(pool: Pool, ownerId: string, jobId: string): Promise<SigningAuthorization> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const authorization = await authorizeSigning(client, ownerId, jobId);
+    if (authorization.status === "authorized") await enqueueWork(client, { kind: "settle_payment", jobId });
+    await client.query("COMMIT");
+    return authorization;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally { client.release(); }
 }
 
 /**

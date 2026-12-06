@@ -16,7 +16,7 @@
  * S4-06/S4-07: a job becomes payable only through a recorded, validated result.
  * No in-memory store may authorize payments.
  */
-export { SIGNING_REFUSALS, authorizeNewAttempt, authorizeSigning, revokePolicy } from "./authorization.js";
+export { SIGNING_REFUSALS, authorizeNewAttempt, authorizeSigning, authorizeSigningAndQueue, revokePolicy } from "./authorization.js";
 export type { NewAttemptAuthorization, SigningAuthorization, SigningRefusal } from "./authorization.js";
 export { createPostgresSessionStore } from "./sessions.js";
 export type { PostgresSessionStore, StoredSession } from "./sessions.js";
