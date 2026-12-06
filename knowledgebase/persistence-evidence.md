@@ -85,6 +85,8 @@ docker stop aetherx-test-pg
 
 Use a throwaway local container only. The tests create and drop their own database and roles, but the URL must be an administrator on a server that holds nothing else.
 
+**Teardown fix (2026-12-06T07:01:06Z, SC-28):** one full run reported an unhandled `57P01` ("terminating connection due to administrator command") from `durability.test.ts`. `pool.end()` resolves before its clients' sockets close, so the forced `DROP DATABASE` could terminate a client mid-close. `drop()` in `packages/db/tests/test-database.ts` now waits, bounded at about five seconds, until `pg_stat_activity` shows no backend in the test database before dropping it. Six repeated DB-test runs and four full runs then passed with no unhandled error.
+
 ### Limits
 
 - At S2-01 merge nothing in the product read or wrote these tables. Attempts arrived with S3-05; sessions, policies, jobs, messages, provider tasks, reservations, and events with S2-02–S2-11 (below).

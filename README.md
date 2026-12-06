@@ -357,8 +357,10 @@ IN_REVIEW, not complete. Existing S1-07/S0 changes are preserved.
 The earlier uncommitted S1-07 transport check passed with **337 tests**
 (91 new offline transport cases). See
 [transport evidence](knowledgebase/foundation-evidence.md#pinned-https-provider-transport-s1-07).
-S1-07 remains IN_REVIEW pending review/merge/acceptance; no live endpoint,
-model, wallet, payment, commit, or push was performed.
+S1-07 was then merged through PR #11 and is complete under SC-28 (26-mutation
+check, three new regression cases; see the
+[completion record](knowledgebase/foundation-evidence.md#s1-07-completion-sc-28)).
+No live provider endpoint or TLS handshake has been contacted.
 
 Historical local `main` at PR #8 merge `730f624` passed `pnpm check` with 246 tests
 on 2026-12-05. The backlog records ten technically complete tasks under the
@@ -372,16 +374,17 @@ giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, givi
 **17/96** (Nini **10/48**); S2-01 and S3-03 completed through PR #15, giving
 **19/96** (Nini **12/48**); S3-05–S3-08 completed through PR #17, giving
 **23/96** (Nini **16/48**); S2-09 and the remaining S2 tasks completed through
-PRs #18 and #19, giving **34/96**; S3-01 and S3-09–S3-12 are complete with
-uncommitted evidence, giving **39/96** (Giorgi **17/48**, Nini **22/48**). S2-GATE and S3-GATE
-are accepted at the user's decision (SC-27), so S2 and S3 are done; the other
-six gates remain open. The protected transport and
-session handlers remain IN_REVIEW. Technical completion and gate acceptance
+PRs #18 and #19, giving **34/96**; S3-01 and S3-09–S3-12 completed through
+PR #20, giving **39/96**; S1-07 and S0-04 completed under SC-28, giving
+**41/96** (Giorgi **19/48**, Nini **22/48**). S2-GATE and S3-GATE are accepted
+at the user's decision (SC-27) and S1-GATE under SC-28, so S1, S2, and S3 are
+done; the other five gates remain open. The protected transport (S1-07) and
+session handlers (S2-02) are complete. Technical completion and gate acceptance
 do not authorize further live work or payments.
 
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
-versions, check results, known limits, and the review handoff. Only S2-GATE and
-S3-GATE are accepted (SC-27). The original offline agreement batch passed 165 tests;
+versions, check results, known limits, and the review handoff. Only S1-GATE (SC-28),
+S2-GATE, and S3-GATE (SC-27) are accepted. The original offline agreement batch passed 165 tests;
 combined configuration/agreement checks passed 197 tests. Current local A2A
 checks pass 246 tests, including 38 new transport/provider/integration cases. See the
 [agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).

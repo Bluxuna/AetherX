@@ -91,6 +91,9 @@ describe("model request extraction", () => {
   it.each([
     { status: "ready", serviceId: "product-content", budget: "99999" },
     { status: "ready", serviceId: "product-content", recipient: "attacker" },
+    // S1-07: a model-supplied provider URL or card location is not a field the model may return.
+    { status: "ready", serviceId: "product-content", endpoint: "https://attacker.example/a2a" },
+    { status: "ready", serviceId: "product-content", agentCardUrl: "https://attacker.example/.well-known/agent-card.json" },
     { status: "ready", serviceId: "product-content", brief: "invented facts" },
     { status: "ready", serviceId: "shell" },
     { status: "clarification", question: "" }

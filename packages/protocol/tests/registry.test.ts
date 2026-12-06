@@ -55,7 +55,7 @@ describe("offline pinned provider registry", () => {
 
   it.each([
     "not-a-url", "/a2a", "ftp://provider.example/a2a", "http://provider.example/a2a",
-    "http://127.0.0.1:8080/a2a", "https://user:password@provider.example/a2a",
+    "http://127.0.0.1:8080/a2a", "https://user:password@provider.example/a2a", "https://user@provider.example/a2a",
     "https://provider.example/a2a?token=placeholder", "https://provider.example/a2a#fragment",
     "https://provider.example/a2a?", "https://provider.example/a2a#",
     " https://provider.example/a2a", "https://provider.example:443/a2a",

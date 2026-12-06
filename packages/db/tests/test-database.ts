@@ -74,6 +74,14 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     async drop() {
       await Promise.all(pools.map((pool) => pool.end()));
       await owner.end();
+      // `pool.end()` resolves before its clients' sockets close; a forced drop
+      // in that window terminates them mid-close (57P01, an unhandled client
+      // error). Wait, bounded, until the server has no backend left here.
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const { rows } = await admin.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1", [name]);
+        if (rows[0]?.n === 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
       await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       for (const login of Object.values(logins)) await admin.query(`DROP ROLE IF EXISTS ${login}`);
       await admin.end();

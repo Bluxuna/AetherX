@@ -1,5 +1,10 @@
 # AetherX — Pinned Stack (S0-09)
 
+**Model row filled (2026-12-06T07:01:06Z, SC-28):** the model choice below now comes from
+S0-07 evidence: the user-selected Azure deployment `DeepSeek-V4-Pro`, tested
+with one request. S0-09 is IN_REVIEW and stays unchecked until S0-07, its
+dependency, is complete (a human quality observation is still missing there).
+
 **Live model evidence update (2026-12-05T20:20:50Z):** One SC-15 request to
 Azure deployment `DeepSeek-V4-Pro` succeeded using native Node fetch, Bearer
 auth, OpenAI-v1 Chat Completions, JSON-object mode and `max_tokens: 300`.
@@ -74,13 +79,30 @@ Evidence: [S0-06](spike-evidence.md#s0-06--independent-a2a-communication) (11/11
 | A2A server adapter | `express` | `5.3.0` (`@types/express` `5.0.6`) | Spike only. The SDK accepts `^4.21.2 \|\| ^5.1.0`; product code uses `node:http` |
 | Developer tools | Solana CLI / `solana-test-validator` | `4.4.2` (Agave, Homebrew) | Local rehearsal and independent checks only; outside the repository |
 
+## Model (from S0-07)
+
+Recorded 2026-12-06T07:01:06Z from the [S0-07 smoke evidence](foundation-evidence.md#successful-azure-model-smoke-s0-07).
+
+| Claim | Value | Kind |
+| --- | --- | --- |
+| Provider and API | Azure, OpenAI-v1 Chat Completions at the user-supplied `*.services.ai.azure.com` endpoint | Tested: one request (SC-15) |
+| Model choice | Deployment `DeepSeek-V4-Pro`, selected by the user (SC-14) | Tested as a deployment label |
+| Client | Native Node.js `fetch` in `packages/llm`; no SDK dependency | Tested: offline suite and one live request |
+| Request settings | Bearer authentication, JSON-object mode, `max_tokens` 300 | Tested: one live request |
+| Output | Strict `product-content:v1` JSON with Georgian and English text; 2002 ms; 100 input / 87 output tokens | Tested: one live request |
+| Refusal, truncation, HTTP, and timeout paths | Bounded `ModelClientError` codes | Tested offline only |
+| Underlying model snapshot | Not exposed by the deployment | Assumed |
+| Price | Not calculated | Unknown |
+| Georgian and English quality | Not yet observed by a person | Unverified: S0-07 |
+| Tool calling | Not requested | Untested |
+
 ## Assumed (not installed or run yet)
 
 These come from [architecture §2](aetherx-architecture.md#2-recommended-stack). Pin each one exactly when its task first installs and tests it, and move it to a tested table here.
 
 | Area | Architecture choice | Needed by | Note |
 | --- | --- | --- | --- |
-| **Model** | OpenAI Node SDK, Responses API structured outputs; candidate `gpt-6.1-terra` | S0-07, S4 | **Not pinned.** Availability, price, and Georgian quality are unverified. S0-07 is Giorgi's task, and model calls need separate approval (see the [permission record](sprints.md#s0-04-next-scope-and-permission-record)). |
+| Model (superseded) | OpenAI Node SDK, Responses API structured outputs; candidate `gpt-6.1-terra` | — | Replaced by the tested choice in the model section below; no OpenAI SDK is installed. |
 | Database access layer | Kysely | S2 | PostgreSQL and `pg` are now tested (above); Kysely is not installed. The A2A SDK's optional store peers accept `kysely ^0.28.17 \|\| ^0.29.0` and `pg ^8.0.0`; `pg` `8.23.1` is inside that range. |
 | Web UI | React, Vite, Tailwind CSS | S5 | `apps/web` has no dependencies yet. |
 | HTTP tests | Supertest | S2, S5 | Current HTTP tests use real loopback requests instead (`apps/api/tests/session-routes.test.ts`). |
@@ -102,5 +124,5 @@ Each item says where it was found and which task must apply it.
 
 ## Still open for S0-09
 
-- Model provider, exact model ID or dated snapshot, and SDK version, from S0-07 evidence.
-- Then check S0-09 and record its completion evidence in [sprints.md](sprints.md#completion-evidence).
+- ~~Model provider, exact model ID or dated snapshot, and SDK version, from S0-07 evidence.~~ Filled 2026-12-06T07:01:06Z (above); the snapshot remains an assumption.
+- When S0-07 is complete, check S0-09 and record its completion evidence in [sprints.md](sprints.md#completion-evidence).

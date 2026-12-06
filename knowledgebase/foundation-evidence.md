@@ -1,5 +1,40 @@
 # Local Foundation — Implementation and Verification Evidence
 
+## S1-07 completion (SC-28)
+
+**Recorded at UTC:** 2026-12-06T07:01:06Z. **Owner:** Giorgi by the allocation; completed by
+Nini / Claude Code at the user's request under SC-28. **Code:** registry
+`b65c22e` (PR #3 merge `16342f5`); transport and shared card guard `45f4a7d`
+(PR #11 merge `d7e538d`). Three new regression cases are uncommitted.
+
+Each acceptance clause, checked against the source and its tests:
+
+| Clause | Where enforced | Tests |
+| --- | --- | --- |
+| Only approved endpoints | `createProviderRegistry` takes trusted configuration only; `createPinnedProviderFetch` fetches only the pinned endpoint (POST) and its same-origin card URL (GET); socket lookup refuses non-public DNS answers | `registry.test.ts`, `provider-transport.test.ts` |
+| Identities | Ed25519 SPKI key pinned per provider; private-key input refused; duplicates refused | `registry.test.ts` |
+| Assets | Network, genesis hash, token program, mint, decimals, recipient owner, and token account must match on metadata and offers | `registry.test.ts`, `local-a2a.test.ts` |
+| Capabilities | Service, output contract, acceptance rules, commerce extension (required), and card skill must match | `registry.test.ts`, `provider-transport.test.ts` |
+| Model-supplied URLs | The intent schema is strict; model output carrying an endpoint or card URL is refused, and no URL from a card or message is fetched | `model-requests.test.ts`, `local-a2a.test.ts` |
+| Unexpected redirects | Any non-2xx response, including a 302 with a `Location`, is rejected; the SDK client gets no redirect-following fetch | `provider-transport.test.ts`, `local-a2a.test.ts` |
+| Mismatched provider cards | `assertPinnedProviderCard` rejects a different name, URL, interface, version, extension, payment pin, or skill | `provider-transport.test.ts`, `local-a2a.test.ts` |
+
+- **Mutation check:** 26 mutants across `registry.ts` and
+  `provider-transport.ts`. 24 were caught at first. A username-only endpoint
+  and a card without the pinned skill survived, so two cases were added; then
+  26/26 were caught.
+- **New cases:** `https://user@provider.example/a2a` refused by the registry;
+  a card whose only skill is another service refused; model output with
+  `endpoint` or `agentCardUrl` refused.
+- **Counts:** registry 40, transport 95, local A2A 38, model requests 17.
+- **Full check:** `pnpm check` with the test database: 1097 passed, 1 skipped
+  (the Devnet opt-in), and three more full runs clean; without the database 771
+  passed, 327 skipped. Node.js `24.14.0`, pnpm `8.15.0`, SDK `1.3.0`.
+- **Limits:** no real provider or live TLS handshake was contacted; DNS and
+  requests are injected, and Node HTTPS DNS rejection is tested with the real
+  request implementation. Production startup and infrastructure egress
+  enforcement for the coordinator remain later work.
+
 ## Offline Model Request and Provider Integration (S4-02–S4-07)
 
 **Recorded at UTC:** 2026-12-05T20:29:17Z. **Scope:** SC-16, offline integration

@@ -318,13 +318,14 @@ describe("pinned SDK card validation", () => {
     expect(reply.calls[0]?.options.method).toBe("POST");
     expect(reply.connected).toEqual([publicAddress]);
   });
-  it.each(["identity", "url", "extension", "version", "payment"])("rejects mismatched %s", (field) => {
+  it.each(["identity", "url", "extension", "version", "payment", "skill"])("rejects mismatched %s", (field) => {
     const registry = registryFor();
     const value = card(registry);
     if (field === "identity") value.name = "attacker";
     if (field === "url") value.supportedInterfaces[0]!.url = "https://attacker.example/a2a";
     if (field === "extension") value.capabilities.extensions[0]!.required = false;
     if (field === "version") value.supportedInterfaces[0]!.protocolVersion = "0.3";
+    if (field === "skill") Object.assign(value.skills[0]!, { id: "other-service" });
     if (field === "payment") value.capabilities.extensions[0]!.params = {
       ...registry.get("provider-a"),
       payment: { ...registry.get("provider-a").payment, decimals: 9 }
