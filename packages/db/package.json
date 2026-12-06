@@ -6,6 +6,8 @@
   "exports": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "dependencies": {
+    "@aetherx/domain": "workspace:*",
+    "@aetherx/protocol": "workspace:*",
     "pg": "8.23.1"
   },
   "devDependencies": {

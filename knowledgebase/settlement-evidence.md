@@ -263,7 +263,7 @@ Two application checks in `persistSignedAttempt` are also enforced by the databa
 
 - Broadcasting is [S3-06](#s3-06--broadcast-only-persisted-bytes). Reconciliation (S3-07) and a new attempt after a conclusive failure with fresh authorization (S3-08) are separate tasks.
 - Creating the intent at the durable signing authorization, under the policy lock and in order with revocation, is S2-09. The tests seed intents as the schema owner.
-- Events for the timeline (`job_events`) are not written yet (S2-10).
+- Events for the timeline (`job_events`): since S2-10 every job state change writes its event in the same transaction ([persistence evidence](persistence-evidence.md#s2-10--durable-work-and-events)); attempt-level events are not written yet.
 - The worker process does not start yet. No RPC, Devnet contact, or broadcast happened.
 
 ## S3-06 — Broadcast only persisted bytes
@@ -415,7 +415,7 @@ All were caught on the first pass.
 
 - **No automatic rebuild or re-sign.** The worker signs a new attempt only while the intent has an unused authorization. Each intent starts with one (`payment_intents.authorized_attempts = 1`). After that attempt, `prepareSettlementAttempt` returns `needs-authorization`, or `settled` for a finalized attempt, and signs nothing.
 - **An attempt ends only on conclusive evidence.** `FAILED` needs a finalized failure, and `EXPIRED` needs conclusive expiry. The evidence must be written in the same update that changes the state. Everything else stays live: `SIGNED`, `BROADCAST`, `CONFIRMED`, `UNKNOWN`.
-- **A new attempt needs fresh authorization.** Only the API role can record one, through `aetherx.authorize_new_attempt(intent)`. The worker and providers get `42501`.
+- **A new attempt needs fresh authorization.** Only the API role can record one, through `aetherx.authorize_new_attempt(intent)`. The worker and providers get `42501`. Since S2-03 (in review) the API reaches it only through the owner-checked `aetherx.authorize_new_attempt_for(caller, intent)` (`authorizeNewAttempt` in `@aetherx/db`; [evidence](persistence-evidence.md#s2-03--record-ownership)).
 - **A manual reset cannot bypass a live attempt.** The guards are triggers, so they apply to every role, the database owner included. Only a schema change that disables triggers gets around them.
 
 ### Database (`packages/db/migrations/0005_attempt_authorization.sql`)
@@ -484,6 +484,6 @@ Anything less is `not-conclusive`, with the reasons and nothing recorded. That i
 ### Limits
 
 - The API route and the user-facing approval that would call `authorize_new_attempt` are not built (S5). The function is the database boundary they must use. S2-09 adds the first signing authorization on the same policy lock ([evidence](persistence-evidence.md#s2-09--authorizationrevocation-ordering)).
-- Failing the job and releasing the reservation after a conclusive end that the user does not reauthorize is S2-11. Spending, and the extra network fee of a new attempt against the SOL allowance, are S3-10.
+- Failing the job and releasing the reservation after a conclusive end that the user does not reauthorize is S2-11 (`aetherx.release_reservation`, [evidence](persistence-evidence.md#s2-11--reservation-release-rules)). Spending, and the extra network fee of a new attempt against the SOL allowance, are S3-10.
 - Conclusive expiry depends on two RPCs that keep transaction history (`searchTransactionHistory`, `getTransaction`, `getSignaturesForAddress`). With a node that has no such history, the answer stays `not-conclusive`, which is the safe default. The fallback's configuration and egress allowlist entry come with worker startup.
 - The database owner can still disable triggers. That is a schema change, outside any application role, and it is recorded in migrations.

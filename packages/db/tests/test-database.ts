@@ -148,3 +148,33 @@ export async function seedSettlement(owner: pg.Client, seed: SettlementSeed): Pr
   if (!id) throw new Error("intent insert returned no row");
   return id;
 }
+
+/**
+ * Runs one statement as the schema owner with the S2-11 release guards
+ * (migration 0008) disabled, in a single transaction. Only for tests of the
+ * application's own defense-in-depth checks against a state those guards now
+ * refuse for every role, such as a reservation released under a live intent.
+ */
+export async function withoutReleaseGuards(owner: pg.Client, sql: string, params: unknown[]): Promise<void> {
+  await withTriggersDisabled(owner, [["budget_reservations", "budget_reservations_guard"], ["jobs", "jobs_end_after_release"]], sql, params);
+}
+
+/**
+ * Runs one statement as the schema owner with the named triggers disabled, in
+ * a single transaction (DDL is transactional, so nothing else sees them off).
+ * Only for setting up states a test needs that the triggers now refuse.
+ */
+export async function withTriggersDisabled(
+  owner: pg.Client, triggers: readonly (readonly [table: string, trigger: string])[], sql: string, params: unknown[]
+): Promise<void> {
+  await owner.query("BEGIN");
+  try {
+    for (const [table, trigger] of triggers) await owner.query(`ALTER TABLE aetherx.${table} DISABLE TRIGGER ${trigger}`);
+    await owner.query(sql, params);
+    for (const [table, trigger] of triggers) await owner.query(`ALTER TABLE aetherx.${table} ENABLE TRIGGER ${trigger}`);
+    await owner.query("COMMIT");
+  } catch (error) {
+    await owner.query("ROLLBACK");
+    throw error;
+  }
+}

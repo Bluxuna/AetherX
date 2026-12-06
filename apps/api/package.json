@@ -10,6 +10,7 @@
     "@aetherx/protocol": "workspace:*"
   },
   "devDependencies": {
+    "@aetherx/db": "workspace:*",
     "@aetherx/test-support": "workspace:*"
   }
 }

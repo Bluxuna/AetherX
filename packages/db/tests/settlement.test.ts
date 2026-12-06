@@ -10,7 +10,9 @@ import {
   recordBroadcastResult, releaseSettlementLease, renewSettlementLease, reserveBroadcast
 } from "../src/index.js";
 import type { SettlementLease, SignedAttemptInput } from "../src/index.js";
-import { ADDRESS, FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, fakeSignature, seedSettlement } from "./test-database.js";
+import {
+  ADDRESS, FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, fakeSignature, seedSettlement, withoutReleaseGuards
+} from "./test-database.js";
 import type { TestDatabase } from "./test-database.js";
 
 const HASH = "ab".repeat(32);
@@ -200,7 +202,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-05 settlement persistence (actual database,
 
       const released = await seed();
       const l3 = await claim(released, "worker-a");
-      await db.owner.query("UPDATE aetherx.budget_reservations SET state = 'RELEASED' FROM aetherx.payment_intents i WHERE i.id = $1 AND budget_reservations.job_id = i.job_id", [released]);
+      await withoutReleaseGuards(db.owner, "UPDATE aetherx.budget_reservations SET state = 'RELEASED' FROM aetherx.payment_intents i WHERE i.id = $1 AND budget_reservations.job_id = i.job_id", [released]);
       expect(await reason(persistSignedAttempt(worker, l3, signed()))).toBe("reservation-not-held");
 
       for (const intent of [notAuthorized, otherHash, released]) expect(await listAttempts(worker, intent)).toEqual([]);
@@ -217,7 +219,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-05 settlement persistence (actual database,
 
   describe("safe retry (S3-08)", () => {
     const authorize = (intent: string, pool: pg.Pool = api) =>
-      pool.query<{ n: number }>("SELECT aetherx.authorize_new_attempt($1) AS n", [intent]).then((r) => r.rows[0]?.n);
+      pool.query<{ n: number }>("SELECT aetherx.authorize_new_attempt_for('user-1', $1) AS n", [intent]).then((r) => r.rows[0]?.n);
     /** A direct insert as the owner, under the given lease, bypassing persistSignedAttempt. */
     const rawInsert = (intent: string, lease: SettlementLease, n: number, state = "SIGNED") => db.owner.query(
       `INSERT INTO aetherx.payment_attempts (intent_id, attempt_number, signature, wire_transaction, blockhash, last_valid_block_height, state, lease_owner, lease_fence)
@@ -288,7 +290,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-05 settlement persistence (actual database,
         const intent = await seed();
         await persistSignedAttempt(worker, await claim(intent, "worker-a"), signed());
         await fail(intent);
-        await db.owner.query(setup, [intent]);
+        await withoutReleaseGuards(db.owner, setup, [intent]);
         expect(await reason(authorize(intent)), setup).toBe("AXA03");
         expect(await intentRow(intent)).toMatchObject({ authorized_attempts: 1 });
       }

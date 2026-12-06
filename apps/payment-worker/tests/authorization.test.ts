@@ -58,17 +58,17 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-09 revocation cutoff seen by the payment wo
 
   it("still signs and persists an intent authorized before the revocation", async () => {
     const { jobId, policyId } = await validated();
-    const authorization = await authorizeSigning(api, jobId);
+    const authorization = await authorizeSigning(api, "user-1", jobId);
     if (authorization.status !== "authorized") throw new Error(JSON.stringify(authorization));
-    await revokePolicy(api, policyId);
+    await revokePolicy(api, "user-1", policyId);
     const outcome = await prepare(authorization.intentId);
     expect(outcome).toMatchObject({ status: "persisted", attemptNumber: 1 });
   });
 
   it("has nothing to sign when the revocation came first", async () => {
     const { jobId, policyId } = await validated();
-    await revokePolicy(api, policyId);
-    expect(await authorizeSigning(api, jobId)).toEqual({ status: "refused", reason: "policy-revoked" });
+    await revokePolicy(api, "user-1", policyId);
+    expect(await authorizeSigning(api, "user-1", jobId)).toEqual({ status: "refused", reason: "policy-revoked" });
     const { rows } = await db.owner.query("SELECT 1 FROM aetherx.payment_intents WHERE job_id = $1", [jobId]);
     expect(rows).toHaveLength(0);
   });

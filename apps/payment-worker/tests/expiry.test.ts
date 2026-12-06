@@ -92,7 +92,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-08 safe expiry and retry (actual database, 
     // No automatic rebuild: the worker stops until the API records a fresh authorization.
     await releaseSettlementLease(fx.pool, p.lease);
     expect(await fx.prepare(p.intentId)).toEqual({ status: "needs-authorization" });
-    const { rows } = await api.query<{ n: number }>("SELECT aetherx.authorize_new_attempt($1) AS n", [p.intentId]);
+    const { rows } = await api.query<{ n: number }>("SELECT aetherx.authorize_new_attempt_for('user-1', $1) AS n", [p.intentId]);
     expect(rows[0]?.n).toBe(2);
     const next = await fx.prepare(p.intentId, { lifetime: { blockhash: addr(11), lastValidBlockHeight: 2_000n } });
     expect(next).toMatchObject({ status: "persisted", attemptNumber: 2 });
