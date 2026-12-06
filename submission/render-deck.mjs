@@ -1,3 +1,4 @@
+/* global console, document, performance */ // document/performance run inside page.evaluate (browser).
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

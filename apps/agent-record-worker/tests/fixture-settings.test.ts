@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -27,7 +28,7 @@ describe("reply fixture environment validation", () => {
     catch (error) { expect(String(error)).not.toContain("private-value"); }
   });
   it("loads synthetic env-file settings before validating, without starting services", () => {
-    const directory = mkdtempSync("/tmp/opencode/aetherx-reply-env-");
+    const directory = mkdtempSync(join(tmpdir(), "aetherx-reply-env-"));
     const file = join(directory, ".env.agent-reply");
     try {
       writeFileSync(file, `AETHERX_AGENT_REPLY_FIXTURE=1\nAETHERX_TEST_DATABASE_URL=${url}\n`, { mode: 0o600 });
@@ -41,7 +42,7 @@ describe("reply fixture environment validation", () => {
     } finally { rmSync(directory, { recursive: true, force: true }); }
   });
   it("lets explicit shell settings work even without an env file", () => {
-    const directory = mkdtempSync("/tmp/opencode/aetherx-reply-env-");
+    const directory = mkdtempSync(join(tmpdir(), "aetherx-reply-env-"));
     try {
       const result = spawnSync(process.execPath, [
         `--env-file-if-exists=${join(directory, "missing.env")}`, "--import", "tsx", "--input-type=module", "--eval",
