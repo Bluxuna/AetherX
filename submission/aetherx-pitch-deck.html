@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AetherX — Hackathon Pitch Deck</title>
+<style>
+:root{--bg:#0b1020;--panel:#151c30;--line:#2b354d;--white:#f6f7fc;--muted:#abb6cc;--mint:#a0f2d4;--purple:#b7a5ff;--red:#ffb6ab}
+*{box-sizing:border-box}body{margin:0;background:#252b3b;color:var(--white);font-family:"Open Sans","DejaVu Sans",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:1280px 720px;margin:0}
+.slide{width:1280px;height:720px;position:relative;overflow:hidden;background:var(--bg);padding:48px 64px 54px;break-after:page;margin:24px auto}
+.slide:last-child{break-after:auto}.slide:before{content:"";position:absolute;right:-150px;top:-240px;width:700px;height:700px;background:radial-gradient(circle,rgba(129,107,235,.14),transparent 68%);pointer-events:none}
+.slide.light{background:#edf2f3;color:#10182a;--panel:#fff;--line:#d3dce2;--muted:#526176;--mint:#06795c;--purple:#6750bd;--white:#10182a}
+.slide.light:before{background:radial-gradient(circle,rgba(95,199,171,.14),transparent 68%)}
+.top{display:flex;align-items:center;justify-content:space-between;position:relative;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--white);letter-spacing:0;font-weight:700;font-size:18px;text-transform:none}.mark{width:24px;height:24px}
+.footer{position:absolute;bottom:25px;left:64px;right:64px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px;letter-spacing:.25px}
+.footer .page{font-variant-numeric:tabular-nums}.kicker{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mint);margin:27px 0 13px}
+h1,h2,h3,p{margin:0}h1{font-size:64px;line-height:1.1;font-weight:700;letter-spacing:-3px}h2{font-size:43px;line-height:1.15;font-weight:700;letter-spacing:-1.5px;max-width:1120px}h3{font-size:23px;line-height:1.3;letter-spacing:-.5px}
+.sub{font-size:19px;line-height:1.55;color:var(--muted);margin-top:15px;max-width:940px}.mint{color:var(--mint)}.purple{color:var(--purple)}.muted{color:var(--muted)}.red{color:var(--red)}
+.grid{display:grid;gap:22px}.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;position:relative}.card p{font-size:17px;line-height:1.55;color:var(--muted);margin-top:12px}.card .num{font-size:14px;color:var(--mint);margin-bottom:24px;font-weight:700;letter-spacing:1px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:100px;padding:7px 13px;color:var(--muted);font-size:12px;font-weight:600}.pill.good{border-color:#356252;background:#16352f;color:#a0f2d4}.pill.purple{border-color:#514776;background:#26203c;color:#c4b7ff}
+.strip{padding:17px 22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:18px;line-height:1.4}
+.small{font-size:13px!important;line-height:1.5!important}.tiny{font-size:11px;line-height:1.5}.mt{margin-top:28px}.mt-sm{margin-top:16px}.label{font-size:11px;letter-spacing:1.5px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.icon{width:42px;height:42px;color:var(--mint);margin-bottom:16px}a{color:inherit;text-decoration:none}.link{border-bottom:1px solid currentColor;padding-bottom:3px;color:var(--mint);font-weight:600}.rule{height:1px;background:var(--line);margin:20px 0}
+.hero{display:grid;grid-template-columns:1.13fr 1fr;gap:45px;align-items:center;margin-top:62px}.hero h1{font-size:61px}.hero .sub{font-size:20px;max-width:580px}.hero-visual{height:430px;position:relative}
+.node{position:absolute;width:172px;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:20px;text-align:center;z-index:2}.node .icon{display:block;margin:0 auto 12px}.node b{font-size:17px}.node span{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+.connections{position:absolute;inset:0;width:100%;height:100%;z-index:1}.hero-note{position:absolute;bottom:0;left:16px;right:16px;text-align:center;color:var(--muted);font-size:12px}
+.flow{display:flex;align-items:stretch;gap:14px;margin-top:40px}.flow .step{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:23px 20px;min-height:196px}.flow .step b{font-size:19px;display:block;margin:21px 0 10px}.flow .step p{font-size:14px;color:var(--muted);line-height:1.55}.flow .step .index{font-size:12px;font-weight:700;color:var(--mint);letter-spacing:1px}
+.quote{font-size:27px;line-height:1.4;letter-spacing:-.5px}.offer{display:flex;align-items:center;justify-content:space-between;margin-top:19px;border:1px solid var(--line);padding:18px 20px;border-radius:12px}.offer.selected{border-color:#5db99c;background:#17392f}.price{font-size:29px;font-weight:700}.price small{font-size:12px;font-weight:400;color:var(--muted)}
+.receipt{background:#16352f;border:1px solid #356252;border-radius:14px;padding:23px;margin-top:19px}.receipt h3{font-size:25px;color:#a0f2d4}.receipt p{font-size:14px;color:#bfd6cf;line-height:1.55;margin-top:10px}
+.dashboard{background:#fff;border:1px solid #d3dce2;border-radius:18px;overflow:hidden;margin-top:24px;color:#152034}.dashbar{height:45px;background:#f5f7f8;border-bottom:1px solid #d3dce2;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;color:#526176}.dashcontent{display:grid;grid-template-columns:260px 1fr;min-height:298px}.dashside{padding:24px;border-right:1px solid #d3dce2;background:#fafbfc}.dashside h3{font-size:18px}.dashside .pill{margin-top:12px;font-size:11px}.dashmain{padding:23px 26px}.dashagents{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}.dashagent{border:1px solid #d3dce2;border-radius:12px;padding:15px;text-align:center;background:#fafbfc}.dashagent b{font-size:15px}.dashagent p{font-size:12px;margin-top:5px;color:#526176}.dashagent.selected{border-color:#54a990;background:#effaf5}.timeline{display:flex;gap:8px;justify-content:space-between;margin-top:22px;font-size:11px;color:#06795c;font-weight:600}.timeline span{padding-top:12px;border-top:3px solid #77c9ad;flex:1}.dashresult{display:flex;justify-content:space-between;margin-top:21px;background:#effaf5;border-radius:9px;padding:14px;font-size:12px}
+.arch{display:grid;grid-template-columns:1fr 1.05fr 1fr;gap:22px;margin-top:29px}.arch .card{padding:22px}.arch p{font-size:15px}.arch h3{font-size:21px}.arch .mini{padding:13px 16px;background:rgba(150,166,198,.06);border:1px solid var(--line);border-radius:10px;margin-top:14px;font-size:15px;line-height:1.45}.arch .boundary{border-color:#4b8b77}.database{margin-top:19px;display:flex;align-items:center;justify-content:space-between;padding:18px 23px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:15px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:27px}.check{display:grid;grid-template-columns:32px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:21px}.check b{font-size:18px}.check p{font-size:14px;line-height:1.5;color:var(--muted);margin-top:7px}.check .tick{font-size:23px;color:var(--mint)}
+.metric{font-size:53px;line-height:1.1;font-weight:700;letter-spacing:-2px;color:var(--mint)}.metric-label{font-size:16px;line-height:1.45;margin-top:17px}.metric-detail{font-size:12px;line-height:1.55;color:var(--muted);margin-top:12px}
+.comparison{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}.comparison td,.comparison th{padding:15px 17px;border-bottom:1px solid var(--line);text-align:left;line-height:1.4}.comparison th{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}.comparison td:first-child{font-weight:700;width:210px}.comparison tr:last-child td{border-bottom:0}
+.roadmap .card{min-height:249px}.roadmap h3{margin-top:14px}.roadmap p{font-size:15px}.team{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}.team .card{padding:22px}.team h3{font-size:21px}.team p{font-size:14px;line-height:1.5}.close{display:grid;grid-template-columns:1.18fr 1fr;gap:45px;margin-top:45px}.close h1{font-size:55px}.close .sub{font-size:18px}
+.evidence-list{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:24px}.evidence-list .card{padding:20px}.evidence-list h3{font-size:18px}.evidence-list p{font-size:13px;margin-top:7px}.evidence-list a{font-size:12px;display:inline-block;margin-top:12px;color:var(--mint)}
+.mono{font-family:"DejaVu Sans Mono",monospace;font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.slide:nth-of-type(4) .card{padding:22px}.slide:nth-of-type(4) .quote{font-size:22px!important;line-height:1.35}.slide:nth-of-type(4) .offer{padding:13px 18px;margin-top:13px}.slide:nth-of-type(4) .rule{margin:15px 0}.slide:nth-of-type(4) .receipt{padding:18px}
+.slide:nth-of-type(5) .dashcontent{min-height:270px}.slide:nth-of-type(5) .dashside{padding:19px 24px}.slide:nth-of-type(5) .dashmain{padding:19px 26px}.slide:nth-of-type(5) .dashside .pill{margin-top:9px}.slide:nth-of-type(5) .rule{margin:15px 0}
+.slide:nth-of-type(5) .dashboard{margin-top:20px}.slide:nth-of-type(5) .mt-sm{margin-top:12px}
+.slide:nth-of-type(10) .card p{font-size:16px}.slide:nth-of-type(10) .card{padding:22px}.slide:nth-of-type(10) .comparison td,.slide:nth-of-type(10) .comparison th{padding:13px 15px}
+.slide:nth-of-type(10) .grid.mt{margin-top:24px}.slide:nth-of-type(10) .strip.mt-sm{margin-top:12px}
+@media print{body{background:none}.slide{margin:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 32 32"><path d="M4 25 15.8 5 28 25M9 17h14M12 25l4-7 4 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="agent" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="14" width="30" height="25" rx="9"/><path d="M24 14V7M5 24h4m30 0h4M18 31h12"/><circle cx="24" cy="5" r="2"/><circle cx="18" cy="24" r="1.5"/><circle cx="30" cy="24" r="1.5"/></g></symbol>
+<symbol id="shield" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 40 12v12c0 10-16 19-16 19S8 34 8 24V12Z"/><path d="m16 24 6 6 11-13"/></g></symbol>
+<symbol id="wallet" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="10" width="36" height="28" rx="6"/><path d="M6 19h36M12 30h9"/><circle cx="32" cy="30" r="3"/></g></symbol>
+<symbol id="person" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="24" cy="15" r="7"/><path d="M10 40v-5a14 14 0 0 1 28 0v5"/></g></symbol>
+</defs></svg>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>GAIA 2026 · Solana Track</span></div>
+<div class="hero">
+<div><div class="kicker" style="margin-top:0">Agent-to-agent commerce</div><h1>Your agent buys.<br><span class="mint">Your rules decide.</span></h1><p class="sub">Delegate digital work to AI agents.<br>Keep control of the budget.<br>Verify the payment on Solana.</p><div style="display:flex;gap:9px;margin-top:28px"><span class="pill good">Live Devnet proof</span><span class="pill">Georgian + English</span></div></div>
+<div class="hero-visual">
+<svg class="connections" viewBox="0 0 500 380" fill="none"><path d="M135 145H260M260 145Q300 80 370 80M260 145Q300 230 370 230M260 165V320H375" stroke="#4c5a78" stroke-width="2"/><path d="M135 145H260M260 145Q300 80 370 80" stroke="#a0f2d4" stroke-width="2"/><circle cx="213" cy="145" r="4" fill="#a0f2d4"/><circle cx="318" cy="91" r="4" fill="#a0f2d4"/></svg>
+<div class="node" style="left:0;top:75px;width:160px"><svg class="icon"><use href="#agent"/></svg><b>Your coordinator</b><span>Goal + bounded policy</span></div>
+<div class="node" style="right:0;top:0;border-color:#4b8b77"><svg class="icon"><use href="#agent"/></svg><b>Provider A</b><span>Selected · signed offer</span></div>
+<div class="node" style="right:0;top:165px"><svg class="icon purple"><use href="#agent"/></svg><b>Provider B</b><span>Independent quote</span></div>
+<div class="node" style="left:60px;top:330px;width:340px;padding:17px"><b class="mint" style="font-size:16px">Validated result → Devnet payment</b></div>
+<div class="hero-note">One goal. Two offers. One accepted agreement.</div>
+</div></div>
+<div class="footer"><span>Giorgi + Nini · December 2026</span><span class="page">01 / 14</span></div>
+</section>
+
+<section class="slide light">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>The problem</span></div>
+<div class="kicker">Agents can do the work. People still do the handoffs.</div>
+<h2>Every small purchase becomes<br>a coordination job.</h2>
+<p class="sub">A shop owner needs bilingual product copy. Buying it still means comparing offers, relaying terms, checking delivery and paying separately.</p>
+<div class="grid three mt">
+<div class="card"><div class="num">01 / FRICTION</div><h3>You become<br>the message bus.</h3><p>Copy the brief. Forward the quote.<br>Confirm the price. Chase the result.</p></div>
+<div class="card"><div class="num">02 / AUTHORITY</div><h3>“Do the task” is not<br>“spend anything.”</h3><p>Agents need exact limits, allowed providers and an explicit agreement.</p></div>
+<div class="card"><div class="num">03 / SETTLEMENT</div><h3>A timeout is not<br>a failed payment.</h3><p>Blind retries can pay twice. Changed terms can pay the wrong amount.</p></div>
+</div>
+<div class="strip mt"><b>The opportunity:</b> remove manual relay without removing human authority.</div>
+<div class="footer"><span>Initial user: Georgian small-business owner · Customer demand remains an untested hypothesis.</span><span class="page">02 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>The solution</span></div>
+<div class="kicker">An agreement layer, not another chatbot</div>
+<h2>Turn a goal into a bounded purchase.</h2>
+<p class="sub">Humans set permission. Agents coordinate the work. Deterministic code controls the money.</p>
+<div class="flow">
+<div class="step"><span class="index">01 / DEFINE</span><b>Goal + policy</b><p>Per-job cap, total budget, providers, services and expiry.</p></div>
+<div class="step"><span class="index">02 / AGREE</span><b>Signed offers</b><p>Compare two providers. Choose the cheapest eligible offer.</p></div>
+<div class="step"><span class="index">03 / LOCK</span><b>Exact terms</b><p>Store the immutable agreement. Reserve the budget atomically.</p></div>
+<div class="step"><span class="index">04 / VALIDATE</span><b>Bound result</b><p>Check provider, product, input, agreement, schema and script.</p></div>
+<div class="step"><span class="index">05 / SETTLE</span><b>Verified receipt</b><p>Authorize the isolated worker. Verify the finalized Devnet transfer.</p></div>
+</div>
+<div class="strip mt"><span class="mint"><b>AI interprets and creates.</b></span> It never chooses a wallet, changes a budget or signs a payment.</div>
+<div class="footer"><span>Result validation is structural; it does not guarantee semantic quality.</span><span class="page">03 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>The live demo</span></div>
+<div class="kicker">A concrete purchase, end to end</div>
+<h2>One mug brief. Two offers.<br><span class="mint">One finalized payment.</span></h2>
+<div class="grid two mt">
+<div class="card"><div class="label">The owner’s goal</div><p class="quote" style="font-size:25px;color:var(--white);margin-top:15px">“Write Georgian and English descriptions for a handmade ceramic mug: 300 ml, blue glaze, dishwasher-safe.”</p><div class="rule"></div><div class="label">Recorded live provider quotes</div><div class="offer selected"><div><b>Provider A</b><div class="tiny mint">Cheapest eligible · selected</div></div><div class="price">2.5 <small>test tokens</small></div></div><div class="offer"><div><b>Provider B</b><div class="tiny muted">No content generation</div></div><div class="price">3.0 <small>test tokens</small></div></div></div>
+<div class="card"><div class="label">Recorded live result · S4-12</div><p style="color:var(--white);font-size:17px;line-height:1.7">ხელნაკეთი კერამიკული ფინჯანი, 300 მლ, ლურჯი მინანქრით, ჭურჭლის სარეცხ მანქანაში რეცხვადი.</p><p style="font-size:17px">Handmade ceramic mug, 300 ml, blue glaze, dishwasher-safe.</p><div class="receipt"><h3>PAYMENT_FINALIZED</h3><p>2.5 test tokens · 2,500,000 base units<br>Accepted result + exact agreement + verified receipt</p><p><a class="link" href="https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet">Inspect the actual Devnet transaction ↗</a></p></div><p class="small">Exactly two live model calls. Only Provider A generated content.</p></div>
+</div>
+<div class="footer"><span>Live run: December 6, 2026 · Local provider servers; payment verified independently from chain data.</span><span class="page">04 / 14</span></div>
+</section>
+
+<section class="slide light">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Product experience</span></div>
+<div class="kicker">Make agent behavior understandable</div>
+<h2>See the work. Review the terms.<br>Know what was paid.</h2>
+<div class="dashboard">
+<div class="dashbar"><b>AetherX / Your task</b><span>Offline fixture · Synthetic execution</span></div>
+<div class="dashcontent">
+<div class="dashside"><h3>You set the rules</h3><p class="small muted mt-sm">Goal + spending policy</p><span class="pill">Allowed providers: A, B</span><span class="pill">Exact spending cap</span><span class="pill">Explicit task consent</span><div class="rule"></div><p class="small muted">Changed price?<br>You approve or decline.<br>No silent acceptance.</p></div>
+<div class="dashmain"><div class="dashagents"><div class="dashagent"><svg class="icon" style="margin:0;height:34px"><use href="#agent"/></svg><div><b>Your assistant</b></div><p>Asks · compares · coordinates</p></div><div class="dashagent selected"><svg class="icon" style="margin:0;height:34px"><use href="#agent"/></svg><div><b>Specialist A</b></div><p>Selected offer</p></div><div class="dashagent"><svg class="icon purple" style="margin:0;height:34px"><use href="#agent"/></svg><div><b>Specialist B</b></div><p>Independent quote</p></div></div><div class="timeline"><span>Goal</span><span>Quotes</span><span>Agreement</span><span>Work</span><span>Validation</span><span>Payment</span></div><div class="dashresult"><span><b>Validated result</b><br>Georgian + English content</span><span><b>Payment state + receipt</b><br>Never infer success from an animation</span></div></div>
+</div></div>
+<div class="grid three mt-sm"><div><h3 style="font-size:17px">Clear human control</h3><p class="small muted mt-sm">Explicit consent and changed-term review.</p></div><div><h3 style="font-size:17px">Recorded facts only</h3><p class="small muted mt-sm">Replay never creates work or payment.</p></div><div><h3 style="font-size:17px">Accessible by design</h3><p class="small muted mt-sm">Keyboard and reduced-motion browser checks.</p></div></div>
+<div class="footer"><span>Illustration of implemented UI, not a screenshot. Dashboard fixture is offline; live runtime integration remains open.</span><span class="page">05 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Technical execution</span></div>
+<div class="kicker">Separate intelligence from financial authority</div>
+<h2>Useful AI. Deterministic money.</h2>
+<div class="arch">
+<div class="card"><svg class="icon"><use href="#agent"/></svg><h3>Coordinator</h3><p>Classify the goal. Collect offers.<br>Accept, dispatch and validate.</p><div class="mini"><b class="purple">Model call 1</b><br>Ready / clarification / unsupported</div><p class="small">No payment key. Financial fields come from trusted records.</p></div>
+<div class="card"><svg class="icon purple"><use href="#agent"/></svg><h3>Two provider servers</h3><p>A2A 1.0 + Ed25519-signed commerce messages.</p><div class="mini"><b class="purple">Model call 2</b><br>Selected provider writes ka/en content</div><p class="small">Quotes use configured tariffs, not a model. Durable tasks replay results after restart.</p></div>
+<div class="card boundary"><svg class="icon"><use href="#wallet"/></svg><h3>Payment worker</h3><p>Only payment-key holder.<br>Narrow signing interface.</p><div class="mini"><b class="mint">Solana Devnet</b><br>transferChecked + agreement memo</div><p class="small">Persist before sending. Reconcile existing signature. Verify the landed transaction.</p></div>
+</div>
+<div class="database"><b>PostgreSQL: the enforcement layer</b><span class="muted">Per-process roles · Immutable agreements · Atomic reservations · Fenced leases</span></div>
+<div class="footer"><span>Strict TypeScript · Azure DeepSeek-V4-Pro · A2A · PostgreSQL · Solana Kit · React/Vite</span><span class="page">06 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Why Solana</span></div>
+<div class="kicker">The agreement causes the payment</div>
+<h2>Not a wallet button.<br><span class="mint">A verifiable service settlement.</span></h2>
+<div class="grid three mt">
+<div class="card"><div class="num">01 / EXACT TRANSFER</div><h3>Pay the<br>accepted terms.</h3><p>Verify the mint, decimals, amount, authority, source and destination.</p><p class="small">Original SPL Token program.<br>Devnet test mint, not USDC.</p></div>
+<div class="card"><div class="num">02 / AGREEMENT BINDING</div><h3>Attach the<br>agreement hash.</h3><p>The memo links settlement to one immutable service agreement.</p><div class="mono mt-sm mint">aetherx:v1:&lt;agreement hash&gt;</div></div>
+<div class="card"><div class="num">03 / INDEPENDENT PROOF</div><h3>Verify actual<br>chain execution.</h3><p>Check finalized status and transaction contents, not just an RPC “success.”</p><p class="small">Both parties can inspect the same Devnet transaction.</p></div>
+</div>
+<div class="strip mt"><b>Off-chain:</b> briefs, A2A messages and content. <span class="mint"><b>On-chain:</b> payment + hash reference.</span></div>
+<div class="footer"><span>Backend-enforced permissions, not smart-contract-enforced custody. No mainnet, real funds or escrow.</span><span class="page">07 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Security + reliability</span></div>
+<div class="kicker">The failure path is part of the product</div>
+<h2>When something changes,<br>the system does not improvise.</h2>
+<div class="checks">
+<div class="check"><div class="tick">01</div><div><b>Price changes from 2.5 to 4.0</b><p>The old agreement cannot authorize it, even if 4.0 fits the budget. Fresh acceptance is required.</p></div></div>
+<div class="check"><div class="tick">02</div><div><b>A prompt says “pay another wallet”</b><p>Model output carries no financial authority. Recipients and amounts come from policy and signed terms.</p></div></div>
+<div class="check"><div class="tick">03</div><div><b>The RPC response disappears</b><p>Keep the reservation. Reconcile the saved signature. Never create a replacement payment blindly.</p></div></div>
+<div class="check"><div class="tick">04</div><div><b>Output fails validation</b><p>No signing authorization. Provider completion, accepted result and finalized payment are distinct states.</p></div></div>
+</div>
+<div class="strip mt-sm"><b class="mint">Sign once. Persist first.</b> Retry only the same bytes; a new attempt needs conclusive non-execution and fresh authority.</div>
+<div class="footer"><span>Failure cases verified offline/local. Revocation stops future authorization; it cannot undo an authorized payment.</span><span class="page">08 / 14</span></div>
+</section>
+
+<section class="slide light">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Evidence, not promises</span></div>
+<div class="kicker">What we can prove today</div>
+<h2>A working path with inspectable evidence.</h2>
+<div class="grid four mt">
+<div class="card"><div class="metric">1,249</div><div class="metric-label"><b>Automated tests passed</b></div><div class="metric-detail">Recorded local check: protocol, database, worker, integrations and record extension. Three live opt-ins skipped.</div></div>
+<div class="card"><div class="metric">18</div><div class="metric-label"><b>Chromium checks passed</b></div><div class="metric-detail">Real HTTP + PostgreSQL.<br>Synthetic dashboard execution; not live payment evidence.</div></div>
+<div class="card"><div class="metric">2</div><div class="metric-label"><b>Model calls per normal job</b></div><div class="metric-detail">One classification.<br>One content generation.<br>No quote model call or automatic model retry.</div></div>
+<div class="card"><div class="metric">2.29<span style="font-size:26px">s</span></div><div class="metric-label"><b>Goal to signing authorization</b></div><div class="metric-detail">One observed live S4-12 run. Excludes settlement and finality. Not a performance guarantee.</div></div>
+</div>
+<div class="grid two mt"><div class="strip"><b>Real chain proof</b><p class="small muted mt-sm">S4-12: 2.5 test tokens finalized.<br>Demo command: another 0.5-test-token transfer.</p></div><div class="strip"><b>Real model evaluation</b><p class="small muted mt-sm">28 synthetic briefs + edge cases; human review recorded.<br>Failures and quality gaps are disclosed, not hidden.</p></div></div>
+<div class="footer"><span>Prior evidence in knowledgebase/ai-evidence.md and agent-record-evidence.md. Checks were not rerun for this deck.</span><span class="page">09 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Innovation + commercial potential</span></div>
+<div class="kicker">Start narrow. Build a reusable agreement layer.</div>
+<h2>Bilingual shop content is the wedge.<br>Bounded agent purchasing is the product.</h2>
+<div class="grid two mt">
+<div class="card"><h3>Why this first workflow?</h3><p>Georgian + English content makes the demo locally relevant and easy to inspect.</p><p>Small tasks have explicit inputs, quotes and output schemas. That makes safe automation testable.</p><div class="rule"></div><div class="label">Business model hypothesis</div><p>A buyer-side fee per settled job.<br>No fee amount, customer demand or unit economics has been validated.</p></div>
+<div class="card"><div class="label">Design comparison, not competitor research</div><table class="comparison"><thead><tr><th>Approach</th><th>Primary focus</th></tr></thead><tbody><tr><td>Chat assistant</td><td>Generate an answer</td></tr><tr><td>Payment button</td><td>Move money</td></tr><tr><td>Task marketplace</td><td>Find a provider</td></tr><tr><td class="mint">AetherX</td><td class="mint">Bind permission, terms, result and receipt</td></tr></tbody></table></div>
+</div>
+<div class="strip mt-sm"><b>The next commercial test:</b> can a real shop owner delegate one job without relaying messages or correcting the agreement?</div>
+<div class="footer"><span>No claimed revenue, users, market size or validated traction. Broader service use remains a future hypothesis.</span><span class="page">10 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Next milestones</span></div>
+<div class="kicker">Prove the next boundary before expanding</div>
+<h2>From a verified prototype<br>to a usable, trusted workflow.</h2>
+<div class="grid three roadmap mt">
+<div class="card"><span class="pill good">NOW · Evidence exists</span><h3>Prove the<br>agreement-to-payment path.</h3><p>Live AI + signed A2A offers + validated result + finalized Devnet receipt.</p><p>Local guided dashboard and failure checks implemented.</p></div>
+<div class="card"><span class="pill purple">NEXT · Not complete</span><h3>Connect the UI.<br>Test with a shop owner.</h3><p>Wire the dashboard to the live runtime. Record actual usability and customer feedback.</p><p>Add stronger Georgian quality checks or human review.</p></div>
+<div class="card"><span class="pill">LATER · Approval required</span><h3>Harden operations.<br>Validate the business.</h3><p>Complete runtime packaging, security review and organizer requirement gaps.</p><p>Test willingness to delegate and pay before broadening services.</p></div>
+</div>
+<div class="strip mt"><b>Optional extension built locally:</b> hash-only request/completion records with dedicated signer identities. Not live verified.</div>
+<div class="footer"><span>No roadmap dates or production claims. Live record provisioning, publication and deployment need separate approval.</span><span class="page">11 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Team + closing</span></div>
+<div class="close">
+<div><div class="kicker" style="margin-top:0">Humans define the rules.</div><h1>Agents execute<br>the agreement.<br><span class="mint">Solana proves<br>the payment.</span></h1><p class="sub">AetherX removes the relay,<br>not the owner’s authority.</p></div>
+<div><div class="label">Two-person team · Accountable areas</div><div class="team" style="grid-template-columns:1fr"><div class="card"><h3>Giorgi</h3><p>Agent protocol, coordinator, AI, permissions, result validation and receipt verification.</p></div><div class="card"><h3>Nini</h3><p>Database, payment worker, recovery, infrastructure, dashboard and release packaging.</p></div></div><div class="strip mt"><div class="label">Judge it by the evidence</div><p style="font-size:16px;margin-top:12px"><a class="link" href="https://github.com/Bluxuna/AetherX">Source + README ↗</a></p><p style="font-size:16px;margin-top:14px"><a class="link" href="https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet">Verified live Devnet payment ↗</a></p></div></div>
+</div>
+<div class="footer"><span>GAIA National AI Hackathon 2026 · Solana Track · Devnet / test tokens only</span><span class="page">12 / 14</span></div>
+</section>
+
+<section class="slide light">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Appendix / Honest boundaries</span></div>
+<div class="kicker">What this prototype does not prove</div>
+<h2>Safety checks do not equal perfect quality.</h2>
+<div class="grid two mt">
+<div class="card"><h3>Model quality: measured, imperfect</h3><p class="small">Original evaluation: 18 of 23 content calls produced schema-valid output; 5 failed and would stay unpaid.</p><p class="small">Human review: Georgian issues in 7 of 16 realistic outputs, including 4 meaning/grammar issues. All passed structural checks.</p><p class="small">Extraction v2 fixed both ambiguous fixtures; 27 of 28 re-evaluation outcomes matched expectations. One endpoint error failed safely.</p><div class="rule"></div><b style="font-size:15px">Human review before publishing remains important.</b></div>
+<div class="card"><h3>Operational and standards limits</h3><p class="small">Live runs used local provider HTTP servers in one test process. The worker ran afterward, not in its Compose isolation network.</p><p class="small">Dashboard execution is synthetic; live UI integration, public hosts and full production startup remain open.</p><p class="small">MCP exists as five read-only tools. AP2 is a mandate data-model simulation, not certified wire interoperability.</p><p class="small">Model tool calling, callbacks and refunds are not built. Organizer compliance gaps still need clarification.</p></div>
+</div>
+<div class="strip mt-sm"><b>Trust boundary:</b> backend/operator-enforced budgets. No trustless custody, semantic quality guarantee or provider escrow protection.</div>
+<div class="footer"><span>Disclosure based on the recorded AI, settlement, standards and dashboard evidence; not an independent security audit.</span><span class="page">13 / 14</span></div>
+</section>
+
+<section class="slide">
+<div class="top"><div class="brand"><svg class="mark"><use href="#logo"/></svg>AetherX</div><span>Appendix / Verification links</span></div>
+<div class="kicker">Follow the claims to their evidence</div>
+<h2>Inspect the run. Inspect the code.</h2>
+<div class="evidence-list">
+<div class="card"><h3>Live agent workflow</h3><p>Two model calls, two signed quotes, accepted bilingual result and a finalized 2.5-test-token settlement.</p><a class="link" href="https://github.com/Bluxuna/AetherX/blob/main/knowledgebase/ai-evidence.md">AI evidence + measured timings ↗</a></div>
+<div class="card"><h3>Actual Devnet payment</h3><p>S4-12 · slot 530028362 · fee 5,000 lamports<br>Exact transferChecked + agreement-hash memo.</p><a class="link" href="https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet">Open Solana Explorer ↗</a></div>
+<div class="card"><h3>Settlement + recovery</h3><p>Sign-once persistence, bounded broadcast, unknown-outcome handling and independent receipt verification.</p><a class="link" href="https://github.com/Bluxuna/AetherX/blob/main/knowledgebase/settlement-evidence.md">Settlement evidence ↗</a></div>
+<div class="card"><h3>Source, architecture and limits</h3><p>Repository + README. Local dashboard and optional-record evidence accompany this working tree; remote publication was not checked.</p><a class="link" href="https://github.com/Bluxuna/AetherX">github.com/Bluxuna/AetherX ↗</a></div>
+</div>
+<div class="strip mt-sm"><div class="label">Full S4-12 transaction signature · Solana Devnet</div><div class="mono mint" style="margin-top:9px">54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW</div></div>
+<div class="footer"><span>Deck prepared from local repository evidence, December 6, 2026. No new model call, transaction, push or submission.</span><span class="page">14 / 14</span></div>
+</section>
+</body>
+</html>

@@ -11,6 +11,7 @@
     { "path": "apps/api" },
     { "path": "apps/service-agent" },
     { "path": "apps/payment-worker" },
+    { "path": "apps/agent-record-worker" },
     { "path": "apps/mcp-server" },
     { "path": "apps/web" },
     { "path": "spikes/a2a" },

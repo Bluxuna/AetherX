@@ -3,6 +3,7 @@
  * credentials or signing code. Financial state is supplied by the backend.
  */
 import { z } from "zod";
+import { agentRecordSchema } from "./agent-records.js";
 import { addressSchema, agreementSchema, deliverySchema, offerSchema, resultSchema, transactionSignatureSchema, U64_MAX } from "./schemas.js";
 
 export const entityIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/);
@@ -63,12 +64,26 @@ export const receiptViewSchema = z.strictObject({
   recipientTokenAccount: addressSchema, slot: baseUnitsSchema, feeLamports: baseUnitsSchema,
   verifiedAt: instant
 });
+export const agentRecordViewSchema = z.strictObject({
+  record: agentRecordSchema,
+  state: z.enum(["QUEUED", "SIGNED", "UNKNOWN", "CONFIRMED", "FINALIZED", "FAILED"]),
+  signature: transactionSignatureSchema.nullable(),
+  slot: baseUnitsSchema.nullable(), feeLamports: baseUnitsSchema.nullable(),
+  verifiedAt: instant.nullable()
+}).superRefine((view, context) => {
+  if ((view.state === "QUEUED") !== (view.signature === null) ||
+    (["CONFIRMED", "FINALIZED", "FAILED"].includes(view.state)) !== (view.verifiedAt !== null) ||
+    (view.verifiedAt === null) !== (view.slot === null) || (view.verifiedAt === null) !== (view.feeLamports === null)) {
+    context.addIssue({ code: "custom", message: "Record status and verified evidence must agree" });
+  }
+});
 export const jobViewSchema = jobSummarySchema.safeExtend({
   brief: z.string().max(8000), productId: entityIdSchema,
   agreement: agreementSchema.nullable(),
   offers: z.array(z.strictObject({ offer: offerSchema, hash: z.string().regex(/^[a-f0-9]{64}$/), reason: z.string(), eligible: z.boolean() })).max(100),
   result: z.strictObject({ content: resultSchema.nullable(), accepted: z.boolean(), checks: z.array(z.string()) }).nullable(),
   receipts: z.array(receiptViewSchema),
+  agentRecords: z.array(agentRecordViewSchema).max(2).default([]),
   reservation: z.strictObject({ amount: baseUnitsSchema, state: z.enum(["RESERVED", "RELEASED", "SPENT"]) }).nullable(),
   signingAuthorized: z.boolean(), retryAllowed: z.boolean(), approvalAllowed: z.boolean(),
   proposal: z.strictObject({ offer: offerSchema, hash: z.string().regex(/^[a-f0-9]{64}$/), reason: z.string() }).nullable(),

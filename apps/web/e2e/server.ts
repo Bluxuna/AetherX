@@ -5,18 +5,26 @@
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { createServer as createViteServer } from "vite";
-import { createPostgresSessionStore, getJob } from "@aetherx/db";
+import { createPostgresSessionStore, getJob, startPollingLoop } from "@aetherx/db";
 import { createDashboardRoutes } from "../../api/src/dashboard-routes.js";
 import { createDemoSessions } from "../../api/src/sessions.js";
 import { createDashboardFixture, fixtureCredential, fixtureOwner } from "../../api/tests/dashboard-fixture.js";
 import type { GoalInput } from "@aetherx/protocol/dashboard";
+import { createAutomaticReplyFixture } from "../../agent-record-worker/tests/automatic-fixture.js";
 
 if (process.env["AETHERX_S5_FIXTURE"] !== "1" || !process.env["AETHERX_TEST_DATABASE_URL"]) {
   throw new Error("Set AETHERX_S5_FIXTURE=1 and AETHERX_TEST_DATABASE_URL to a throwaway local PostgreSQL administrator URL");
 }
+let database: URL;
+try { database = new URL(process.env["AETHERX_TEST_DATABASE_URL"]); }
+catch { throw new Error("The dashboard fixture requires a valid disposable loopback PostgreSQL URL"); }
+if (!["postgres:", "postgresql:"].includes(database.protocol) ||
+  !["127.0.0.1", "localhost", "[::1]"].includes(database.hostname)) {
+  throw new Error("The dashboard fixture requires a disposable loopback PostgreSQL server");
+}
 // Reject entire model/payment configuration families without reading values or
 // giving the web boundary knowledge of any payment-key path.
-if (Object.keys(process.env).some((key) => /^(OPENAI_|PAYMENT_|SOLANA_)|DEVNET_SETTLEMENT/.test(key))) {
+if (Object.keys(process.env).some((key) => /^(OPENAI_|LLM_|PAYMENT_|SOLANA_)|^AETHERX_(MODEL_ENV_FILE|DEVNET_ENV_FILE|LIVE_|DEVNET_SETTLEMENT)/.test(key))) {
   throw new Error("The S5 fixture server must not receive model or payment configuration");
 }
 // Browser tests use a separate loopback port without stopping a user's preview.
@@ -25,6 +33,17 @@ if (!/^[1-9][0-9]{0,4}$/.test(configuredPort) || Number(configuredPort) > 65535)
 const port = Number(configuredPort);
 const origin = `http://127.0.0.1:${port}`;
 const fixture = await createDashboardFixture();
+let automatic: Awaited<ReturnType<typeof createAutomaticReplyFixture>>;
+try { automatic = await createAutomaticReplyFixture({ fixture, displayDelayMs: 500 }); }
+catch (error) { await fixture.close(); throw error; }
+automatic.start();
+const settlementLoop = startPollingLoop(async (signal) => {
+  const jobs = await fixture.store.jobs(fixtureOwner);
+  for (const job of jobs) {
+    if (signal.aborted) break;
+    if (automatic.ownsJob(job.id) && job.state === "PAYMENT_PENDING") await fixture.settle(job.id);
+  }
+}, { intervalMs: 100 });
 const sessions = createDemoSessions({
   credential: fixtureCredential, origin, userId: fixtureOwner, allowLoopbackHttp: true
 }, createPostgresSessionStore(fixture.pool));
@@ -32,7 +51,8 @@ const sessions = createDemoSessions({
 async function advance(goal: GoalInput): Promise<void> {
   const existing = await getJob(fixture.pool, fixtureOwner, goal.jobId);
   if (existing?.state !== "REQUESTED" || goal.brief.includes("queue-only")) return;
-  if (goal.brief.includes("changed-price") && !existing.request["approval"]) await fixture.propose(goal);
+  if (existing.request["approval"]) await fixture.finish(goal); // Preserve the exact approved replacement fixture.
+  else if (goal.brief.includes("changed-price") && !existing.request["approval"]) await fixture.propose(goal);
   else if (goal.brief.includes("changed-recipient") && !existing.request["approval"]) await fixture.propose(goal, true);
   else if (goal.brief.includes("unknown-payment")) await fixture.finish(goal, "unknown");
   else if (goal.brief.includes("expired-payment")) {
@@ -43,7 +63,7 @@ async function advance(goal: GoalInput): Promise<void> {
   }
   else if (goal.brief.includes("confirmed-payment")) await fixture.finish(goal, "confirmed");
   else if (goal.brief.includes("failed-payment")) await fixture.finish(goal, "failed");
-  else await fixture.finish(goal);
+  else await automatic.submitDashboard(goal);
 }
 const store = {
   ...fixture.store,
@@ -77,6 +97,8 @@ async function close(): Promise<void> {
   server.closeAllConnections();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await vite.close();
+  await settlementLoop.stop();
+  await automatic.close();
   await fixture.close();
 }
 process.once("SIGTERM", () => { void close().then(() => process.exit(0)); });

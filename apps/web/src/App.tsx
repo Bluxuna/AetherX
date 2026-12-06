@@ -8,6 +8,7 @@ import type { DashboardMetadata, JobSummaryView, JobView, PolicyTerms, PolicyVie
 import { api, ApiError, forgetCsrf, hasCsrf, mergeEvents, openProgress, rememberCsrf } from "./client.js";
 import { GuidedStory } from "./GuidedStory.js";
 import { tokenAmount } from "./story.js";
+import { taskFromHash, taskLink } from "./TransactionLink.js";
 
 function message(error: unknown): string {
   if (error instanceof ApiError) return error.code.replace(/[-_]/g, " ");
@@ -164,11 +165,19 @@ export function App() {
   const [policies, setPolicies] = useState<PolicyView[]>([]);
   const [jobs, setJobs] = useState<JobSummaryView[]>([]);
   const [selectedPolicy, setSelectedPolicy] = useState("");
-  const [selectedJob, setSelectedJob] = useState("");
+  const [selectedJob, setSelectedJob] = useState(() => taskFromHash(window.location.hash));
   const [job, setJob] = useState<JobView | null>(null);
   const [events, setEvents] = useState<ProgressEvent[]>([]);
   const [connected, setConnected] = useState(false);
   const selectedDemoPolicy = useRef(false);
+  useEffect(() => {
+    const changed = () => setSelectedJob(taskFromHash(window.location.hash));
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  useEffect(() => {
+    if (selectedJob) window.history.replaceState(null, "", taskLink(selectedJob));
+  }, [selectedJob]);
   const expired = useCallback(() => {
     forgetCsrf(); setUser(null); setMetadata(null); setPolicies([]); setJobs([]);
     setJob(null); setSelectedJob(""); setEvents([]); setSelectedPolicy("");
@@ -277,8 +286,8 @@ export function App() {
             revoke={(policy) => action(`/policies/${policy.policyId}/revoke`, {})} />
           <section className="task-history"><details><summary>Your recent tasks ({jobs.length})</summary>
             {jobs.length === 0 && <p>No tasks yet.</p>}
-            <nav aria-label="Your tasks">{jobs.map((item, index) => <button className="secondary" key={item.id} aria-current={selectedJob === item.id ? "true" : undefined}
-              onClick={() => setSelectedJob(item.id)}>Task {jobs.length - index} · {item.state === "REQUESTED" ? "Saved" : item.state === "CANCELED" ? "Canceled" : "View activity"}</button>)}</nav>
+             <nav aria-label="Your tasks">{jobs.map((item, index) => <a className="secondary" href={taskLink(item.id)} key={item.id} aria-current={selectedJob === item.id ? "true" : undefined}
+               onClick={() => setSelectedJob(item.id)}>Task {jobs.length - index} · {item.state === "REQUESTED" ? "Saved" : item.state === "CANCELED" ? "Canceled" : "View activity"}</a>)}</nav>
           </details>
             <button className="secondary" onClick={() => void refresh().catch(report)}>Refresh activity</button>
           </section>

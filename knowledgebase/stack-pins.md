@@ -59,6 +59,7 @@ Evidence: `pnpm check` on `main` (457 tests, nine files) and the GitHub Actions 
 | Tests | `vitest` | `5.1.2` | `pnpm test` |
 | Browser UI | `react` / `react-dom` | `19.3.1` / `19.3.1` | `apps/web`, S5 dashboard |
 | Browser types | `@types/react` / `@types/react-dom` | `19.3.3` / `19.3.0` | Strict JSX type checking |
+| Local transaction QR | `qrcode` / `@types/qrcode` | `1.5.4` / `1.5.6` | SC-35 local PNG generation in `apps/web`; no third-party image service |
 | Web build | `vite` | `8.4.1` | S5 browser build and loopback fixture middleware |
 | Browser tests | `@playwright/test` | `1.65.2` | S5 Chromium checks; bundled Chromium `159.0.8154.6`, Playwright revision `1255` |
 | TypeScript fixture launcher | `tsx` | `4.23.15` | Opt-in local S5 fixture server only |

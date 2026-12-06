@@ -163,3 +163,8 @@ summary { cursor: pointer; font-weight: 600; color: #cbd9ec; padding: 7px 0; }
   .message-packet { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+/* Agent records are current persisted facts, independent of replay position. */
+.agent-records { border-top: 1px solid #49445f; padding-top: 1rem; margin-top: 1rem; }
+.agent-records article { border: 1px solid #49445f; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+.agent-records dd, .agent-records .mono, .transaction-link .mono { overflow-wrap: anywhere; }
+.transaction-link img { display: block; max-width: 100%; height: auto; background: white; margin-top: 1rem; }

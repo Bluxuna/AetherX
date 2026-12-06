@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { explorerLink, formatBaseUnits } from "@aetherx/protocol/dashboard";
+import { formatBaseUnits } from "@aetherx/protocol/dashboard";
+import { AgentRecords } from "./AgentRecords.js";
+import { TransactionLink } from "./TransactionLink.js";
 import type { DashboardMetadata, JobView, ProgressEvent } from "@aetherx/protocol/dashboard";
 import { currentStatus, hasFinalReceipt, hasValidatedResult, latestRecordedStep, needsHumanReview, recordedSteps, selectionReason, stepSentence, STORY_STEPS, tokenAmount } from "./story.js";
 
@@ -189,6 +191,7 @@ export function GuidedStory({ job, metadata, events, connected, busy, policyId, 
         <small>{connected ? "Updates connected" : "Reconnecting · saved activity stays visible"}</small>
       </div>
       <ChangedTerms job={job} busy={busy} policyId={policyId} action={action} ready={currentStep >= 3} />
+      <AgentRecords job={job} metadata={metadata} />
       {currentStep >= 4 && <div className="result-panel" aria-labelledby="result-title">
         <div className="panel-icon"><AgentIcon kind="check" /></div><div><h3 id="result-title">Your content</h3>
           {hasValidatedResult(job) && job.result?.content ? <div className="language-results">
@@ -212,9 +215,8 @@ export function GuidedStory({ job, metadata, events, connected, busy, policyId, 
           }}>Authorize new attempt after conclusive non-execution</button>}
           {hasFinalReceipt(job) && <p className="receipt-success">{simulated ? "Demo receipt · not a real transaction" : "Finalized receipt verified"}</p>}
           {job.receipts.length === 0 && <p className="muted">No verified receipt yet.</p>}
-          {job.receipts.map((receipt) => <p key={`${receipt.signature}:${receipt.commitment}`}>
-            {!simulated && <a href={explorerLink(receipt.signature)} target="_blank" rel="noopener noreferrer">View {receipt.commitment} receipt on Devnet Explorer</a>}
-          </p>)}
+          {!simulated && job.receipts.map((receipt) => <TransactionLink key={`${receipt.signature}:${receipt.commitment}`}
+            signature={receipt.signature} label={`View ${receipt.commitment} receipt on Devnet Explorer`} />)}
           {!job.signingAuthorized && ["REQUESTED", "QUOTING", "OFFER_ACCEPTED", "WORKING", "DELIVERED", "RESULT_VALIDATED", "NEEDS_APPROVAL"].includes(job.state) &&
             <button className="secondary danger-text" disabled={busy} onClick={() => void action(`/jobs/${job.id}/cancel`, { expectedRevision: job.revision })}>Cancel task</button>}
         </div>

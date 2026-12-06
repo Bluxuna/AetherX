@@ -125,8 +125,8 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
       const { rows } = await owner.query<{ table_name: string }>(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'aetherx' ORDER BY table_name");
       expect(rows.map((r) => r.table_name)).toEqual([
-        "agents", "budget_reservations", "dispatches", "human_approvals", "job_events", "jobs", "messages", "offers", "payment_attempts",
-        "payment_intents", "payment_receipts", "policies", "provider_tasks", "results", "sessions", "users", "work_items"]);
+        "agent_record_attempts", "agent_records", "agents", "budget_reservations", "dispatches", "human_approvals", "job_events", "jobs", "messages", "offers", "payment_attempts",
+        "payment_intents", "payment_receipts", "policies", "provider_tasks", "record_identities", "results", "sessions", "users", "work_items"]);
       await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: loadMigrations().map((migration) => migration.version) });
       const roles = await owner.query<{ rolname: string; rolcanlogin: boolean }>(
         "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = ANY($1) ORDER BY rolname", [[...DATABASE_ROLES]]);

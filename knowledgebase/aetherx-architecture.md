@@ -43,6 +43,38 @@ See [merge evidence](dashboard-evidence.md#remote-main-synchronization-2026-12-0
 
 ## 1. Current Architecture and Evidence
 
+### SC-35 optional bidirectional agent records
+
+**SC-37 dashboard update (2026-12-06):** Ordinary local dashboard goals now use
+`runQueuedContentJob` to enter the existing automatic A2A/record path without
+rewriting the immutable raw request. `createAutomaticReplyFixture` can share
+the dashboard database, drain both configured provider identities and create
+policy-scoped listeners; its trusted job filter excludes legacy failure cases.
+The preview's separate synthetic settlement loop consumes only its own
+authorized jobs and never replaces existing/unknown attempts. B's escaped
+answer and linked record signature remain visible outside story replay.
+Plain preview startup shares the private `.env.agent-reply` fixture URL.
+This does not enable live production startup or accept S5-GATE.
+
+**SC-36 runtime update (2026-12-06):** Explicit-start `createAutomaticRecordRuntime`
+loops now drain each isolated record identity's queue. The API's
+`createAutomaticReplyRuntime` resumes only accepted owner/policy/buyer-bound jobs
+after the verified finalized request, then observes B's automatically published
+completion. A separate API-role session-lock pool avoids workflow-pool starvation;
+redacted event counters cap dispatch attempts, and shutdown/lock-loss signals
+stop further workflow commits where possible. No transaction spans external I/O.
+`pnpm agent:reply:fixture` demonstrates the automatic path offline without manual
+per-job worker steps. Public transaction ingestion, live key provisioning and
+the original S5 raw-goal durable-work consumer remain outside this update.
+
+`packages/protocol/src/agent-records.ts` defines bounded request/completion records. `packages/solana/src/agent-records.ts` constructs and independently verifies memo-only transactions. Migration 0018 stores immutable bindings and one signed attempt per record, separate public identity pins and fee allowances, and an isolated `aetherx_record_worker` role.
+
+`apps/agent-record-worker` is an embeddable, disabled-startup boundary. Each instance wraps a dedicated agent identity, never the service-payment key. The worker proves Devnet, checks a fee quote against a separate cap, reserves that cap, signs and persists exact bytes before broadcasting, and verifies landed bytes/signatures/memos. Sends are bounded to three copies of the same bytes. Unknown or expired attempts keep their fee reservations; there is no replacement-signature path. Finalized success/failure records the actual fee once.
+
+The optional coordinator channel queues the selected provider's request after acceptance and before dispatch; it pauses without starting work until the request is finalized. The provider channel checks that request before work and queues a response only after durable task completion. The response references the request signature and SHA-256 of the content's PostgreSQL JSONB text representation, matching migration 0016. The coordinator independently validates the result; a finalized completion record alone never authorizes payment. A trigger rejects payment-intent creation for record-enabled jobs without both finalized linked records and a matching accepted result.
+
+Existing workflows without the optional channel retain their previous contract. This is not the missing S5 durable-work runtime or full Compose packaging. No new key provisioning, model call or Devnet operation is included in SC-35's local implementation. Tests use ephemeral in-memory cryptographic identities and fake RPC, not funded wallets. The dashboard fixture injects explicitly synthetic public record evidence; its Explorer links and QR codes stay suppressed. See [agent-record evidence](agent-record-evidence.md).
+
 The original architecture baseline contained concept documents, a knowledgebase marker, and an empty `README.md`.
 
 At that baseline, no repository-local `AGENTS.md`, `docs/`, ADRs, application code, dependency manifests, Dockerfiles, or CI configuration were found. There was no implementation, AI pipeline, model configuration, build convention, or measured performance to preserve.

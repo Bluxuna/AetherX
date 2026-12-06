@@ -8,7 +8,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   acceptAgreement, appendJobEvent, authorizeSigning, claimSettlementLease, getJob,
   persistSignedAttempt, recordOffer, recordReconciliation, recordVerifiedReceipt,
-   recordResult, reserveBudget, transitionJobState
+    recordResult, reserveBudget, transitionJobState, acceptTask, updateTaskState, queueAgentRequest, queueAgentResponse
 } from "@aetherx/db";
 import { canonicalBytes, hashAgreement, hashContentInput } from "@aetherx/protocol";
 import type { Agreement, Offer } from "@aetherx/protocol";
@@ -36,6 +36,8 @@ export async function createDashboardFixture() {
   const db = await createTestDatabase();
   const pool = db.pool("api");
   const worker = db.pool("worker");
+  const recordWorker = db.pool("record");
+  const providerPool = db.pool("provider");
   const store = createPostgresDashboardStore(pool, { executionMode: "offline", coordinatorAvailable: true });
   const owner = fixtureOwner;
   const original = agreementFixture();
@@ -110,12 +112,35 @@ export async function createDashboardFixture() {
 
   async function finish(goal: GoalInput, outcome: "finalized" | "confirmed" | "unknown" | "pending" | "failed" = "finalized"): Promise<void> {
     const agreement = await accept(goal);
+    // Public synthetic identity pins only. These are not wallets or signing keys.
+    await db.owner.query(`INSERT INTO aetherx.record_identities(agent_id, address, kind, max_fee_lamports, fee_allowance_lamports)
+      VALUES ($1,'11111111111111111111111111111111','coordinator',10000,1000000000),
+        ('provider-a','SysvarRent111111111111111111111111111111111','provider',10000,1000000000)
+      ON CONFLICT DO NOTHING`, [owner]);
+    await queueAgentRequest(pool, owner, goal.jobId);
+    async function syntheticRecord(kind: "request" | "response"): Promise<void> {
+      const signature = syntheticSignature();
+      await recordWorker.query(`INSERT INTO aetherx.agent_record_attempts
+        (job_id, kind, signature, wire_transaction, blockhash, last_valid_block_height, fee_reserved)
+        VALUES ($1,$2,$3,'AAAA',$4,1000,10000)`, [goal.jobId, kind, signature, original.payment.payer]);
+      await recordWorker.query("UPDATE aetherx.agent_records SET state = 'SIGNED', signature = $3 WHERE job_id = $1 AND kind = $2",
+        [goal.jobId, kind, signature]);
+      await recordWorker.query(`UPDATE aetherx.agent_records SET state = 'FINALIZED', slot = 4000, fee_lamports = 5000, verified_at = now()
+        WHERE job_id = $1 AND kind = $2`, [goal.jobId, kind]);
+    }
+    await syntheticRecord("request");
     const reserved = await reserveBudget(pool, owner, goal.jobId);
     if (reserved.status === "refused") throw new Error(reserved.reason);
     const delivery = { jobId: goal.jobId, providerId: agreement.providerId, offerVersion: agreement.offerVersion,
       agreementHash: hashAgreement(agreement).hash, inputHash: agreement.inputHash, outputSchemaVersion: agreement.outputSchemaVersion,
       result: { productId: goal.productId, ka: "ლურჯი ხელნაკეთი კერამიკული ჭიქა.",
         en: "Blue handmade ceramic mug. <img src=x onerror=alert('unsafe')>" } };
+    await acceptTask(providerPool, { providerId: agreement.providerId, jobId: goal.jobId, taskId: `task-${goal.jobId}`,
+      requestDigest: delivery.agreementHash });
+    await updateTaskState(providerPool, { providerId: agreement.providerId, taskId: `task-${goal.jobId}`,
+      from: "SUBMITTED", to: "COMPLETED", result: delivery });
+    await queueAgentResponse(providerPool, agreement.providerId, goal.jobId);
+    await syntheticRecord("response");
     const recorded = await recordResult(pool, {
       ownerId: owner, jobId: goal.jobId, delivery, deliveryDigest: digest(delivery),
       outcome: { accepted: true, result: delivery.result }
@@ -123,8 +148,13 @@ export async function createDashboardFixture() {
     if (recorded.status !== "validated") throw new Error("Fixture result was not validated");
     const signing = await authorizeSigning(pool, owner, goal.jobId);
     if (signing.status === "refused") throw new Error(signing.reason);
+    await settleAgreement(agreement, signing.intentId, outcome);
+  }
+
+  async function settleAgreement(agreement: Agreement, intentId: string,
+    outcome: "finalized" | "confirmed" | "unknown" | "pending" | "failed"): Promise<void> {
     if (outcome === "pending") return;
-    const lease = await claimSettlementLease(worker, { intentId: signing.intentId, owner: "fixture-worker", durationMs: 60_000 });
+    const lease = await claimSettlementLease(worker, { intentId, owner: "fixture-worker", durationMs: 60_000 });
     if (!lease) throw new Error("Missing fixture lease");
     const attempt = await persistSignedAttempt(worker, lease, {
       agreementHash: hashAgreement(agreement).hash, signature: syntheticSignature(), wireTransaction: "AAAA",
@@ -137,7 +167,7 @@ export async function createDashboardFixture() {
     if (outcome === "failed") {
       await recordReconciliation(worker, lease, attempt.id, "finalized-failure", { outcome: "finalized-failure", fixture: true });
       const { releaseReservation } = await import("@aetherx/db");
-      await releaseReservation(pool, owner, goal.jobId, "PAYMENT_FAILED");
+      await releaseReservation(pool, owner, agreement.jobId, "PAYMENT_FAILED");
       return;
     }
     await recordReconciliation(worker, lease, attempt.id, outcome === "finalized" ? "finalized-success" : "confirmed-success", { fixture: true });
@@ -148,5 +178,17 @@ export async function createDashboardFixture() {
       recipientTokenAccount: agreement.payment.recipientTokenAccount, feeLamports: 5000n
     });
   }
-  return { db, pool, worker, store, terms, owner, quote, accept, propose, finish, close: () => db.drop() };
+
+  /** Synthetic settlement only, after the automatic workflow's own authorization. */
+  async function settle(jobId: string): Promise<void> {
+    const job = await getJob(pool, owner, jobId);
+    if (!job || job.state !== "PAYMENT_PENDING" || !job.agreementBytes) return;
+    const { rows } = await pool.query<{ id: string }>(
+      `SELECT i.id::text FROM aetherx.payment_intents i WHERE i.job_id = $1
+        AND NOT EXISTS (SELECT 1 FROM aetherx.payment_attempts a WHERE a.intent_id = i.id)`, [jobId]);
+    if (!rows[0]) return; // Unknown/existing attempts are never replaced.
+    const agreement = hashAgreement(JSON.parse(job.agreementBytes.toString("utf8"))).agreement;
+    await settleAgreement(agreement, rows[0].id, "finalized");
+  }
+  return { db, pool, worker, store, terms, owner, quote, accept, propose, finish, settle, close: () => db.drop() };
 }

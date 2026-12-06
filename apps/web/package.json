@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@aetherx/protocol": "workspace:*",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -17,6 +18,7 @@
     "@aetherx/db": "workspace:*",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/qrcode": "1.5.6",
     "vite": "8.4.1"
   }
 }

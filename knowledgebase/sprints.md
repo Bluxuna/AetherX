@@ -121,6 +121,47 @@ This is the proposed workflow. The first foundation commit and PR #1 merge into 
 
 ## Progress Snapshot
 
+**SC-37 dashboard integration verified (2026-12-06T11:24:16Z):** Normal goals
+submitted through `pnpm dashboard:fixture` now use the automatic A2A/request/
+completion runtime in the same preview database. Agent B's escaped answer,
+synthetic response signature and original-request link appear in the dashboard,
+followed by separate simulated settlement. The plain launcher uses private
+`.env.agent-reply`; `.env.dashboard` is preserved. Type checking, scoped lint,
+builds and 1266 tests passed (three live skips); all twenty Chromium checks passed
+on `4106`. AX-CHAIN-03 is IN_REVIEW, unchecked outside the original 96-task
+baseline. Counts remain 55/96 and 3/8 gates; no live operation or publication.
+[Evidence](agent-record-evidence.md#sc-37-dashboard-integration-2026-12-06).
+
+**SC-36 launcher fix (2026-12-06T10:34:59Z):** Plain `pnpm agent:reply:fixture`
+loads dedicated private `.env.agent-reply` pointing to the existing disposable
+loopback PostgreSQL on `55432`. Dashboard settings remain unchanged. Nine
+loader/validation tests, type checking and scoped lint pass; the automatic
+offline command succeeds without an inline database setting. Counts/gates
+remain unchanged. [Evidence](agent-record-evidence.md).
+
+**SC-36 automation follow-up (2026-12-06T10:20:18Z):** `giorgi/agent-records`
+now includes explicit-start automatic A → B → A loops and the runnable offline
+`pnpm agent:reply:fixture`. Only verified finalized accepted requests trigger B;
+completion is queued/sent automatically after work. Initial targeted checks and
+the offline command passed. Full verification currently encounters unrelated
+lint errors in the user's new `submission/render-deck.mjs`; the file is preserved.
+AX-CHAIN-02 remains in review pending final evidence/live acceptance. Baseline
+counts and gates stay unchanged. [Evidence](agent-record-evidence.md).
+Final SC-36 verification passed type checking, ESLint with only the unrelated
+submission script excluded, builds, 1258 tests (three live skips), eighteen
+Chromium checks and the automatic offline command. Global `pnpm check` is not
+claimed green because its lint step encountered the submission script.
+
+**SC-35 follow-up (2026-12-06T10:03:06Z):** Local `giorgi/agent-records` from PR #23
+at `e36c69c` adds the optional bidirectional request/completion record path,
+isolated memo signer, migration 0018, atomic record/SSE events and task/Explorer
+links with local QR codes. [Evidence](agent-record-evidence.md) distinguishes
+offline verification from the unapproved live provisioning/runtime. AX-CHAIN-01
+is IN_REVIEW and remains unchecked outside the original 96-task baseline.
+Accepted progress stays 55/96 and 3/8 gates; S4/S5 live/gate blockers remain.
+Final checks: `pnpm check` passed 1249 tests (three live opt-ins skipped);
+all eighteen Chromium checks passed at `4106`; no live operation or push.
+
 **Merged feature-branch verification (2026-12-06T09:06:50Z):** At the user's request,
 fetched `origin/main` at `c746a38` into `s5/dashboard-workflow` from `3ed3ccf`.
 Both S4 and S5 implementations are preserved. Main's result migration remains
@@ -300,6 +341,11 @@ Add a row when claiming an unchecked task. Remove the placeholder row when the f
 
 | Task ID | Status | Owner / agent | Updated at UTC | Branch / files | Next action or blocker |
 | --- | --- | --- | --- | --- | --- |
+| AX-CHAIN-03 | IN_REVIEW | Giorgi (accountable); Nini (dashboard lead) / OpenCode | 2026-12-06T11:24:16Z | `giorgi/agent-records`; shared dashboard/automatic fixture, immutable queued-goal adapter, reply view and browser tests | SC-37 connected and verified: 1266 tests, three live skips, twenty browser checks. B's answer/linked response persists across browser reload; explicit provider-b policy and legacy approval/failure cases pass. [Evidence](agent-record-evidence.md#sc-37-dashboard-integration-2026-12-06). Live execution, usability/gate acceptance and publication remain separate. |
+| AX-CHAIN-02 launcher configuration | IN_REVIEW | Giorgi / OpenCode | 2026-12-06T10:34:59Z | `giorgi/agent-records`; fixture launcher, ignored `.env.agent-reply`, secret-free validator and tests | Fixed explicit fixture env loading and port mismatch without changing dashboard settings. Type checking, scoped lint and nine loader/validation tests pass; the reply command completes without an inline URL. [Evidence](agent-record-evidence.md#launcher-configuration-fix-2026-12-06t103459z). No live operation or acceptance count change. |
+| S7 presentation artifact follow-up | IN_REVIEW | Giorgi (overview allocation); Nini (packaging allocation) / OpenCode | 2026-12-06T10:21:00Z | `submission/`; [pitch-deck evidence](pitch-deck-evidence.md) | User-requested 14-slide PDF, editable HTML, presenter notes and previews prepared. Local render/layout/font/link checks pass; prior live/test claims are labeled. Team review, remote accessibility, video, organizer requirements, publication and final submission remain separate. No numbered task or gate accepted. |
+| AX-CHAIN-02 | IN_REVIEW | Giorgi (accountable); Nini (record-worker lead) / OpenCode | 2026-12-06T10:20:18Z | `giorgi/agent-records`; automatic record queue drain, finalized-request dispatch/completion listener and offline runner | SC-36 implemented; initial targeted tests and automatic offline example pass. Final evidence is in [agent-record evidence](agent-record-evidence.md). Full-check lint blocker is unrelated `submission/render-deck.mjs`, preserved. No real Devnet send, key provisioning, model call, push or deployment. |
+| AX-CHAIN-01 | IN_REVIEW | Giorgi (accountable); Nini (signer/database/dashboard lead) / OpenCode | 2026-12-06T10:03:06Z | `giorgi/agent-records` from `e36c69c`; protocol, Solana, migration 0018, isolated agent-record worker, provider/coordinator hooks and web | SC-35 local implementation and offline integration verified; [evidence](agent-record-evidence.md). No key provisioning, live model/RPC/Devnet operation, publication or gate acceptance. Final verification results and separately approved runtime/provisioning handoff are recorded in the evidence document. |
 | S5 guided-story presentation follow-up | IN_REVIEW | Nini / OpenCode | 2026-12-06T08:21:24Z | `s5/dashboard-workflow`; web presentation/projection, tests and [evidence](dashboard-evidence.md#guided-story-follow-up-sc-31) | SC-31 verified: 1171 tests, one Devnet opt-in skip, sixteen browser checks. Recorded replay, native approval, receipt/result guards and reduced motion pass. Backend financial rules unchanged; S4 live integration and actual usability acceptance remain separate. |
 | S5-01 fixture environment follow-up | IN_REVIEW | Nini / OpenCode | 2026-12-06T07:57:16Z | `s5/dashboard-workflow`; ignored `.env.dashboard`, root launch script, `apps/web/tests/fixture-env.test.ts` and docs | SC-30 implemented: both variables load correctly; file ignored and `0600`; three isolated tests, type checking and lint pass. Plain launch command no longer needs inline variables. PostgreSQL must already be running. No database/server operation or gate acceptance. |
 | S5-01–S5-11 (local implementation portions) | IN_REVIEW | Nini (S5-01–S5-03, S5-05–S5-10), Giorgi (S5-04, S5-11) / OpenCode | 2026-12-06T09:06:50Z | `s5/dashboard-workflow`, dashboard commit `3ed3ccf` plus remote-main merge; web, API dashboard routes/store, protocol subpath, migration 0017, browser tests and [evidence](dashboard-evidence.md#remote-main-synchronization-2026-12-06t090650z) | SC-32 local implementation and combined tree verified: 1232 tests, three live opt-ins skipped, sixteen browser checks. Dashboard integration with the live S4 runtime, human usability review and gate acceptance remain; no new completion is invented. |
@@ -783,6 +829,35 @@ When blocked work resumes, record what changed and the evidence that resolves th
 
 ## Agent Handoffs
 
+**AX-CHAIN-03 / SC-37 (2026-12-06T11:24:16Z):** OpenCode to Giorgi/Nini.
+Restart the user's preview manually with `pnpm dashboard:fixture`, open
+`http://127.0.0.1:4105/`, sign in and submit a new task to see A's request and
+B's automatic answer/linked response in the same database. The command loads
+the private `.env.agent-reply` URL; the old `.env.dashboard` is untouched.
+Verification: 1266 tests and twenty browser checks pass; tests used only `4106`.
+The CLI reply fixture remains a separate terminal smoke test. All execution is
+synthetic; no new real chain signature, payment or model call exists. Both live
+operation approval and actual teammate usability/gate acceptance remain open.
+
+**AX-CHAIN-02 / SC-36 (2026-12-06T10:20:18Z):** OpenCode to Giorgi/Nini.
+`createAutomaticRecordRuntime` drains A/B identity-scoped records;
+`createAutomaticReplyRuntime` automatically resumes accepted finalized-request
+jobs with a separate API-role lock pool, durable attempt counters and abort
+signals. Run `pnpm agent:reply:fixture` against the disposable loopback database
+for an automatic synthetic example. Full live provisioning, public transaction
+ingestion, the S5 raw-goal consumer and deployment are not supplied. Five unrelated
+lint errors in `submission/render-deck.mjs` belong to that file's owner; do not
+discard or modify their submission work. See [evidence](agent-record-evidence.md).
+
+**AX-CHAIN-01 / SC-35 (2026-12-06T10:03:06Z):** OpenCode to Giorgi/Nini on
+`giorgi/agent-records` from `e36c69c`. Local code is implemented; no commit/push.
+See [evidence and exact runtime handoff](agent-record-evidence.md). Dedicated
+record keys/funding, isolated runtime/scheduler wiring and one live Devnet
+verification require separate approval. No unresolved real record signature
+exists: tests used fake RPC and ephemeral in-memory identities only. Do not
+reset unknown records or enable synthetic metadata as live. Original S5 runtime
+and usability acceptance remain open.
+
 Add a handoff when an agent stops, work changes owner, or a task remains incomplete.
 
 | Task IDs | From / to | Updated at UTC | What changed | Validation actually run | Remaining work / exact next action |
@@ -841,6 +916,20 @@ Add a handoff when an agent stops, work changes owner, or a task remains incompl
 Handoffs must name affected files, active branch/commit where available, known failures, and unresolved payment signatures if relevant. A new agent must inspect those records and current files before continuing.
 
 ## Scope Changes and Follow-Up Work
+
+**SC-37 — Dashboard automatic reply integration (2026-12-06).** The user answered “yees” to connecting the automatic A → B → A runtime to dashboard-submitted tasks while keeping execution synthetic. This permits a safe adapter for the immutable queued brief, shared local fixture database and runtime, recorded-only request/response views, browser tests and fixture-launcher setup. Preserve legacy failure scenarios, exact changed-term approval, cancellation, budgets, synthetic labels and live-operation boundaries. No live model/RPC/Devnet operation, funded keys, publication or deployment is authorized.
+
+- [ ] **AX-CHAIN-03 — Dashboard-visible automatic replies.** Accountable owner: Giorgi; Nini leads UI/fixture integration. Depends on the AX-CHAIN-01/02 local contracts. Done when a dashboard task automatically reaches a recorded A request, B's completed answer/response transaction and separate synthetic settlement in the same persistent preview database, with visible identities/status/signature linkage, owner/approval controls preserved, browser verification and separately approved live acceptance recorded. Outside the original 96-task baseline; counts/gates unchanged.
+
+**Pitch-deck artifact preparation (2026-12-06T10:21:00Z).** The user requested a hackathon pitch-deck PDF about this project. This authorizes local presentation artifacts, a renderer using existing dependencies, and evidence/tracking updates only. It does not authorize product changes, dependency installation, new live model/Devnet operations, wallet provisioning, commits, pushes, publication, upload or final submission. This bounded presentation follow-up is outside numbered-task acceptance; counts remain 55/96 and 3/8 gates.
+
+**SC-36 — Automatic A → B → A runtime (2026-12-06).** The user approved the proposed local automatic runtime with “do it”. This permits identity-scoped record polling, automatic execution of an existing accepted task only after A's request is verified finalized, automatic draining of B's queued completion transaction, safe coordinator resumption, an explicitly offline runnable fixture and tests/documentation. Full request/answer text remains off-chain; only recognized authorized jobs can trigger B. This is not arbitrary public transaction ingestion or a general Solana message bus. Real Devnet sends, key provisioning, live model calls, publication and deployment remain separately approved. Payment remains separate.
+
+- [ ] **AX-CHAIN-02 — Automatic transaction-linked replies.** Accountable owner: Giorgi; Nini leads record-worker scheduling. Depends on AX-CHAIN-01's local contracts. Done when starting the configured local runtime makes a verified A request trigger B's linked task and completion transaction without manually calling worker steps, restart/concurrency tests show no duplicate recorded reply, unauthorized/unknown requests cannot trigger work, bounded retries and clean shutdown are verified, and separately approved live verification is recorded. Outside the original 96-task baseline; no gate/count acceptance implied.
+
+**SC-35 — Approved bidirectional agent records (2026-12-06).** The user approved the discussed implementation plan with “მიყევი მოცემულ გეგმას და გააკეთე”. This permits local code, migrations, offline tests and documentation for a Devnet request record after selecting a provider and before dispatch, a provider-signed completion record after durable task completion, and dashboard task links, transaction links and QR codes. Full messages and results remain off-chain. Records prove binding, not quality, receipt of a message or payment; result validation and settlement remain separate. Dedicated record identities and an isolated narrow signer must not reuse the payment key. Key creation/provisioning, model calls, RPC/Devnet execution, pushes and deployment require separate approval. This does not accept S4/S5 gates or complete the live dashboard runtime.
+
+- [ ] **AX-CHAIN-01 — Bidirectional agent record extension.** Accountable owner: Giorgi (protocol/coordinator); Nini leads persistence/isolated signer/dashboard. Depends on existing S2–S4 contracts; early local work is approved under SC-35. Done when request and provider-completion records bind one job and correct identities, signed bytes survive retries/restarts, independent transaction verification rejects mismatches, response cannot authorize payment, dashboard shows exact status and validated Devnet links/QR codes, and offline integration evidence plus separately approved live verification are recorded. This follow-up is outside the original 96-task baseline; baseline counts and gates remain unchanged.
 
 Record approved scope changes here with their task IDs, rationale, effect on gates, and approval reference. If defects emerge, append new IDs such as `S6-13` instead of renumbering existing tasks.
 
@@ -976,6 +1065,37 @@ This approves:
 The web page (item 4) was not built: there was not enough time before the deadline for a reviewed S5 slice. The MCP server and AP2 simulation are follow-up work outside the numbered tasks; they do not change the counts or check any gate. SC-31 does not approve a Devnet transaction, publication, submission, or deployment, and it records no human quality observation.
 
 ## Change Log
+
+**SC-37 / AX-CHAIN-03 — 2026-12-06T11:24:16Z, OpenCode:** Connected normal
+dashboard goals to the existing automatic A/B workflow using an immutable raw-goal
+adapter and one shared preview database. Added dedicated record workers for both
+configured providers, policy-scoped listeners, separate synthetic settlement,
+visible B answer/signature linkage and browser tests for reload/provider choice.
+Preserved legacy failure/changed-term fixtures and the user's preview.
+Type checking, scoped lint, builds, 1266 tests and twenty browser checks pass.
+No live model/RPC/payment, funded key, commit, push, deployment or gate acceptance.
+
+**SC-36 / AX-CHAIN-02 — 2026-12-06T10:20:18Z, OpenCode:** Implemented explicit
+automatic A/B record polling, accepted-job reply scheduling, bounded persisted
+attempt counters, separate session-lock pool and shutdown/lock-loss checks.
+Added an automatic offline command and tests without manually calling record
+worker steps. Preserved the concurrent user's `submission/` work; its render
+script currently blocks global lint. Verification details are recorded in
+[agent-record evidence](agent-record-evidence.md). No key provisioning, live
+model/RPC/payment, push or deployment. Original task counts/gates unchanged.
+
+**Pitch-deck preparation — 2026-12-06T10:21:00Z, OpenCode:** Created the user-requested 14-slide English PDF with editable HTML, presenter notes and previews. Verified layout, PDF page size, embedded Unicode fonts, extracted text and seven link annotations. Claims use existing evidence and disclose synthetic dashboard execution, quality/trust limits and unvalidated commercial assumptions. [Evidence and handoff](pitch-deck-evidence.md). No product tests rerun, new live operation, dependency change, publication or submission; task/gate counts unchanged.
+
+**SC-35 / AX-CHAIN-01 — 2026-12-06T10:03:06Z, OpenCode:** Implemented the approved
+optional hash-only request/completion record path, dedicated signer/role and fee
+accounting, sign-once persisted attempts, bounded broadcasts and independent
+receipt checks, coordinator/provider hooks, atomic SSE summaries, completion
+guard before payment, dashboard task links and local transaction QR codes.
+Both product languages and architecture are aligned. New exact dependencies:
+`qrcode` 1.5.4 and `@types/qrcode` 1.5.6. Verification and remaining approvals
+are in [agent-record evidence](agent-record-evidence.md). Task remains IN_REVIEW;
+baseline counts/gates unchanged. No live model/RPC/payment, wallet provisioning,
+commit, push or deployment.
 
 Append entries for task claims, accepted completions, reopened work, blockers, scope changes, and handoffs. Include an actual UTC timestamp when work occurs; do not invent dates or completed runs.
 
