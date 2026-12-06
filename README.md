@@ -4,6 +4,95 @@ Permission-bound agreements between independent agents, with planned Solana
 Devnet test-token settlement. Humans define spending rules; models do not
 authorize money or hold payment keys.
 
+## Run the S5 offline dashboard
+
+The React/Vite dashboard and authenticated PostgreSQL HTTP/SSE integration now
+exist. This launcher uses a **fresh throwaway database and synthetic provider,
+model and chain evidence**. It makes no model/RPC calls, loads no payment keys
+and sends no transactions. Never expose it publicly.
+
+Use Node.js `24.14.0`, pnpm `8.15.0`, and an administrator URL for a disposable
+local PostgreSQL server only. Never point the fixture at a server holding real
+data. Do not pass model or payment environment settings.
+
+Create a private, git-ignored `.env.dashboard` in the repository root containing
+only these fixture settings (already created on the current local workspace):
+
+```dotenv
+AETHERX_S5_FIXTURE=1
+AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres
+```
+
+Restrict that file to your user. The command explicitly loads it through Node;
+it never loads `.env.api`, `.env.service-agent` or payment configuration.
+
+```sh
+chmod 600 .env.dashboard
+pnpm install --frozen-lockfile
+pnpm dashboard:fixture
+```
+
+PostgreSQL must already be running. The launcher does not start the database.
+Explicit variables inherited from the shell take precedence over the env file.
+
+The example URL assumes a disposable, loopback-only PostgreSQL server with test
+authentication. See [the test database instructions](knowledgebase/persistence-evidence.md#running-the-database-tests-locally)
+for a password-authenticated local container.
+
+Open `http://127.0.0.1:4105/`. The fixture-only access credential is
+`offline-dashboard-credential`; it is not a deployment credential. Select
+`fixture-policy` or create a policy, then enter a goal and explicitly authorize
+it. Ctrl+C stops the launcher and drops its test database and temporary roles.
+
+The dashboard now opens as a guided visual story:
+
+1. Click **Happy path** or describe your product.
+2. Inspect the selected spending limit and check explicit task consent.
+3. Click **Start my task**.
+4. Watch the assistant/specialist cards and six short recorded steps.
+5. Use **Pause story**, **Replay story**, or **Show latest** to control the view.
+6. Inspect the result and payment; use **Technical details** only when needed.
+
+In offline mode the demo spending preset is selected for convenience, but task
+consent is never automatic. Animations replay recorded facts; they do not
+contact agents, call a model, authorize another job or send another payment.
+Changed terms open a review dialog with explicit **Approve changes** and
+**Decline changes** actions. Closing the dialog does neither.
+
+Fixture scenarios use a marker in the brief:
+
+| Marker | Observable behavior |
+| --- | --- |
+| Ordinary product brief | Two synthetic offers, immutable acceptance, escaped bilingual result and simulated finalized receipt. |
+| `changed-price` | A price change from `"2500000"` to `"4000000"` base units requires explicit approval; approval creates a distinct job. |
+| `changed-recipient` | A recipient outside the registry pin cannot be approved. |
+| `unknown-payment` | Unknown payment, reservation held, no blind retry. |
+| `expired-payment` | Injected conclusive expiry permits an explicit fresh attempt authorization; the dashboard never signs automatically. |
+| `confirmed-payment` | Confirmed receipt, not finalized, reservation held. |
+| `failed-payment` | Conclusively failed payment, no verified-success receipt. |
+| `queue-only` | Persisted queued job without execution; useful for cancellation and SSE replay. |
+
+These markers are **test-fixture behavior, not model interpretation**. Synthetic
+receipts suppress Explorer links and are explicitly labeled. The dashboard's
+live-mode branch links only backend-verified receipt signatures to Devnet
+Explorer; no live S5 verification is claimed.
+
+Browser verification:
+
+```sh
+pnpm exec playwright install chromium
+AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres pnpm test:e2e
+```
+
+The sixteen browser checks use real HTTP, sessions and PostgreSQL with synthetic
+execution. Tests use port `4106`, leaving a running preview at `4105` intact.
+CI installs pinned Chromium and runs them. GitHub CI has not run for
+the uncommitted S5 changes.
+
+S5 is **in review, not complete**: S4 live runtime integration, actual teammate
+usability feedback, review/merge and S5-GATE acceptance remain. See
+[dashboard evidence and the runtime handoff](knowledgebase/dashboard-evidence.md).
+
 ## Azure DeepSeek client configuration (offline implementation)
 
 `packages/llm` now exports `createAzureModelClient`. No app starts it automatically,
@@ -110,7 +199,7 @@ production integration still require their S2/S3/S4 tasks and approvals.
 
 ## Status
 
-Local foundation only. The TypeScript workspace, strict commerce contracts,
+Local implementation with an offline dashboard. The TypeScript workspace, strict commerce contracts,
 canonical agreement hashing, Ed25519 identity signatures, and guarded domain
 state transitions exist and have deterministic offline tests. The coordinator
 also has offline signed-offer selection and immutable acceptance, with a runnable
@@ -118,15 +207,14 @@ terminal agreement demo. A separate local A2A demo now runs two independent
 provider processes using the official JavaScript SDK, selects a signed offer,
 and receives a signed synthetic bilingual result.
 
-The API, dashboard, service-agent runtime, database, model adapter, and payment
-worker production entry points remain disabled skeletons. The loopback demo runs
-locally; a separate pinned HTTPS SDK adapter now has offline security tests but
-has not contacted a live provider. Session authentication and injectable HTTP
-login/session/logout handlers have offline and loopback integration tests, but
-production startup and durable session storage are not wired.
-Durable budget controls, RPC verification, transactions, and a user-facing
-workflow do not exist yet. An isolated A2A
-spike (`spikes/a2a`) separately checks SDK discovery and envelope byte integrity.
+The production API, service-agent and payment-worker entry points remain
+disabled. Durable sessions, policies, jobs, budgets, settlement/recovery and
+verified receipt persistence exist, as recorded in the S2/S3 evidence. S5 adds
+an embeddable authenticated dashboard API and a React/Vite UI with a local
+fixture launcher. Actual S4 integration and live S5 acceptance remain pending.
+The pinned HTTPS provider adapter has offline security tests but has not
+contacted a live provider. The isolated A2A spike (`spikes/a2a`) separately
+checks SDK discovery and envelope byte integrity.
 
 Start with [knowledgebase/init.md](knowledgebase/init.md), then read the
 [backlog](knowledgebase/sprints.md) and [repository instructions](AGENTS.md).
@@ -170,8 +258,10 @@ isolation in `infra/compose.yaml`: internal networks, egress only through a prox
 allowlisted to the Devnet RPC, and the key mounted only in the worker. It uses
 throwaway placeholder secrets and never contacts Devnet.
 
-No `dev`, server, migration, wallet, payment, Compose, or deployment command
-exists yet. Running a skeleton entry point does not start a service.
+`pnpm dashboard:fixture` starts only the opt-in local S5 fixture described above.
+The web package also has Vite `dev`/`preview` commands, but these do not supply
+an authenticated backend on their own. No production/full-stack launcher is
+enabled; running a skeleton entry point does not start a live service.
 
 ## Run the offline agreement demo
 
@@ -243,18 +333,18 @@ startup is enabled. Do not expose these providers publicly.
 
 | Path | Current purpose |
 | --- | --- |
-| `apps/api/` | Disabled production HTTP API; offline selection/acceptance, local A2A demo, protected HTTPS adapter, and injected session authentication core. |
+| `apps/api/` | Disabled production startup; selection/A2A/model cores, protected transport, sessions and embeddable authenticated PostgreSQL dashboard API/SSE. |
 | `apps/service-agent/` | Disabled production entry point; IPC-only loopback fixture providers with distinct identities. |
 | `apps/payment-worker/` | Payment-key loading (outside the repository, owner-only), the only, narrow settlement signer, sign-once-and-persist under a fenced lease, bounded broadcast of persisted bytes, status reconciliation, and conclusive-expiry checks (no automatic re-signing); process startup still disabled. |
-| `apps/web/` | Disabled dashboard boundary; React/Vite integration remains future work. |
-| `packages/protocol/` | Strict Zod contracts, exported JSON Schemas, canonical bytes/hashes, identity signatures, strict raw JSON parsing, offline pinned provider registry. |
+| `apps/web/` | S5 React/Vite dashboard, exact policy controls, durable timeline, approvals, result/receipt/payment/budget views, browser tests and opt-in loopback fixture launcher. |
+| `packages/protocol/` | Strict contracts, canonical bytes/hashes, identity signatures, pinned registry, and browser-safe `./dashboard` HTTP schemas. |
 | `packages/domain/` | Pure, guarded financial lifecycle contract; not a persistent state store. |
 | `packages/test-support/` | Public deterministic fixtures; addresses are not provisioned accounts. |
 | `packages/config/` | Per-process startup configuration validation and secret-free readiness reports (`config:check`). |
 | `packages/db/` | PostgreSQL migrations (schema, exact `u64` money, financial constraints, per-process roles, fenced settlement lease, attempt-authorization guards, signing authorization serialized with revocation), the migration runner, and settlement persistence for the payment worker. |
 | `packages/solana/` | Offline Devnet network/account checks and narrow `transferChecked` + memo construction. |
-| `packages/llm/` | Disabled future model boundary. |
-| `.github/workflows/` | CI (`ci.yml`): `pnpm check`, including local loopback fixtures and the PostgreSQL tests against a pinned PostgreSQL service, without secrets. |
+| `packages/llm/` | Bounded Azure adapter with offline tests and one historical approved smoke; no automatic live calls. |
+| `.github/workflows/` | CI (`ci.yml`): `pnpm check` and S5 Playwright tests with loopback fixtures and pinned PostgreSQL/Chromium, without live credentials. |
 | `infra/` | `compose.yaml` payment-worker isolation slice (PostgreSQL, egress proxy, worker), the egress proxy, and `check-isolation.ts`. The full stack is S7-01. |
 | `scripts/` | Documented ownership boundary. |
 | `spikes/` | Isolated S0 feasibility spikes, not product code ([rules](spikes/README.md)). `spikes/a2a`: two provider processes and a buyer exchange signed envelopes over A2A JSON-RPC on loopback. |
@@ -329,6 +419,19 @@ publication, and deployment remain excluded. Unknown payments must never
 trigger blind repayment.
 
 ## Verification and next work
+
+Latest guided-dashboard verification (2026-12-06T08:21:24Z, SC-31): 1171 tests
+passed, one Devnet opt-in skipped, and sixteen Playwright checks passed.
+Recorded-only replay, native approval/decline, result/receipt safeguards,
+reconnect and reduced motion are covered. Financial backend rules remain
+unchanged; live S4 integration and human usability acceptance remain open.
+
+Current S5 local check (2026-12-06T07:46:57Z): 1150 tests passed, one Devnet opt-in
+test skipped, and eleven Playwright checks passed. Frozen installation, strict
+types, lint, TypeScript/Vite builds and audit passed. No live model/RPC/payment
+operation occurred. S5 tasks/gate remain unchecked pending the recorded live
+integration and review boundaries. The earlier verification snapshots below
+are historical and do not override [dashboard evidence](knowledgebase/dashboard-evidence.md).
 
 The published session/transport commit `45f4a7d` and PR #9 main `bd455a5` are
 synchronized in a verified local feature-branch merge snapshot. Frozen

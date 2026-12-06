@@ -5,12 +5,14 @@
   "type": "module",
   "dependencies": {
     "@a2a-js/sdk": "1.3.0",
+    "@aetherx/db": "workspace:*",
     "@aetherx/domain": "workspace:*",
     "@aetherx/llm": "workspace:*",
-    "@aetherx/protocol": "workspace:*"
+    "@aetherx/protocol": "workspace:*",
+    "pg": "8.23.1"
   },
   "devDependencies": {
-    "@aetherx/db": "workspace:*",
+    "@types/pg": "8.23.1",
     "@aetherx/test-support": "workspace:*"
   }
 }

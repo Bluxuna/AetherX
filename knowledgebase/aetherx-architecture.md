@@ -415,6 +415,10 @@ Parallelize independent quote requests, not financial writes. Cache static provi
 
 ## 9. User Experience and Observability
 
+S5 local implementation now exists under SC-29. See [dashboard evidence](dashboard-evidence.md)
+for its HTTP/SSE contracts, native CSS choice, approval transaction and S4 runtime
+handoff. Synthetic browser tests do not complete the live integration gate.
+
 Provide three main views:
 
 1. Goal and delegation policy, with test-network/test-token labels.
