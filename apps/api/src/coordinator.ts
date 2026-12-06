@@ -3,19 +3,21 @@
  * `coordinate_job` work the dashboard enqueues with each goal and runs the S4
  * workflow on the REQUESTED job, one at a time, under the job's own policy.
  *
- * - Only plain goals (exactly `brief` and `productId`) are consumed; approved
- *   changed-term replacements keep their separate exact-approval path.
+ * - Plain goals (exactly `brief` and `productId`) run `runQueuedContentJob`;
+ *   approved changed-term replacements run `runApprovedContentJob`, which
+ *   checks the exact durable human approval.
  * - A goal that needs clarification, is unsupported, or fails before any
  *   offer is accepted ends as REJECTED with a public reason, so it is never
  *   retried in a loop (and never costs a second model call).
  * - A WORKING job (dispatch interrupted after the reservation) is resumed a
  *   bounded number of times; its reservation stays held meanwhile.
- * - A payable job gets one durable `settle_payment` work item; the payment
- *   worker, the only key holder, settles it.
+ * - A payable job's `settle_payment` work item is queued atomically with the
+ *   signing authorization inside the workflow (`authorizeSigningAndQueue`);
+ *   the payment worker, the only key holder, settles it.
  */
-import { appendJobEvent, claimWork, completeWork, enqueueWork, getJob, startPollingLoop, transitionJobState } from "@aetherx/db";
+import { appendJobEvent, claimWork, completeWork, getJob, startPollingLoop, transitionJobState } from "@aetherx/db";
 import type { Pool } from "pg";
-import { resumeContentJob, runQueuedContentJob } from "./workflow.js";
+import { resumeContentJob, runApprovedContentJob, runQueuedContentJob } from "./workflow.js";
 import type { WorkflowConfig, WorkflowOutcome } from "./workflow.js";
 
 export type CoordinatorConfig = Omit<WorkflowConfig, "policyId" | "signal">;
@@ -58,7 +60,6 @@ export function createCoordinator(config: CoordinatorConfig, options: Coordinato
   async function afterOutcome(jobId: string, outcome: WorkflowOutcome): Promise<void> {
     log({ event: "job-outcome", jobId, status: outcome.status, ...("reason" in outcome ? { reason: outcome.reason } : {}) });
     if (outcome.status === "payable") {
-      await enqueueWork(pool, { kind: "settle_payment", jobId });
       log({ event: "settlement-queued", jobId, amount: outcome.amount, providerId: outcome.providerId });
     } else if (DONE_STATES.has(outcome.status)) {
       // clarification/stopped return before the job leaves REQUESTED; no-offer already moved it.
@@ -82,12 +83,8 @@ export function createCoordinator(config: CoordinatorConfig, options: Coordinato
       if (!lease) break;
       const jobId = lease.jobId;
       const job = jobId ? await getJob(pool, config.ownerId, jobId) : null;
-      const plain = job?.state === "REQUESTED" && Object.keys(job.request).length === 2 &&
-        typeof job.request["brief"] === "string" && typeof job.request["productId"] === "string";
-      if (!job || !jobId || !plain) {
-        // Another owner's job, an already-handled job, or an approved replacement
-        // (which keeps its exact-approval path): nothing to run here.
-        if (job && jobId && job.state === "REQUESTED") await reject(jobId, "approved replacements are not executed by this coordinator");
+      if (!job || !jobId || job.state !== "REQUESTED") {
+        // Another owner's job or an already-handled job: nothing to run here.
         log({ event: "work-skipped", jobId, state: job?.state ?? null });
         await completeWork(pool, lease);
         continue;
@@ -96,8 +93,9 @@ export function createCoordinator(config: CoordinatorConfig, options: Coordinato
       log({ event: "job-picked", jobId });
       const deadline = new Date(Date.now() + deliveryWindowMs).toISOString().replace(/\.\d{3}Z$/, "Z");
       try {
-        const outcome = await runQueuedContentJob({ ...config, policyId: job.policyId, ...(signal ? { signal } : {}) },
-          { jobId, deliveryDeadline: deadline });
+        const jobConfig = { ...config, policyId: job.policyId, ...(signal ? { signal } : {}) };
+        const outcome = job.request["approval"] ? await runApprovedContentJob(jobConfig, jobId)
+          : await runQueuedContentJob(jobConfig, { jobId, deliveryDeadline: deadline });
         await afterOutcome(jobId, outcome);
       } catch (error) {
         log({ event: "job-error", jobId, error: error instanceof Error ? error.name : "unknown" });

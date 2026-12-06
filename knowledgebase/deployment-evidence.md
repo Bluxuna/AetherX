@@ -1,6 +1,6 @@
 # AetherX — Full-Stack Packaging, Setup, and Public HTTPS Evidence (S7-01, S7-02, S7-10)
 
-**Recorded at UTC:** 2026-12-06T12:20:02Z by Nini / Claude Code under [SC-38](sprints.md#scope-changes-and-follow-up-work).
+**Recorded at UTC:** 2026-12-06T12:20:02Z by Nini / Claude Code under [SC-40](sprints.md#scope-changes-and-follow-up-work).
 
 Devnet and test tokens only. No mainnet, no real funds. The run below made two model calls and one 0.5-test-token Devnet transfer, as the user authorized for this task batch.
 
@@ -10,7 +10,8 @@ Devnet and test tokens only. No mainnet, no real funds. The run below made two m
 - **Process entries** (each validates its configuration profile and logs one JSON line per event, with no keys, credentials, or prompts):
   - `apps/api/src/main.ts`: dashboard routes, built web assets, and the coordinator. It sends the security headers CSP, `X-Frame-Options: DENY`, `nosniff`, and `no-referrer`. `/healthz` checks the database.
   - `apps/api/src/coordinator.ts`: consumes the durable `coordinate_job` work that the dashboard enqueues and runs `runQueuedContentJob`.
-    - A payable outcome enqueues exactly one `settle_payment`.
+    - A payable outcome has exactly one `settle_payment`, queued with the signing authorization (after the `LAST_CHANGES` merge, by `authorizeSigningAndQueue` in the workflow).
+    - An approved changed-term replacement runs `runApprovedContentJob` (added on `LAST_CHANGES`), which checks the exact durable human approval.
     - A clarification, unsupported goal, error, or no-offer before acceptance ends as `REJECTED` with a public reason. It is never retried and never makes a second model call.
     - A `WORKING` job is resumed at most three times; its reservation stays held meanwhile.
     - At most 20 goals start per rolling hour (`AETHERX_MAX_JOBS_PER_HOUR`); further goals stay queued.

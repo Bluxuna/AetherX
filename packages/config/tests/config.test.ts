@@ -16,7 +16,11 @@ const SECRETS = {
   OPENAI_API_KEY: "sk-test-model-secret-9c1e",
   DEMO_CREDENTIAL: "demo-secret-credential-4b8d",
   SOLANA_RPC_URL: "https://rpc.example.test/?api-key=rpc-secret-2d6f",
-  PAYMENT_KEY_FILE: "/run/secrets/devnet-test-key-5e0a"
+  PAYMENT_KEY_FILE: "/run/secrets/devnet-test-key-5e0a",
+  AETHERX_DASHBOARD_ADMIN_URL: "postgresql://postgres:setup-secret@127.0.0.1:55432/postgres",
+  AETHERX_DASHBOARD_STATE_DIR: "/private/dashboard-state",
+  AETHERX_MODEL_ENV_FILE: "/private/model.env",
+  AETHERX_PAYMENT_WORKER_ENV_FILE: "/private/worker.env"
 } as const;
 
 const PUBLIC = {
@@ -26,7 +30,9 @@ const PUBLIC = {
   LLM_MAX_OUTPUT_TOKENS: "1500",
   SOLANA_NETWORK: "devnet",
   SOLANA_GENESIS_HASH: DEVNET_GENESIS_HASH,
-  SOLANA_TEST_MINT: "11111111111111111111111111111111"
+  SOLANA_TEST_MINT: "11111111111111111111111111111111",
+  AETHERX_LIVE_DASHBOARD: "1",
+  AETHERX_DASHBOARD_PORT: "4107"
 } as const;
 
 /** A valid environment for one process: exactly its required variables. */
@@ -237,6 +243,25 @@ describe(".env.example", () => {
       const env = Object.fromEntries(PROCESS_PROFILES[processName].required.map((name) => [name, example[name]]));
       expect(readinessReport(processName, env).ready).toBe(false);
     }
+  });
+});
+
+describe("explicit local live dashboard configuration", () => {
+  it("requires a separate live opt-in", () => {
+    expect(problemsFor("dashboard-launcher", { ...validEnv("dashboard-launcher"), AETHERX_LIVE_DASHBOARD: "0" }))
+      .toEqual(["AETHERX_LIVE_DASHBOARD: must be 1 to explicitly enable live model work and Devnet settlement"]);
+  });
+  it.each(["postgresql://postgres@remote.example/postgres", "postgresql://postgres@192.168.1.1/postgres", "mysql://postgres@127.0.0.1/postgres"])(
+    "refuses non-loopback setup administrators", (url) => {
+      expect(problemsFor("dashboard-setup", { ...validEnv("dashboard-setup"), AETHERX_DASHBOARD_ADMIN_URL: url })).toHaveLength(1);
+    }
+  );
+  it("does not pass payment, model or administrator secrets into the live supervisor", () => {
+    expect(PROCESS_PROFILES["dashboard-launcher"].forbidden).toEqual(
+      expect.arrayContaining(["PAYMENT_KEY_FILE", "OPENAI_API_KEY", "AETHERX_DASHBOARD_ADMIN_URL"])
+    );
+    expect(problemsFor("dashboard-launcher", { ...validEnv("dashboard-launcher"), PAYMENT_KEY_FILE: SECRETS.PAYMENT_KEY_FILE }))
+      .toEqual(["PAYMENT_KEY_FILE: must not be set for dashboard-launcher"]);
   });
 });
 

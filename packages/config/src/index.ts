@@ -109,6 +109,36 @@ const VARIABLES = {
     sensitivity: "secret",
     // Only the payment worker reads this file (apps/payment-worker/src/key.ts, S3-03).
     check: (value) => isAbsolute(value) ? undefined : "must be an absolute file path"
+  },
+  AETHERX_LIVE_DASHBOARD: {
+    sensitivity: "public",
+    check: (value) => value === "1" ? undefined : "must be 1 to explicitly enable live model work and Devnet settlement"
+  },
+  AETHERX_DASHBOARD_ADMIN_URL: {
+    sensitivity: "secret",
+    check: (value) => {
+      const url = parseUrl(value);
+      return url && ["postgres:", "postgresql:"].includes(url.protocol) &&
+        ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) && url.pathname.length > 1
+        ? undefined : "must be an administrator URL for a disposable loopback PostgreSQL server";
+    }
+  },
+  AETHERX_DASHBOARD_STATE_DIR: {
+    sensitivity: "secret",
+    check: (value) => isAbsolute(value) ? undefined : "must be an absolute private state directory"
+  },
+  AETHERX_DASHBOARD_PORT: {
+    sensitivity: "public",
+    check: (value) => /^[1-9][0-9]{0,4}$/.test(value) && Number(value) <= 65535
+      ? undefined : "must be a port from 1 to 65535"
+  },
+  AETHERX_MODEL_ENV_FILE: {
+    sensitivity: "secret",
+    check: (value) => isAbsolute(value) ? undefined : "must be an absolute private model environment file path"
+  },
+  AETHERX_PAYMENT_WORKER_ENV_FILE: {
+    sensitivity: "secret",
+    check: (value) => isAbsolute(value) ? undefined : "must be an absolute private payment-worker environment file path"
   }
 } as const satisfies Record<string, VariableSpec>;
 
@@ -143,6 +173,17 @@ export const PROCESS_PROFILES = {
       "SOLANA_TEST_MINT", "PAYMENT_KEY_FILE"
     ],
     forbidden: ["OPENAI_API_KEY", "OPENAI_CHAT_COMPLETIONS_URL", "DEMO_CREDENTIAL"]
+  },
+  "dashboard-launcher": {
+    required: [
+      "AETHERX_LIVE_DASHBOARD", "AETHERX_DASHBOARD_STATE_DIR", "AETHERX_DASHBOARD_PORT",
+      "AETHERX_MODEL_ENV_FILE", "AETHERX_PAYMENT_WORKER_ENV_FILE"
+    ],
+    forbidden: ["PAYMENT_KEY_FILE", "OPENAI_API_KEY", "DEMO_CREDENTIAL", "AETHERX_DASHBOARD_ADMIN_URL"]
+  },
+  "dashboard-setup": {
+    required: ["AETHERX_DASHBOARD_ADMIN_URL", "AETHERX_DASHBOARD_STATE_DIR"],
+    forbidden: ["PAYMENT_KEY_FILE", "OPENAI_API_KEY", "DEMO_CREDENTIAL"]
   }
 } as const satisfies Record<string, { required: readonly VariableName[]; forbidden: readonly VariableName[] }>;
 

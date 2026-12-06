@@ -106,6 +106,8 @@ Under SC-36, an explicit-start local runtime now automatically processes this pa
 
 Under SC-37, ordinary tasks submitted in the local dashboard now use this automatic workflow in the same running preview database. The UI shows the request, waiting state, provider's synthetic answer and linked completion signature, followed by separate simulated settlement. The immutable user brief is retained; both records remain accessible across browser reloads. Production/live integration and gate acceptance remain unverified.
 
+SC-38 implements a separate loopback live-payment dashboard launcher with a persistent dedicated database, authenticated user controls, independent provider processes and the isolated payment worker. Offline tests cover its execution and receipt contracts; no new live browser run is claimed. This first runtime leaves optional request/completion chain records disabled. Live startup, conversion of the existing payer key and every Devnet operation require separate approval; no automatic live spending policy is created.
+
 For the MVP, the job-to-transaction association may remain in the application database. An on-chain agreement reference or hash can be added only if implemented and useful; it must not be claimed as an existing feature.
 
 The application must demonstrate more than wallet connection or a standalone payment button: the payment must result from the agent's accepted, permission-checked service agreement.

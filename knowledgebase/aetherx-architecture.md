@@ -216,6 +216,17 @@ This is a backend-enforced, test-fund custody model. A compromised worker or bac
 
 ## 4. Process Boundaries
 
+**SC-38 update (2026-12-06):** `pnpm dashboard:live` now implements the loopback
+runtime boundary: separate dashboard/API-coordinator, two A2A provider processes
+and the existing payment-worker process, with persistent role-separated
+PostgreSQL. `pnpm dashboard:setup` creates only dedicated local database/state
+and off-chain identities. Initial signing authorization and settlement enqueue
+commit atomically. API/provider children never receive payment keys, and the
+launcher never imports test fixtures. The optional on-chain record path remains
+disabled. Offline verification is recorded in [live dashboard evidence](live-dashboard-evidence.md);
+live startup/key preparation/Devnet verification need separate approval.
+The earlier runtime statement below is historical.
+
 > **Update (2026-12-06):** No browser UI exists yet. In the live runs (S4-12 and the demo), the coordinator, both providers (on separate loopback ports), and then the payment worker ran in one Node process. They used separate database roles, and the key was loaded only after the agent phase. Only the worker isolation slice runs as its own Compose service.
 
 ```text

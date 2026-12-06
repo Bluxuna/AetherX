@@ -59,7 +59,7 @@ flowchart LR
 | Protocol (`packages/protocol`) | Strict schemas, RFC 8785 canonical JSON, Ed25519 signatures, agreement hashes | No |
 | Solana (`packages/solana`) | Devnet-only network and account checks, narrow `transferChecked` + memo construction, receipt parsing | No |
 | MCP server (`apps/mcp-server`) | Read-only MCP tools for an assistant: jobs, budgets, Devnet receipts, AP2-shaped mandates; stdio only | No: read-only PostgreSQL transactions, no keys |
-| Dashboard (`apps/web`, served by `apps/api`) | Authenticated policy controls, persisted timeline, explicit changed-terms approvals, validated results and verified receipts | No keys, RPC or signing; in the Compose stack it queues goals for the coordinator |
+| Dashboard (`apps/web`, served by `apps/api`) | Authenticated policy controls, persisted timeline, explicit changed-terms approvals, validated results and verified receipts | Browser holds no keys and the dashboard routes hold no RPC or signing. Two live launchers queue goals for a coordinator: the Docker Compose stack, and the local `pnpm dashboard:live` launcher (offline verified; live browser acceptance pending) |
 
 ### AI's role
 
@@ -94,8 +94,8 @@ timeouts, and failed validation never reach payment.
 | --- | --- |
 | Azure `DeepSeek-V4-Pro` calls (evaluation and live runs) | Product briefs are synthetic demo data |
 | Solana Devnet transfers of a test-token mint we created | Test tokens are not USDC or real value |
-| A2A 1.0 over HTTP between separate provider processes (separate containers in the Compose stack) | Providers use loopback ports inside one network namespace, not public hosts |
-| PostgreSQL with per-process roles and triggers; the Compose stack runs the dashboard against the live coordinator | `pnpm dashboard:fixture` remains a synthetic offline preview |
+| A2A 1.0 over HTTP between separate provider processes (separate containers in the Compose stack) | Providers use loopback ports (in Compose, inside one network namespace), not public hosts |
+| PostgreSQL with per-process roles and triggers; the Compose stack ran the dashboard against the live coordinator to a finalized Devnet payment | `pnpm dashboard:fixture` remains a synthetic offline preview. The separate `pnpm dashboard:live` launcher is offline verified; its live browser run remains unverified |
 | Ed25519 signatures, canonical agreement hashes, receipt verification | AP2 is simulated: AP2-shaped Intent/Cart/Payment mandates built from our records, not AP2 on the wire |
 | A read-only MCP server (stdio), tested with an MCP client | No callbacks or refunds |
 
@@ -329,13 +329,122 @@ execution. Tests use port `4106`, leaving a running preview at `4105` intact.
 CI installs pinned Chromium and runs them. GitHub CI has not been verified for
 the S5 changes.
 
-S5 is **in review, not complete**: dashboard integration with the live S4 runtime,
+S5 is **in review, not complete**: the separately approved live browser run,
 actual teammate usability feedback, review/merge and S5-GATE acceptance remain.
 See [dashboard evidence and the runtime handoff](knowledgebase/dashboard-evidence.md).
 
 `pnpm infra:check` verifies the worker's Compose isolation with placeholder
-secrets and no Devnet contact. Production API, provider and payment-worker entry
-points remain disabled; no full-stack production launcher is enabled.
+secrets and no Devnet contact. S7-01 added the payment-worker process entry.
+The separate SC-38 loopback live launcher below now wires the dashboard to the
+coordinator, two provider processes and that worker. This is not a public
+deployment or a complete production Compose stack.
+
+## Run the local live dashboard
+
+**New commands:** `pnpm dashboard:setup` creates dedicated persistent local state;
+`pnpm dashboard:live` starts real model work and Devnet settlement. The existing
+`pnpm dashboard:fixture` stays synthetic and unchanged.
+
+Starting live mode can settle already-authorized work left in the database.
+Every live startup requires separate approval. Devnet/test tokens only; never
+expose the server publicly or use a PostgreSQL server holding real data.
+
+### One-time offline setup
+
+Create owner-only, git-ignored `.env.dashboard-setup` in the repository root:
+
+```dotenv
+AETHERX_DASHBOARD_ADMIN_URL=postgresql://postgres@127.0.0.1:55432/postgres
+AETHERX_DASHBOARD_STATE_DIR=/home/blux/.local/state/aetherx-dashboard-live
+```
+
+The URL above matches this workspace's disposable PostgreSQL configuration.
+Use your own disposable administrator URL if authentication differs. The state
+path must be absolute, outside the repository, and private to your user.
+
+```sh
+chmod 600 .env.dashboard-setup
+pnpm dashboard:setup
+```
+
+Setup creates a **new** `aetherx_live_*` database with API/provider/worker LOGIN
+members, stable off-chain commerce identities, and `0700`/`0600` private state.
+It creates no payment key, no spending policy and makes no model/RPC calls.
+Rerunning setup retains state; it never drops or resets financial records.
+The generated `payment-worker.env` contains a placeholder key-file path.
+
+### Prepare the existing Devnet payer key
+
+The isolated worker needs a `solana-keygen` JSON keypair outside the repository,
+not an env-encoded key. Preparing that file requires separate operator approval.
+If your existing payer is in `spikes/.env`, you can explicitly copy it:
+
+```sh
+chmod 600 spikes/.env
+pnpm dashboard:key:import \
+  "$PWD/spikes/.env" \
+  "$HOME/.local/state/aetherx-dashboard-live/payment-key.json" \
+  --approve-key-copy
+```
+
+This command verifies the existing key matches `infra/devnet/bootstrap.json`,
+copies its bytes into a **new**, owner-only JSON file, and refuses overwrites.
+It does not create a wallet, fund an account or contact Devnet.
+
+Edit the generated private
+`/home/blux/.local/state/aetherx-dashboard-live/payment-worker.env`. Replace only
+its `PAYMENT_KEY_FILE` placeholder with the absolute JSON key path. Keep its
+generated worker-role `DATABASE_URL`; do not replace it with an administrator URL.
+Never put model credentials into this worker file or share key contents.
+
+### Configure and start
+
+Create owner-only, git-ignored `.env.dashboard-live`:
+
+```dotenv
+AETHERX_LIVE_DASHBOARD=1
+AETHERX_DASHBOARD_STATE_DIR=/home/blux/.local/state/aetherx-dashboard-live
+AETHERX_DASHBOARD_PORT=4107
+AETHERX_MODEL_ENV_FILE=/home/blux/Desktop/aetherx/.env.api
+AETHERX_PAYMENT_WORKER_ENV_FILE=/home/blux/.local/state/aetherx-dashboard-live/payment-worker.env
+```
+
+The model file must be owner-only and contain valid `OPENAI_*`/`LLM_*` settings.
+The launcher takes only the five model fields from it; its administrator URL,
+payment variables and login settings are never forwarded. Runtime database
+credentials and the local access credential come from dedicated private state.
+
+```sh
+chmod 600 .env.dashboard-live .env.api
+node --env-file=.env.dashboard-live packages/config/dist/cli.js dashboard-launcher
+node --env-file="$HOME/.local/state/aetherx-dashboard-live/payment-worker.env" \
+  packages/config/dist/cli.js payment-worker
+
+# Start only after approval for live model calls and Devnet settlement:
+pnpm dashboard:live
+```
+
+Open **http://127.0.0.1:4107/**. Read the access credential locally from private
+state `login.txt`; never paste it into chat or a public screenshot. Create a
+spending policy in the UI, select the allowed providers, select that policy,
+and explicitly consent to each task. Provider tariffs are `"500000"` and
+`"600000"` base units (0.5/0.6 test tokens at six decimals). No live policy or
+task consent is created automatically.
+
+The UI shows actual signed offers, model-written content and the worker's
+independently verified Devnet receipts/Explorer links. Optional on-chain agent
+request/completion records are **disabled** in this first live-payment runtime;
+their dedicated key provisioning remains separate.
+
+Ctrl+C stops the child processes and **retains** database/state. Restart reuses
+the same identities, agreements, budgets and persisted payment attempts.
+Interrupted extraction requires a new user goal. Interrupted provider generation
+is not repeated automatically; unfinished unpaid work may require cancellation.
+Unknown payments keep their reservation and never get a blind replacement.
+
+**Verification:** the new runtime contracts have passed offline HTTP/A2A/
+PostgreSQL/worker tests. No live browser run or new Devnet transaction has been
+performed by this implementation. See [SC-38 evidence](knowledgebase/live-dashboard-evidence.md).
 
 ## Tech stack
 
@@ -400,7 +509,7 @@ Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](kno
 - **Ambiguous goals.** The first live evaluation classified vague goals as ready. The `content-intent:v2` prompt fixed this on re-evaluation (S4-03). The content evaluation and live runs predate v2.
 - **Malformed model output.** About one content call in five returned JSON that failed the strict schema. The job then stays unpaid.
 - **Quality checks are structural only.** They check fields, product, and script. Human review of 18 outputs found no invented facts and correct English, but 7 of 16 Georgian texts had an issue (for example, one changed fact and one grammar error) that these checks cannot catch ([S4-10](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation)).
-- **Demo hosting only.** The full stack runs with Docker Compose on one machine. Public HTTPS is a temporary Cloudflare quick tunnel to that machine, so it is reachable only while the stack runs ([deployment evidence](knowledgebase/deployment-evidence.md)). Providers are not on public hosts. The live coordinator does not execute approved changed-term replacements; these come only from the synthetic dashboard fixtures.
+- **Demo hosting only.** The full stack runs with Docker Compose on one machine. Public HTTPS is a temporary Cloudflare quick tunnel to that machine, so it is reachable only while the stack runs ([deployment evidence](knowledgebase/deployment-evidence.md)). Providers are not on public hosts. Both coordinators run approved changed-term replacements through `runApprovedContentJob`; no live replacement has run yet. The `pnpm dashboard:live` browser run remains unverified ([live dashboard evidence](knowledgebase/live-dashboard-evidence.md)). Do not run both coordinators against the same database: both consume `coordinate_job` work.
 - **Scaling has not been measured.** Single-run timings are in [S4-11](knowledgebase/ai-evidence.md#s4-11--cost-and-latency).
 - **Standards.** MCP is a read-only side server, and AP2 is a simulation of its data model ([evidence](knowledgebase/standards-evidence.md)). Callbacks and refunds are not built. See the [requirements mapping](knowledgebase/sprints.md#s0-02-official-requirements-mapping).
 
