@@ -32,7 +32,8 @@
 - `AETHERX_TEST_DATABASE_URL=<admin URL of a throwaway local PostgreSQL> pnpm test`: also run the `packages/db` schema/role tests (skipped without it; see `knowledgebase/persistence-evidence.md`). Never point it at a server holding real data.
 - `pnpm infra:check`: Docker check of the payment worker's Compose isolation (`infra/compose.yaml`); placeholder secrets only, no Devnet contact.
 - CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile` and `pnpm check` on pull requests and pushes to `main`, with a pinned PostgreSQL service and no secrets.
-- No live-service or payment command exists in the product yet. Application entry points are intentionally disabled skeletons.
+- `pnpm devnet:check [config]` (after `pnpm build`): S3-01 read-only Devnet bootstrap check of `infra/devnet/bootstrap.json` (addresses only); holds no key, sends nothing.
+- No live-service command exists in the product yet; application entry points are intentionally disabled skeletons. The only payment path is the S3-12 opt-in test `apps/payment-worker/tests/devnet-settlement.test.ts`, skipped unless `AETHERX_DEVNET_SETTLEMENT=1`, `AETHERX_DEVNET_ENV_FILE`, and `AETHERX_TEST_DATABASE_URL` are set; it sends a real Devnet transfer, so every run needs separate approval.
 - `node apps/api/local-a2a-demo.mjs <scenario>` (after build): SC-05-approved local fixture launcher; two separate loopback A2A providers. No model, database, payment, or production startup. Never expose the fixture providers publicly.
 - `pnpm --filter @aetherx/spike-a2a spike`: run the isolated S0-06 A2A spike (SC-07; loopback only, after `pnpm build`).
 - `pnpm --filter @aetherx/spike-devnet spike` / `spike:local`: S0-08 Devnet test-token transfer spike, or its rehearsal on a local `solana-test-validator` (SC-07; Devnet/test funds only; keys in the git-ignored `spikes/devnet/.env`, never committed).

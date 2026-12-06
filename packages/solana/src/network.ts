@@ -44,7 +44,8 @@ export function checkDevnetGenesis(genesisHash: string): string | undefined {
   return genesisHash === DEVNET_GENESIS_HASH_FULL ? undefined : `network genesis ${genesisHash} is not Solana Devnet`;
 }
 
-function checkTokenAccount(
+/** Checks one SPL token account's program, size, mint, owner, and state; returns its balance when readable. */
+export function checkTokenAccount(
   label: string, account: RawAccount | null, mint: string, owner: string, failures: string[]
 ): bigint | undefined {
   if (!account) {
@@ -176,7 +177,8 @@ export function createJsonRpcCall(
   };
 }
 
-function parseAccount(value: unknown, label: string): RawAccount | null {
+/** Parses one `getMultipleAccounts` entry (`encoding: "base64"`); `null` means not found. Throws on anything malformed. */
+export function parseAccount(value: unknown, label: string): RawAccount | null {
   if (value === null) return null;
   const v = value as { owner?: unknown; lamports?: unknown; executable?: unknown; data?: unknown };
   if (typeof v.owner !== "string" || typeof v.executable !== "boolean" ||

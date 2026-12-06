@@ -11,8 +11,7 @@ import {
 } from "../src/index.js";
 import type { SettlementLease, SignedAttemptInput } from "../src/index.js";
 import {
-  ADDRESS, FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, fakeSignature, seedSettlement, withoutReleaseGuards
-} from "./test-database.js";
+  ADDRESS, FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, fakeSignature, seedSettlement, withoutReleaseGuards, withTriggersDisabled } from "./test-database.js";
 import type { TestDatabase } from "./test-database.js";
 
 const HASH = "ab".repeat(32);
@@ -103,7 +102,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S3-05 settlement persistence (actual database,
     it("does not lease settled or failed intents and validates requests", async () => {
       const intent = await seed();
       for (const state of ["FINALIZED", "FAILED"]) {
-        await db.owner.query("UPDATE aetherx.payment_intents SET state = $2 WHERE id = $1", [intent, state]);
+        await withTriggersDisabled(db.owner, [["payment_intents", "payment_intents_receipt"]], "UPDATE aetherx.payment_intents SET state = $2 WHERE id = $1", [intent, state]);
         expect(await claimSettlementLease(worker, { intentId: intent, owner: "worker-a", durationMs: 60_000 })).toBeNull();
       }
       await expect(claimSettlementLease(worker, { intentId: "1; DROP", owner: "w", durationMs: 1 })).rejects.toThrow(TypeError);

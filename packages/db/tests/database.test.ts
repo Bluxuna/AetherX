@@ -126,8 +126,8 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'aetherx' ORDER BY table_name");
       expect(rows.map((r) => r.table_name)).toEqual([
         "agents", "budget_reservations", "dispatches", "job_events", "jobs", "messages", "offers", "payment_attempts",
-        "payment_intents", "policies", "provider_tasks", "results", "sessions", "users", "work_items"]);
-      await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] });
+        "payment_intents", "payment_receipts", "policies", "provider_tasks", "results", "sessions", "users", "work_items"]);
+      await expect(migrate(owner)).resolves.toEqual({ applied: [], alreadyApplied: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
       const roles = await owner.query<{ rolname: string; rolcanlogin: boolean }>(
         "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = ANY($1) ORDER BY rolname", [[...DATABASE_ROLES]]);
       expect(roles.rows).toEqual([...DATABASE_ROLES].sort().map((rolname) => ({ rolname, rolcanlogin: false })));
@@ -153,8 +153,8 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
     });
 
     it("rolls back a failing migration completely", async () => {
-      const bad = [...loadMigrations(), { version: 15, name: "bad", sql: "CREATE TABLE aetherx.half_done (x int); SELECT 1/0;", checksum: "x" }];
-      await expect(migrate(owner, bad)).rejects.toThrow(/Migration 15 \(bad\) failed/);
+      const bad = [...loadMigrations(), { version: 16, name: "bad", sql: "CREATE TABLE aetherx.half_done (x int); SELECT 1/0;", checksum: "x" }];
+      await expect(migrate(owner, bad)).rejects.toThrow(/Migration 16 \(bad\) failed/);
       const { rows } = await owner.query("SELECT 1 FROM information_schema.tables WHERE table_name = 'half_done'");
       expect(rows).toHaveLength(0);
       await expect(migrate(owner)).resolves.toMatchObject({ applied: [] });
@@ -239,7 +239,9 @@ describe.skipIf(!ADMIN_URL)("S2-01 PostgreSQL schema and roles (actual database)
       await w.query(...attempt(intent, 1, SIG("w")));
       await w.query("UPDATE aetherx.payment_attempts SET state = 'BROADCAST' WHERE intent_id = $1", [intent]);
       await w.query("UPDATE aetherx.payment_intents SET state = 'PENDING' WHERE id = $1", [intent]);
-      await w.query("UPDATE aetherx.policies SET spent_amount = spent_amount WHERE id = 'policy-1'");
+      // Since S3-10 the policy counters move only through database triggers and functions, not by the worker directly.
+      expect(await denied(w, "UPDATE aetherx.policies SET spent_amount = spent_amount WHERE id = 'policy-1'")).toBe(true);
+      await w.query("UPDATE aetherx.policies SET updated_at = now() WHERE id = 'policy-1'");
       await w.query("INSERT INTO aetherx.job_events (job_id, seq, type) VALUES ('job-worker', 1, 'PAYMENT_SIGNED')");
     });
 

@@ -164,7 +164,7 @@ Both take the API role's connection. Since S2-03 they take the authenticated own
 
 ## S2-10 — Durable work and events
 
-**Recorded at UTC:** 2026-12-06T04:40:14Z. **Branch:** `nini/s2-10-durable-work-events` from `main` at `6cf7098`, renamed `nini/s2-10-s2-11-work-events-release` at 2026-12-06T04:52:17Z when S2-11 joined it. **Approval:** [SC-22](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Local throwaway PostgreSQL only; no network, keys, model calls, or payments.
+**Recorded at UTC:** 2026-12-06T04:40:14Z. **Branch:** `nini/s2-10-durable-work-events` from `main` at `6cf7098`, renamed `nini/s2-10-s2-11-work-events-release` at 2026-12-06T04:52:17Z when S2-11 joined it. **Approval:** [SC-22](sprints.md#scope-changes-and-follow-up-work). **Status:** complete (2026-12-06T05:50:16Z) through `486877b` and `843449e`, PR #19 merge `b4d9e75`; [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47614574600) and [main CI](https://github.com/Bluxuna/AetherX/actions/runs/47614762239) passed with the PostgreSQL service. Local throwaway PostgreSQL only; no network, keys, model calls, or payments.
 
 ### Rule
 
@@ -252,7 +252,7 @@ Both take the API role's connection. Since S2-03 they take the authenticated own
 ### Limits
 
 - **Callers.** No product process calls these yet:
-  - the recovery and reconciliation loops that drain work items are S3-09 and S3-10;
+  - no recovery loop drains work items yet: S3-09/S3-10 (complete, uncommitted at this record; [evidence](settlement-evidence.md#s3-10--final-budget-accounting)) settle a payment in one transaction of their own, and the worker loop that runs the steps comes with worker startup;
   - releasing reservations is S2-11 ([evidence](#s2-11--reservation-release-rules));
   - the timeline over `listJobEvents` (SSE) is S5;
   - the API routes that change job state are S5; S2-04–S2-08 add the repositories they will call.
@@ -261,7 +261,7 @@ Both take the API role's connection. Since S2-03 they take the authenticated own
 
 ## S2-11 — Reservation release rules
 
-**Recorded at UTC:** 2026-12-06T04:52:17Z. **Branch:** `nini/s2-10-s2-11-work-events-release` (with S2-10, which the release builds on). **Approval:** [SC-23](sprints.md#scope-changes-and-follow-up-work). **Status:** IN_REVIEW; complete after merge. Local throwaway PostgreSQL only; no network, keys, or payments.
+**Recorded at UTC:** 2026-12-06T04:52:17Z. **Branch:** `nini/s2-10-s2-11-work-events-release` (with S2-10, which the release builds on). **Approval:** [SC-23](sprints.md#scope-changes-and-follow-up-work). **Status:** complete (2026-12-06T05:50:16Z) through `486877b` and `843449e`, PR #19 merge `b4d9e75`; [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47614574600) and [main CI](https://github.com/Bluxuna/AetherX/actions/runs/47614762239) passed with the PostgreSQL service. Local throwaway PostgreSQL only; no network, keys, or payments.
 
 ### Rule
 
@@ -344,13 +344,13 @@ Policy revocation alone releases nothing ([TB-3](trust-boundaries.md#2-signing-a
 - **Callers.** No API route calls `releaseReservation` yet:
   - the cancel, reject, and decline controls belong to S5-06 and S5-10;
   - creating reservations (incrementing `reserved_amount`) is [S2-08](#s2-08--atomic-budget-reservation).
-- **Spending and fees.** Converting a reservation to spent at a finalized payment, and recording each network fee against the SOL allowance from verified transaction details, are S3-09/S3-10. The guard only refuses spending earlier.
+- **Spending and fees.** Converting a reservation to spent at a finalized payment, and recording each network fee against the SOL allowance from verified transaction details, are S3-09/S3-10 (complete, uncommitted at this record: migration 0015 requires a finalized receipt and moves the counters with the spend; [evidence](settlement-evidence.md#s3-10--final-budget-accounting)). The guard only refuses spending earlier.
 - **Expiry.** No timer expires jobs yet. A job expiry handler would call `releaseReservation(job, "EXPIRED")`, for example from an S2-10 work item.
 - **Owner.** The database owner can still disable triggers. That is a schema change, outside any application role.
 
 ## S2-02 to S2-08 and S2-12 — common record
 
-**Recorded at UTC:** 2026-12-06T05:38:10Z. **Branch:** `nini/s2-02-s2-12-durable-permissions` from `main` at `6cf7098` (renamed from `nini/s2-10-s2-11-work-events-release`; with S2-10 and S2-11). **Approval:** [SC-24](sprints.md#scope-changes-and-follow-up-work), the user's request to do as much of S2 as possible in parallel, Giorgi's tasks included. **Status:** IN_REVIEW; each task is complete after merge. Local throwaway PostgreSQL only; no network, keys, model calls, or payments. No new external package: `packages/db` gains workspace links to `@aetherx/domain` and `@aetherx/protocol`, and `apps/api` a development link to `@aetherx/db`.
+**Recorded at UTC:** 2026-12-06T05:38:10Z. **Branch:** `nini/s2-02-s2-12-durable-permissions` from `main` at `6cf7098` (renamed from `nini/s2-10-s2-11-work-events-release`; with S2-10 and S2-11). **Approval:** [SC-24](sprints.md#scope-changes-and-follow-up-work), the user's request to do as much of S2 as possible in parallel, Giorgi's tasks included. **Status:** complete (2026-12-06T05:50:16Z) through `486877b` and `843449e`, PR #19 merge `b4d9e75`; [PR CI](https://github.com/Bluxuna/AetherX/actions/runs/47614574600) and [main CI](https://github.com/Bluxuna/AetherX/actions/runs/47614762239) passed with the PostgreSQL service. Local throwaway PostgreSQL only; no network, keys, model calls, or payments. No new external package: `packages/db` gains workspace links to `@aetherx/domain` and `@aetherx/protocol`, and `apps/api` a development link to `@aetherx/db`.
 
 - Migrations 0009–0014 follow 0008. Each table rule is a trigger that holds for every role, the schema owner included. Each money-moving function is `SECURITY DEFINER` with a fixed `search_path`, revoked from `PUBLIC` and granted to one role.
 - **Lock order, everywhere:** (message record,) intent, reservation, job, policy.
@@ -432,7 +432,7 @@ The session core and HTTP handlers already existed in `apps/api` (`createDemoSes
 - The API has no unchecked entry point, and the worker cannot call the wrappers.
 
 **Limits:**
-- Results, approvals, and receipts have no repository yet (S4-06/S4-08, S5-06, S3-09/S5-08). Their operations must take the owner the same way.
+- Results and approvals have no repository yet (S4-06/S4-08, S5-06). Their operations must take the owner the same way. Receipts (S3-09/S3-10, complete, uncommitted at this record) are read only through the owner-scoped `listReceipts`; their UI is S5-08.
 - The payment worker and providers are not user principals. Their roles see no user-facing operation.
 
 ## S2-04 — Policies and revisions
@@ -616,7 +616,7 @@ The session core and HTTP handlers already existed in `apps/api` (`createDemoSes
 - A second reservation of the same job is shown waiting on the job lock.
 
 **Limits:**
-- Spending a reservation at finalization is S3-09/S3-10.
+- Spending a reservation at finalization is S3-09/S3-10 (complete, uncommitted at this record; [evidence](settlement-evidence.md#s3-10--final-budget-accounting)).
 - No API route or the coordinator calls `reserveBudget` yet.
 
 ## S2-12 — Durability and access controls

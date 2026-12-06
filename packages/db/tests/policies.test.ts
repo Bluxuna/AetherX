@@ -213,7 +213,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-04 durable policies and revisions (actual d
 
   it("refuses to lower the budget below spent + reserved, or the fee allowance below the fees spent", async () => {
     const policyId = await created();
-    await worker.query("UPDATE aetherx.policies SET reserved_amount = 3000000, spent_amount = 2000000, fee_spent_lamports = 5000 WHERE id = $1",
+    await db.owner.query("UPDATE aetherx.policies SET reserved_amount = 3000000, spent_amount = 2000000, fee_spent_lamports = 5000 WHERE id = $1",
       [policyId]);
     const update = (terms: PolicyTerms, expectedRevision = 1) => updatePolicyTerms(api, { ownerId: "user-1", policyId, expectedRevision, terms });
     expect(await update({ ...TERMS, perJobCap: "1", totalBudget: "4999999" })).toEqual({ status: "refused", reason: "below-commitments" });
@@ -238,18 +238,19 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-04 durable policies and revisions (actual d
     expect(await code(db.owner.query("UPDATE aetherx.policies SET revoked_at = now(), total_budget = 20000000 WHERE id = $1", [other])))
       .toBe("23514");
     // Counters still move after revocation (S2-11 releases, S3-10 settles authorized payments).
-    await worker.query("UPDATE aetherx.policies SET reserved_amount = 1 WHERE id = $1", [policyId]);
+    await db.owner.query("UPDATE aetherx.policies SET reserved_amount = 1 WHERE id = $1", [policyId]);
     expect(await row(policyId)).toMatchObject({ revision: 1, reserved_amount: "1" });
   });
 
-  it("lets the payment worker move only the counters, which never change the revision", async () => {
+  it("never lets counter changes raise the revision, and keeps the payment worker off terms and counters", async () => {
     const policyId = await created();
-    await worker.query("UPDATE aetherx.policies SET reserved_amount = 2500000, updated_at = now() WHERE id = $1", [policyId]);
-    await worker.query("UPDATE aetherx.policies SET reserved_amount = 0, spent_amount = 2500000, fee_spent_lamports = 5000 WHERE id = $1",
+    // Counters move only through the reservation, release, and settlement paths (S3-10 triggers), never by the worker directly.
+    await db.owner.query("UPDATE aetherx.policies SET reserved_amount = 2500000, updated_at = now() WHERE id = $1", [policyId]);
+    await db.owner.query("UPDATE aetherx.policies SET reserved_amount = 0, spent_amount = 2500000, fee_spent_lamports = 5000 WHERE id = $1",
       [policyId]);
     expect(await getPolicy(api, "user-1", policyId)).toMatchObject({ revision: 1, reservedAmount: "0", spentAmount: "2500000",
       feeSpentLamports: "5000" });
-    for (const set of ["total_budget = 1", "per_job_cap = 1", "mint = mint", "allowed_provider_ids = '{provider-z}'",
+    for (const set of ["reserved_amount = 0", "spent_amount = 0", "fee_spent_lamports = 0", "total_budget = 1", "per_job_cap = 1", "mint = mint", "allowed_provider_ids = '{provider-z}'",
       "valid_until = now()", "revision = 2", "revoked_at = now()", "owner_id = 'user-2'"]) {
       expect(await code(worker.query(`UPDATE aetherx.policies SET ${set} WHERE id = $1`, [policyId])), set).toBe("42501");
     }
@@ -324,7 +325,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-04 durable policies and revisions (actual d
     expect(await authorizeSigning(api, "user-1", "job-p1")).toEqual({ status: "refused", reason: "policy-changed" });
 
     const countersPolicy = await validated("job-p2");
-    await worker.query("UPDATE aetherx.policies SET spent_amount = 0, fee_spent_lamports = 1 WHERE id = $1", [countersPolicy]);
+    await db.owner.query("UPDATE aetherx.policies SET spent_amount = 0, fee_spent_lamports = 1 WHERE id = $1", [countersPolicy]);
     expect((await authorizeSigning(api, "user-1", "job-p2")).status).toBe("authorized");
   });
 });

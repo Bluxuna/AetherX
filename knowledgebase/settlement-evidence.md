@@ -61,7 +61,7 @@
 
 ### Limits
 
-- Nothing here signs or broadcasts. `settlementEnabled` stays `false`. Key isolation (S3-03), persisted intents and attempts (S3-05), broadcasting (S3-06), reconciliation (S3-07–S3-08), and receipt verification (S3-09, Giorgi) remain open.
+- Nothing here signs or broadcasts. `settlementEnabled` stays `false`. Key isolation (S3-03), persisted intents and attempts (S3-05), broadcasting (S3-06), reconciliation (S3-07–S3-08), and receipt verification (S3-09) remain open.
 - The checks ran against encoded fixtures, not a live Devnet RPC. The live S0-08 transaction matches the constructed transfer bytes. A read-only Devnet run of `fetchSettlementSnapshot` against the S0-08 accounts was not part of SC-11.
 - Approved destinations and the fee reserve come from the caller. Wiring them to the provider registry and configuration belongs to the payment worker (S3-03).
 - A Devnet account can change between the check and broadcast. The check is a precondition, not proof of payment; only receipt verification at finalized commitment proves settlement.
@@ -353,7 +353,7 @@ All are caught. The first pass missed the monotonic count, because the test lowe
 
 | What the verified RPCs show | Outcome | Attempt | Intent / job / reservation |
 | --- | --- | --- | --- |
-| Finalized, no error | `finalized-success` | → `FINALIZED` | unchanged: confirming the job needs verified contents (S3-09) and spending needs accounting (S3-10) |
+| Finalized, no error | `finalized-success` | → `FINALIZED` | unchanged: confirming the job needs verified contents and spending needs accounting ([S3-09/S3-10](#s3-09--verify-receipts-from-transaction-contents)) |
 | Confirmed, no error | `confirmed-success` | → `CONFIRMED` | unchanged |
 | Finalized with an error (the transfer did not happen) | `finalized-failure` | → `FAILED` | unchanged; whether a new attempt is allowed is S3-08 |
 | Processed only, a missing commitment, or an error not yet finalized | `pending` | unchanged | unchanged |
@@ -370,7 +370,7 @@ All are caught. The first pass missed the monotonic count, because the test lowe
 
 **Why a missing status proves nothing.** Nodes drop recent statuses from their cache, and may not keep enough history for `searchTransactionHistory`. "Not found" therefore never marks an attempt `FAILED`, never frees the reservation, and never allows new bytes. After expiry it becomes `UNKNOWN`, and S3-08 decides from conclusive evidence.
 
-A signature identifies exactly one message, so a status for the persisted signature is a status of the persisted bytes. Checking that those bytes transferred the agreed amount to the agreed recipient is still S3-09 (Giorgi).
+A signature identifies exactly one message, so a status for the persisted signature is a status of the persisted bytes. Checking that those bytes transferred the agreed amount to the agreed recipient is [S3-09](#s3-09--verify-receipts-from-transaction-contents).
 
 ### Tests (`apps/payment-worker/tests/reconcile.test.ts`, 11 cases)
 
@@ -404,7 +404,7 @@ All were caught on the first pass.
 ### Limits
 
 - The fallback RPC is an injected dependency. Its configuration variable and its egress-proxy allowlist entry come with worker startup.
-- `FINALIZED` on the attempt is a chain observation. `PAYMENT_CONFIRMED`/`PAYMENT_FINALIZED` on the job and spending the reservation come after receipt verification (S3-09) and accounting (S3-10).
+- `FINALIZED` on the attempt is a chain observation. `PAYMENT_CONFIRMED`/`PAYMENT_FINALIZED` on the job and spending the reservation come after receipt verification and accounting ([S3-09/S3-10](#s3-10--final-budget-accounting)).
 - Deciding that an `UNKNOWN` or `FAILED` attempt allows a new one is [S3-08](#s3-08--safe-expiry-and-retry).
 
 ## S3-08 — Safe expiry and retry
@@ -415,7 +415,7 @@ All were caught on the first pass.
 
 - **No automatic rebuild or re-sign.** The worker signs a new attempt only while the intent has an unused authorization. Each intent starts with one (`payment_intents.authorized_attempts = 1`). After that attempt, `prepareSettlementAttempt` returns `needs-authorization`, or `settled` for a finalized attempt, and signs nothing.
 - **An attempt ends only on conclusive evidence.** `FAILED` needs a finalized failure, and `EXPIRED` needs conclusive expiry. The evidence must be written in the same update that changes the state. Everything else stays live: `SIGNED`, `BROADCAST`, `CONFIRMED`, `UNKNOWN`.
-- **A new attempt needs fresh authorization.** Only the API role can record one, through `aetherx.authorize_new_attempt(intent)`. The worker and providers get `42501`. Since S2-03 (in review) the API reaches it only through the owner-checked `aetherx.authorize_new_attempt_for(caller, intent)` (`authorizeNewAttempt` in `@aetherx/db`; [evidence](persistence-evidence.md#s2-03--record-ownership)).
+- **A new attempt needs fresh authorization.** Only the API role can record one, through `aetherx.authorize_new_attempt(intent)`. The worker and providers get `42501`. Since S2-03 (complete, PR #19) the API reaches it only through the owner-checked `aetherx.authorize_new_attempt_for(caller, intent)` (`authorizeNewAttempt` in `@aetherx/db`; [evidence](persistence-evidence.md#s2-03--record-ownership)).
 - **A manual reset cannot bypass a live attempt.** The guards are triggers, so they apply to every role, the database owner included. Only a schema change that disables triggers gets around them.
 
 ### Database (`packages/db/migrations/0005_attempt_authorization.sql`)
@@ -484,6 +484,163 @@ Anything less is `not-conclusive`, with the reasons and nothing recorded. That i
 ### Limits
 
 - The API route and the user-facing approval that would call `authorize_new_attempt` are not built (S5). The function is the database boundary they must use. S2-09 adds the first signing authorization on the same policy lock ([evidence](persistence-evidence.md#s2-09--authorizationrevocation-ordering)).
-- Failing the job and releasing the reservation after a conclusive end that the user does not reauthorize is S2-11 (`aetherx.release_reservation`, [evidence](persistence-evidence.md#s2-11--reservation-release-rules)). Spending, and the extra network fee of a new attempt against the SOL allowance, are S3-10.
+- Failing the job and releasing the reservation after a conclusive end that the user does not reauthorize is S2-11 (`aetherx.release_reservation`, [evidence](persistence-evidence.md#s2-11--reservation-release-rules)). Spending, and the extra network fee of a new attempt against the SOL allowance, are [S3-10](#s3-10--final-budget-accounting).
 - Conclusive expiry depends on two RPCs that keep transaction history (`searchTransactionHistory`, `getTransaction`, `getSignaturesForAddress`). With a node that has no such history, the answer stays `not-conclusive`, which is the safe default. The fallback's configuration and egress allowlist entry come with worker startup.
 - The database owner can still disable triggers. That is a schema change, outside any application role, and it is recorded in migrations.
+
+## S3-09 — Verify receipts from transaction contents
+
+**Recorded at UTC:** 2026-12-06T05:50:16Z (started); evidence 2026-12-06T06:23:22Z. **Branch:** `nini/s3-09-s3-11-receipts-accounting` from `main` at `b4d9e75`, with S3-10 and S3-11. **Owner:** Giorgi by the allocation; done by Nini / Claude Code under [SC-25](sprints.md#scope-changes-and-follow-up-work). **Status:** complete (2026-12-06T06:35:15Z; uncommitted on this branch at this record); exercised by the real Devnet settlement in [S3-12](#s3-12--one-complete-devnet-settlement). Every test uses fake RPC answers, keys generated in memory or in temporary directories for each run, and a local throwaway PostgreSQL; no network was contacted.
+
+### What exists (`packages/solana/src/receipt.ts`)
+
+- **`fetchLandedTransaction(rpc, signature)`** first proves the RPC is Devnet by its genesis hash; a node that is not Devnet throws `SettlementCheckError` before any other call. It then reads `getTransaction` (`encoding: "base64"`, `maxSupportedTransactionVersion: 0`) at finalized commitment, then confirmed, and returns `null` when the node has neither.
+- **`parseLandedTransaction`** is strict: a malformed slot, block time, transaction tag, meta, missing or malformed error, fee, inner-instruction list, loaded-address list, or token balance (non-integer index, non-`u64` amount, wrong field types) throws. A missing `loadedAddresses` (legacy answers) counts as none.
+- **`checkSettlementReceipt(landed, expected)`** verifies from the landed transaction itself, not from a status or an RPC summary:
+  - *identity:* the bytes decode as a transaction with exactly one signature, made by the agreement's payer, equal to the persisted signature, verifying over the landed message (`verifySignature`), and the landed bytes equal the persisted wire bytes;
+  - *contents:* `inspectSettlementMessage` (S3-04) with the block time as "now": Devnet program set, payer and source, mint and decimals, exact amount, destination, memo with the agreement hash and nonce, the persisted lifetime, and no other instruction;
+  - *execution:* no lookup-table addresses, no inner instructions, `meta.err` null, and token balances only for the source and destination, in the agreed mint, owners, decimals, and token program, moving exactly `-amount` and `+amount`;
+  - a block time must be present.
+- The result is `verified` (a `SettlementReceipt`: signature, commitment, slot, block time, agreement hash, amount, mint, source, destination, fee; no transaction bytes), `failed-on-chain` (the persisted transaction itself executed and failed: no transfer, a fee), or `mismatch` with every failure listed.
+
+### Worker (`apps/payment-worker/src/receipt.ts`)
+
+- **`verifySettlementReceipt({ db, rpc }, lease)`** runs after reconciliation (S3-07) recorded the attempt as `CONFIRMED` or `FINALIZED`. It loads the persisted bytes and the stored agreement for the current lease holder only (`loadReceiptCandidate`), reads the transaction with no database transaction open, checks it, and records only a verified receipt (S3-10). The commitment recorded is the weaker of what the node returned and what reconciliation recorded for the attempt.
+- Anything that is not provably the agreed transfer is `mismatch`: nothing is recorded, the reservation stays held, and nothing is signed again. A transaction the node does not have yet is `not-found`. A `failed-on-chain` answer for an attempt reconciliation saw succeed is a `mismatch` too.
+
+### Tests (`packages/solana/tests/receipt.test.ts`, 18 cases)
+
+Real transactions signed with in-memory keys: the agreed transfer verifies at both commitments; unrelated transactions, another signer, a second signature, a forged signature, extra instructions, a different amount, mint, destination, or source, a memo or lifetime mismatch, inner instructions, lookup tables, a missing block time, an expired agreement, inexact or extra balances, an invalid agreement, a signature that is not 64 bytes of base58, and malformed answers all fail with the reason; a failed execution is `failed-on-chain`, unless its contents are wrong or its block time is missing (then `mismatch`); reads go finalized then confirmed, only from Devnet. Worker cases are listed under S3-10.
+
+### Limits
+
+- A receipt is read from one Devnet-verified RPC. A dishonest or faulty node that returns the persisted bytes with forged metadata could make a failed transfer look successful; the payer signature and byte equality bind the contents, not the execution result. Asking a second, independently operated RPC (as expiry does) is a follow-up with worker startup, which also wires the fallback configuration and its egress allowlist entry.
+- The S3-12 receipt was read from the public Devnet RPC and then confirmed independently (`jsonParsed` RPC output and Solana CLI); a second RPC in the worker itself is still the follow-up above.
+
+## S3-10 — Final budget accounting
+
+**Recorded at UTC:** as S3-09. **Status:** complete (2026-12-06T06:35:15Z; uncommitted on this branch at this record).
+
+### Rules this enforces (`packages/db/migrations/0015_settlement_receipts.sql`, every role, the schema owner included)
+
+| Rule | Guard | Error |
+| --- | --- | --- |
+| A receipt matches its attempt (signature), intent and job (agreement hash, amount, mint, destination), and the stored agreement's source account; finalized needs a `FINALIZED` attempt, confirmed a `CONFIRMED` or `FINALIZED` one; receipts are append-only | `payment_receipts_guard` | `AXV01`, `23514` |
+| A job enters `PAYMENT_CONFIRMED`, an intent `CONFIRMED`, only with a receipt; `PAYMENT_FINALIZED`, `FINALIZED`, and a `SPENT` reservation only with a finalized receipt | `jobs_payment_receipt`, `payment_intents_receipt`, `budget_reservations_spend_receipt` | `AXV01` |
+| `RESERVED → SPENT` moves the policy counters (reserved down, spent up, by the reservation amount) in the same statement, exactly once | `budget_reservations_spend_accounting` | — |
+| An attempt's network fee is set once, only for an executed attempt (`FINALIZED`/`FAILED`; an `EXPIRED` attempt never executed), equal to its finalized receipt's fee when it has one | `payment_attempts_fee_guard` | `AXV02` |
+| Setting the fee adds it to `fee_spent_lamports` (the SOL allowance), never to the token budget (TB-6); beyond the allowance the existing check refuses it | `payment_attempts_fee_accounting` | `23514` |
+
+The worker may read and insert receipts; the API may read them; providers get nothing. The worker loses its direct `UPDATE` of `reserved_amount`, `spent_amount`, and `fee_spent_lamports`: the counters move only through these triggers and the S2-08/S2-11 functions.
+
+### Repository (`packages/db/src/receipts.ts`)
+
+- **`recordVerifiedReceipt(pool, lease, receipt)`** locks intent, attempt, reservation, then job, under the current lease only. It inserts the receipt (an exact repeat changes nothing) and, in the same transaction: confirmed moves the intent to `CONFIRMED` and the job to `PAYMENT_CONFIRMED`; finalized moves them to `FINALIZED` and `PAYMENT_FINALIZED` (from `PAYMENT_PENDING` or `PAYMENT_UNKNOWN` through `PAYMENT_CONFIRMED`, with `transitionJob` checks and `STATE_CHANGED` events), spends the reservation, records `PAYMENT_RECEIPT_VERIFIED`, `BUDGET_SPENT`, and `NETWORK_FEE_RECORDED`, and clears the lease so nothing can apply it again.
+- A fee beyond the allowance is not recorded (`allowance-exceeded`, inside a savepoint) and never blocks the spend; the user can raise the allowance (S2-04).
+- **`listAttemptsAwaitingFee`** and **`recordFailedAttemptFee`** record the fee of an attempt that executed and failed once; no lease is needed, so the fee is not lost after a release. **`recordNetworkFees`** (worker) records it only after checking that the finalized failed transaction is the attempt's own bytes.
+- **`listReceipts(db, ownerId, jobId)`** returns only the owner's receipts (S2-03).
+
+### Tests
+
+- **Database (`packages/db/tests/receipts.test.ts`, 12 cases):** confirmed then finalized, spending exactly once with the counters and events; finalizing from `PAYMENT_UNKNOWN` and `PAYMENT_PENDING`, and confirming from `PAYMENT_UNKNOWN`; six concurrent recordings spend once; each receipt field mismatch refused for the worker and the owner, and the intent's and job's agreement hashes checked separately; append-only; no receipt and no spend for `SIGNED`, `BROADCAST`, `UNKNOWN`, `FAILED`, `EXPIRED`, and no finalized receipt for a `CONFIRMED` attempt; every payment state needs its receipt; the counters move with the spend and the worker cannot move them; a failed attempt's fee once on the SOL allowance; the fee guard, including a new attempt with a fee and a fee that differs from the stored finalized receipt (the whole recording fails with `AXV02`); a fee beyond the allowance; owner-scoped receipts, role grants, and input checks.
+- **Worker (`apps/payment-worker/tests/receipt.test.ts`, 7 cases, really signed attempts):** finalized settlement end to end; confirmed first, then finalized only after reconciliation records it; not found, a node reporting another balance change, and a node reporting failure record nothing; a node that is not Devnet is never asked for the transaction; no succeeded attempt, an expired lease (no RPC read), or a lease lost mid-read changes nothing; fee recording for failed attempts, including a node that claims success and one not yet finalized; a fee beyond the allowance waits until it is raised.
+- Existing tests that set payment states directly now disable only the new receipt triggers for that setup, and the worker's direct counter updates are expected to be refused.
+
+## S3-11 — Signing and crash boundaries
+
+**Recorded at UTC:** as S3-09. **Status:** complete (2026-12-06T06:35:15Z; uncommitted on this branch at this record).
+
+`apps/payment-worker/tests/crash.test.ts` (10 cases) runs the real worker steps against PostgreSQL and an in-memory Devnet stand-in (`tests/chain.ts`). The stand-in keeps one transaction per signature (identical bytes land once), moves token balances for each successful transfer, and answers genesis, block height, send, status, transaction, and payer history. A crash is a step that stops part-way: a signer that throws or never returns, an answer lost after landing, or a lease that expires mid-step, followed by another worker taking over.
+
+| Case | Result |
+| --- | --- |
+| Four workers prepare one intent concurrently | one signs and persists; three are `busy`; one transfer; spent once |
+| Crash after signing, before persisting (thrown, and a process that never returns) | nothing persisted; the next worker signs attempt 1 only after the lease runs out; one transfer |
+| Crash after persisting, before broadcasting | the takeover gets `existing` with the same signature; the stale lease cannot send |
+| Crash after broadcasting, before recording | the takeover resends the same bytes (deduplicated) and settles once |
+| Stale worker after a takeover | reconcile and receipt with the old lease are `not-current` and change nothing |
+| Send timed out but landed | `uncertain`; reconciled to confirmed, then finalized; never signed again |
+| Unresolved signature | `UNKNOWN`, money held, expiry not conclusive, a new authorization refused, no new signature |
+| `UNKNOWN` attempt that had landed after all | settled once from `PAYMENT_UNKNOWN` through `PAYMENT_CONFIRMED` |
+| Finalized failure | fee recorded; `needs-authorization`; fresh authorization; attempt 2 with a new lifetime; a second authorization refused while it may execute; spent once; both fees on the allowance |
+| Rejected send | nothing lands; the same attempt is sent again and settles |
+
+After every case the test checks: at most one successful transfer, the destination received exactly that, `reserved + spent` equals the job amount, no signature persisted twice, at most one attempt that may still execute, and `SPENT` exactly when a finalized receipt names the one successful transfer.
+
+### Mutation check (S3-09–S3-11)
+
+81 changes were made one at a time, each restored afterwards: every condition of the receipt, state, spend, and fee triggers, the grants and the revoked counter update, each repository check and state step, the worker's commitment choice and outcome mapping, and each receipt, balance, identity, and parser check.
+- 58 were caught by tests on the first pass.
+- 13 did not compile as written. 12 were rewritten to compile: ten were caught by tests at once; two were caught after adding tests (a persisted signature that is valid base58 but 32 bytes; a fee differing from the stored finalized receipt, which must fail the whole recording with `AXV02` and never be reported as `allowance-exceeded`). The last one (dropping the `Array.isArray` check of inner instructions) is caught only by the typecheck, which needs that narrowing.
+- 10 survived the first pass:
+  - nine were caught after adding tests: a finalized receipt for a `CONFIRMED` attempt; a new attempt inserted with a fee; a confirmed receipt for an `UNKNOWN` intent; no RPC read under an expired lease; a failed transaction with wrong contents, and one with no block time; a transaction with two signatures; and the intent's and the job's agreement hashes checked separately (two mutants: with consistent data each copy covers the other);
+  - the `"err" in meta` check was redundant (the error type check already refuses a missing error) and was removed.
+- Result: 79 caught by tests, 1 by the typecheck, and 1 redundant condition removed.
+
+### Limits
+
+- The chain is a stand-in: it models signature deduplication, balances, and commitments, not leader forwarding, forks, or rate limits. One real Devnet settlement ran in [S3-12](#s3-12--one-complete-devnet-settlement); crashes were not injected on Devnet.
+- The worker loop that calls these steps in order, its fallback RPC, and its startup are not built (`paymentWorkerEnabled` stays `false`); the tests call each step directly.
+- A crash between signing and persisting loses only bytes that never left the process. A worker that kept such bytes and sent them later would be outside this design; the signer returns them only to the persistence step.
+
+## S3-01 — Reproducible Devnet bootstrap
+
+**Recorded at UTC:** 2026-12-06T06:35:15Z. **Branch:** `nini/s3-09-s3-11-receipts-accounting` (uncommitted, with S3-09–S3-12). **Owner:** Nini. **Approval:** [SC-26](sprints.md#scope-changes-and-follow-up-work) (read-only Devnet check of the existing S0-08 accounts). **Status:** complete.
+
+### What exists
+
+- **`infra/devnet/bootstrap.json`:** the single approved original test mint (`stNM8D5nBYyDFrSSiN33xFNuxUkC3YhdPA2FQfPEkPW`, 6 decimals, no freeze authority, created by S0-08), the buyer and fee payer (the payment worker's key address `DXgfjELRBr6x9oEY1JrpVimudaKfcRgEndjPetWysRkT`), the provider's recipient owner (`6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T`), the fee reserve (10 000 000 lamports) and the minimum token balance (2 500 000 base units). Addresses only: no key, and money as base-unit strings. `SOLANA_TEST_MINT` must name the same mint.
+- **`packages/solana/src/bootstrap.ts`:** `parseBootstrapConfig` (refuses unknown fields, another network, invalid addresses, decimals outside 0..9, money as numbers or outside `u64`, a zero token minimum, repeated addresses); `deriveBootstrapAccounts` (the canonical associated token accounts, never configured by hand); `checkDevnetBootstrap` (genesis check first, then one finalized `getMultipleAccounts` read of payer, mint, and both token accounts). It reports readiness, observed balances, every failure, and the provisioning steps that are missing: faucet funding (RPC airdrops are refused, B-06), creating the original mint, creating either associated token account, or adding test tokens. It holds no key and sends nothing.
+- **`pnpm devnet:check [config]`** (`packages/solana/src/bootstrap-cli.ts`, after `pnpm build`): prints the report; exit 0 ready, 1 not ready, 2 error. `SOLANA_RPC_URL` must be HTTPS (default the public Devnet RPC).
+- Provisioning that sends transactions stays deliberate: the S0-08 spike (`pnpm --filter @aetherx/spike-devnet spike`, keys in the git-ignored `spikes/devnet/.env`) created this mint and these accounts on Devnet, and the report names what a new environment still needs.
+
+### Evidence
+
+- **Offline tests (`packages/solana/tests/bootstrap.test.ts`, 28 cases):** the committed configuration derives exactly the S0-08 token accounts (`EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD`, `9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY`); a ready report; a non-Devnet RPC stops before any account read; provisioning steps for an empty network and for missing token accounts; eleven single-condition failures; malformed answers; twelve refused configurations.
+- **Mutation check:** 21 changes; 19 caught at once, 2 after adding tests (negative or zero-padded money, a three-account answer).
+- **Devnet check (2026-12-06T06:30:57Z, `api.devnet.solana.com`):** genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`; ready; payer 997 935 300 lamports; mint 6 decimals, supply 10 000 000; source 7 500 000; recipient 2 500 000; no failures, no provisioning steps.
+
+## S3-12 — One complete Devnet settlement
+
+**Recorded at UTC:** 2026-12-06T06:35:15Z. **Branch:** as S3-01. **Owner:** Nini. **Approval:** [SC-26](sprints.md#scope-changes-and-follow-up-work): reuse the S0-08 Devnet test keys, mint, and accounts (no new wallet), read from the public Devnet RPC, and send one narrow 2.5-test-token transfer through the real worker path. **Status:** complete.
+
+### How it ran
+
+`apps/payment-worker/tests/devnet-settlement.test.ts` is always skipped unless `AETHERX_DEVNET_SETTLEMENT=1`, `AETHERX_DEVNET_ENV_FILE` (a git-ignored, owner-only `.env` with `DEVNET_PAYER_SECRET_KEY`), and `AETHERX_TEST_DATABASE_URL` are all set; CI and `pnpm test` set none of them. Command used (once):
+
+```bash
+AETHERX_DEVNET_SETTLEMENT=1 AETHERX_DEVNET_ENV_FILE="$PWD/spikes/devnet/.env" AETHERX_DEVNET_REPORT=<scratch path> \
+AETHERX_TEST_DATABASE_URL=<throwaway local PostgreSQL admin URL> pnpm exec vitest run apps/payment-worker/tests/devnet-settlement.test.ts
+```
+
+1. `checkDevnetBootstrap` (S3-01) reported ready.
+2. The payer key was checked against the configured payer, copied into a temporary owner-only file outside the repository for `loadPaymentKey`, and the file was deleted as soon as the key was loaded. It was never printed.
+3. A fixture job with a real canonical agreement for the bootstrap accounts (amount `"2500000"`, 6 decimals, expiry one day ahead) was persisted in a fresh PostgreSQL 18.7 database with an authorized intent and a held reservation.
+4. `prepareSettlementAttempt` read the lifetime (`getLatestBlockhash`, confirmed) and the accounts (`fetchSettlementSnapshot`) from Devnet, signed once through the narrow signer, and persisted the attempt under a fenced lease.
+5. `broadcastSettlementAttempt` sent only the persisted bytes (one send, `sent`).
+6. `reconcileSettlementAttempt` saw `finalized-success` on its first round.
+7. `verifySettlementReceipt` verified the landed transaction and recorded a finalized receipt; the job became `PAYMENT_FINALIZED`, the reservation `SPENT`, and the fee was recorded on the SOL allowance.
+
+### Result
+
+| Item | Value |
+| --- | --- |
+| Job / agreement hash | `devnet-s3-12-1796538781307` / `b45c6986539f9b3fe32d93a5d150b5ab92ccbc0e703133c615140ec096f42644` |
+| Memo | `aetherx:v1:b45c6986539f9b3fe32d93a5d150b5ab92ccbc0e703133c615140ec096f42644` |
+| Signature | [`48byPJWWCThcbU7MgD7P91kP37Ycxs7FyXzv1ST6RSK6ucsbLzMCNMpuUrWVK6kuF3XT8F4cK33J2VEHU2EffPpN`](https://explorer.solana.com/tx/48byPJWWCThcbU7MgD7P91kP37Ycxs7FyXzv1ST6RSK6ucsbLzMCNMpuUrWVK6kuF3XT8F4cK33J2VEHU2EffPpN?cluster=devnet) |
+| Finalized slot / block time / fee | 530014318 / 2026-12-06T06:33:02Z / 5000 lamports |
+| Transfer | 2 500 000 base units of `stNM8D5nBYyDFrSSiN33xFNuxUkC3YhdPA2FQfPEkPW` from `EHQKoNW7KsCSSUZuLbVD4bvXngGxEH26RaVgNrzvapjD` to `9eL7DPBAua2ENhjTVxFfAmsbhMTjsnpeutZY4HzwHPuY`, authority `DXgfjELRBr6x9oEY1JrpVimudaKfcRgEndjPetWysRkT` |
+| Database after | attempt `FINALIZED`, intent `FINALIZED`, job `PAYMENT_FINALIZED`, reservation `SPENT`; policy reserved 0, spent 2 500 000, fee spent 5000 lamports (equal to the attempt fee) |
+| Balances before → after | source 7 500 000 → 5 000 000; recipient 2 500 000 → 5 000 000; payer 997 935 300 → 997 930 300 lamports |
+
+**Independent verification.**
+- The same test re-read the transaction with `jsonParsed` RPC output, not the receipt code: success; one signature equal to the persisted one; fee payer and signer is the payer; exactly two instructions; no inner instructions; `transferChecked` with exactly the agreed authority, source, destination, mint, amount, and decimals; the memo above; source −2 500 000 and destination +2 500 000. All passed.
+- Solana CLI 4.4.2 (`solana confirm -v --url devnet --commitment finalized`): `Finalized`, Status `Ok`; instruction 0 `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` with accounts source, mint, destination, authority and data `[12, 160, 37, 38, 0, 0, 0, 0, 0, 6]` (2 500 000 at 6 decimals); instruction 1 the memo above on `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`; fee ◎0.000005.
+
+No signature is unresolved, nothing was signed a second time, and no further Devnet transaction was sent. The temporary key file is gone, and the test database was dropped after settlement.
+
+### Limits
+
+- The run used the worker steps directly from a test; the worker process, its loop, and its Compose startup are not running anything (`paymentWorkerEnabled` stays `false`). The API approval flow and the AI work that would create the job are S4/S5.
+- One transfer finalized on the first reconciliation round, so Devnet retransmission and expiry paths were not exercised live; they are covered by the S3-06–S3-08 and S3-11 tests.
+- The payer is also the mint authority (an S0-08 test choice). The mint has no freeze authority, and only Devnet test tokens exist.

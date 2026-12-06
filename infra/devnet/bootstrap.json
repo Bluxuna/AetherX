@@ -1,0 +1,9 @@
+{
+  "network": "devnet",
+  "mint": "stNM8D5nBYyDFrSSiN33xFNuxUkC3YhdPA2FQfPEkPW",
+  "decimals": 6,
+  "payer": "DXgfjELRBr6x9oEY1JrpVimudaKfcRgEndjPetWysRkT",
+  "recipientOwner": "6u3nGzejpu6LpLGuxxH9wYKrKtcFQtVVqRfQzkf7h33T",
+  "minPayerLamports": "10000000",
+  "minSourceBalance": "2500000"
+}
