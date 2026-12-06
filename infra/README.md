@@ -37,6 +37,13 @@ separate Compose project with throwaway placeholder files, verifies the
 resolved configuration and the live networks from inside the worker container,
 and removes everything afterwards. It never contacts Devnet.
 
-The worker service runs the disabled entry point from read-only source mounts
-until S3-05 enables startup and S7-01 supplies a built image. Evidence:
-[settlement evidence](../knowledgebase/settlement-evidence.md#restricted-network-access-infracomposeyaml).
+The worker service is built from `payment-worker.Dockerfile` (S7-01; the
+context is limited by `payment-worker.Dockerfile.dockerignore`) and runs
+`apps/payment-worker/dist/main.js`, the `settle_payment` loop. Evidence:
+[settlement evidence](../knowledgebase/settlement-evidence.md#restricted-network-access-infracomposeyaml)
+and [S7-01](../knowledgebase/settlement-evidence.md#s7-01--payment-worker-process-and-image).
+
+Build and start (Devnet test key and private env file only):
+`docker compose -f infra/compose.yaml --profile payment-worker up -d --build`.
+The database must already be migrated with a LOGIN member of
+`aetherx_payment_worker` and at least one enabled `aetherx.agents` row for the mint.

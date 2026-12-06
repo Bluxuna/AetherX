@@ -1,0 +1,25 @@
+# Allowlist for infra/payment-worker.Dockerfile: only what the worker build needs.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!tsconfig.base.json
+!apps/payment-worker
+!packages/config
+!packages/db
+!packages/domain
+!packages/protocol
+!packages/solana
+!packages/test-support
+!infra/devnet/bootstrap.json
+
+# Never sent, even inside allowed folders.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/*.keypair.json
+**/secrets
+**/coverage

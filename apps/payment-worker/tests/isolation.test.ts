@@ -63,6 +63,6 @@ describe("S3-03 payment key isolation", () => {
       ["PaymentKeyError", "SettlementRefusedError", "broadcastSettlementAttempt", "confirmAttemptExpired", "createPaymentWorker", "createSettlementSigner",
         "loadPaymentKey", "paymentWorkerEnabled", "prepareSettlementAttempt", "reconcileSettlementAttempt", "recordNetworkFees",
         "verifySettlementReceipt"]);
-    expect(worker.paymentWorkerEnabled).toBe(false);
+    expect(worker.paymentWorkerEnabled).toBe(true);
   });
 });

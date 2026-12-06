@@ -1,7 +1,7 @@
 /**
  * Payment worker: the only process that holds the Devnet payment key (S3-03).
- * It has no inbound endpoint and no generic signing API. Its entry point stays
- * disabled until startup wiring exists. Signed attempts are persisted under a
+ * It has no inbound endpoint and no generic signing API. Its process entry is
+ * `main.ts`, which runs the `settle_payment` loop in `run.ts` (S7-01). Signed attempts are persisted under a
  * fenced lease before any broadcast (S3-05), only those persisted bytes are
  * ever sent, within lifetime and retry limits (S3-06), and outcomes are
  * reconciled from Devnet-verified signature statuses (S3-07). Nothing is
@@ -27,4 +27,4 @@ export type { SettlementDependencies, SettlementOutcome, SettlementRefusal } fro
 export { createPaymentWorker } from "./worker.js";
 export type { PaymentWorker, PaymentWorkerOptions } from "./worker.js";
 
-export const paymentWorkerEnabled = false;
+export const paymentWorkerEnabled = true;
