@@ -1,5 +1,6 @@
-# S3-03 / S2-01 isolation slice of the local stack. S7-01 adds the API,
-# service agents, web, built application images, and full startup. Local
+# S3-03 / S2-01 isolation slice of the local stack. S7-01 builds the payment
+# worker image (infra/payment-worker.Dockerfile); the API, service agents,
+# agent-record worker, and web follow once their process entries exist.
 # Devnet development only: no mainnet, no real funds, nothing published.
 #
 # Networks:
@@ -57,12 +58,18 @@ services:
   payment-worker:
     <<: *hardened
     profiles: [payment-worker]
-    image: node:24.14.0-alpine@sha256:7fddd9ddeae8196abf4a3ef2de34e11f7b1a722119f91f28ddf1e99dcafdf114
+    # S7-01: built from the repository (base image pinned by digest in the Dockerfile).
+    build:
+      context: ..
+      dockerfile: infra/payment-worker.Dockerfile
+    image: aetherx/payment-worker:local
     user: node
     working_dir: /app
-    # Startup stays disabled (`paymentWorkerEnabled = false`) until S3-05+;
-    # S7-01 replaces these source mounts with a built image.
-    command: ["node", "apps/payment-worker/dist/index.js"]
+    command: ["node", "apps/payment-worker/dist/main.js"]
+    # Restart after a crash; settlement resumes from the persisted attempt (S3-11).
+    restart: unless-stopped
+    # Let the current settlement round finish on `docker compose stop`.
+    stop_grace_period: 150s
     env_file:
       - ${AETHERX_PAYMENT_WORKER_ENV_FILE:?set AETHERX_PAYMENT_WORKER_ENV_FILE to the private .env.payment-worker}
     environment:
@@ -71,11 +78,6 @@ services:
       NODE_USE_ENV_PROXY: "1"
       NO_PROXY: postgres
     secrets: [payment_key]
-    volumes:
-      - ../package.json:/app/package.json:ro
-      - ../node_modules:/app/node_modules:ro
-      - ../packages:/app/packages:ro
-      - ../apps/payment-worker:/app/apps/payment-worker:ro
     tmpfs: [/tmp]
     networks: [data, worker-egress]
     depends_on:

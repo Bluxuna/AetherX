@@ -12,7 +12,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,7 @@ const UNROUTED = "192.0.2.1";
 
 interface ComposeService {
   image?: string;
+  build?: { context?: string; dockerfile?: string };
   networks?: Record<string, unknown>;
   ports?: unknown[];
   secrets?: { source: string }[];
@@ -107,7 +108,17 @@ try {
   expect(networksOf("postgres") === "data", "postgres joins only data");
   for (const [name, service] of Object.entries(services)) {
     expect((service.ports ?? []).length === 0, `${name} publishes no ports`);
-    expect(/@sha256:[0-9a-f]{64}$/.test(service.image ?? ""), `${name} image is pinned by digest`);
+    if (service.build) {
+      // A locally built image: every base image in its Dockerfile must be pinned by digest.
+      const dockerfile = readFileSync(join(service.build.context ?? ".", service.build.dockerfile ?? "Dockerfile"), "utf8");
+      const bases = [...dockerfile.matchAll(/^ARG NODE_IMAGE=(\S+)$/gm)].map((m) => m[1] ?? "");
+      const froms = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map((m) => m[1] ?? "");
+      const pinned = bases.length === 1 && /@sha256:[0-9a-f]{64}$/.test(bases[0] ?? "")
+        && froms.every((from) => from === "${NODE_IMAGE}");
+      expect(pinned, `${name} is built from a digest-pinned base image`);
+    } else {
+      expect(/@sha256:[0-9a-f]{64}$/.test(service.image ?? ""), `${name} image is pinned by digest`);
+    }
     const hasKey = (service.secrets ?? []).some((secret) => secret.source === "payment_key")
       || service.environment?.PAYMENT_KEY_FILE !== undefined;
     expect(hasKey === (name === "payment-worker"), `${name} ${name === "payment-worker" ? "receives" : "does not receive"} the payment key`);

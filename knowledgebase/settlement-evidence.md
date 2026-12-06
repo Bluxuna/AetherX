@@ -669,3 +669,30 @@ Moved here at 2026-12-06T08:28:56Z from the video run sheet, which is now kept l
   - source `EHQKoNW7…`, destination `9eL7DPBA…`, mint `stNM8D5n…`, amount 500000, decimals 6;
   - memo `aetherx:v1:9572ddc4b8a9f8f0c5b57900d05fd59d33eb6bc11df055dcde8528e1ebff182b`, equal to the accepted agreement's hash.
 - **Recipient balance:** 7.5 → 8.0 test tokens.
+
+## S7-01 — Payment worker process and image
+
+Recorded 2026-12-06T11:40:35Z on `nini/s7-01-worker-docker` (from `main` at `9a776f8`), uncommitted. S7-01 stays IN_PROGRESS: the API, service agents, agent-record worker, and web are not packaged yet.
+
+### What exists
+
+- **Run loop** (`apps/payment-worker/src/run.ts`): claims durable `settle_payment` work items and drives the job's intent through the existing steps: sign once and persist (S3-05), broadcast persisted bytes only (S3-06), reconcile (S3-07), and record the finalized receipt (S3-09/S3-10).
+  - Unresolved attempts (pending, busy, RPC unavailable, not finalized within a 90-second round) go back to the queue and resume later from the same persisted bytes.
+  - A finalized failure, `not-found-after-expiry`, a refused intent, or `needs-authorization` stops the work item with the money held. Nothing is signed again; a new attempt still needs the API's fresh authorization (S3-08).
+  - The settlement lease is given back after every round, so a restarted worker resumes at once. An attempt that finalized before its receipt was recorded is completed on the next claim.
+  - Conclusive expiry is not attempted: it needs a second, independent Devnet RPC (S3-08), which is not configured.
+- **Process entry** (`apps/payment-worker/src/main.ts`): validates the `payment-worker` configuration profile, loads the key from `PAYMENT_KEY_FILE`, checks that it is the payer in `infra/devnet/bootstrap.json` for `SOLANA_TEST_MINT`, and approves only enabled `aetherx.agents` recipients for that mint. It runs `startPollingLoop` until SIGTERM/SIGINT and opens no port. Logs are JSON lines without keys, URLs, or signed bytes. `paymentWorkerEnabled` is now `true`.
+- **Image** (`infra/payment-worker.Dockerfile`, allowlist context `infra/payment-worker.Dockerfile.dockerignore`): multi-stage build on the digest-pinned `node:24.14.0-alpine`, exact pnpm 8.15.0, production dependencies only, runs as `node`. No `.env`, key, or keypair file is in the image (checked with `find`); without configuration it exits with a value-free `ConfigError`.
+- **Compose** (`infra/compose.yaml`): the worker service is built from that Dockerfile instead of read-only source mounts, restarts unless stopped, and has a 150-second stop grace period. `infra/check-isolation.ts` accepts a built service only when every `FROM` uses the single digest-pinned base.
+
+### Evidence
+
+- `apps/payment-worker/tests/run.test.ts` (actual PostgreSQL 18.7, fake Devnet chain): pays a job exactly once and marks the work done; gives unresolved work back and resumes the same attempt in a second worker with one transfer and no new signature; stops on a finalized failure with the reservation held; drains several due items in one tick; stops work with no authorized job, sending nothing. 5/5 passed, with the isolation tests 8/8.
+- `pnpm infra:check`: passed with the built image (static checks, live networks, key mount only in the worker, proxy refusal; no Devnet contact).
+- `pnpm typecheck` passed; ESLint on `apps/payment-worker` and `infra` passed; `pnpm test` with a throwaway local PostgreSQL: 1269 passed, 3 skipped, 2 failed. The two failures are in `apps/agent-record-worker/tests/fixture-settings.test.ts` on `main` (a hard-coded `/tmp/opencode/` directory that does not exist here), unrelated to this change. Repository-wide `pnpm lint` also reports `no-undef` browser globals in `submission/render-deck.mjs` from `main`.
+- No model call, Devnet transaction, key creation, push, or deployment.
+
+### Handoff
+
+- The coordinator that consumes `coordinate_job` (S4/S5 runtime, Giorgi) must enqueue `settle_payment` work in the transaction that calls `authorizeSigning`; today only the dashboard retry path enqueues it.
+- Next for S7-01: a migration and LOGIN-role setup command, then images for the API, service agents, agent-record worker (its own key mount only), and web once their process entries exist.
