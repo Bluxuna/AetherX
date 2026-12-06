@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import {
   appendJobEvent, authorizeNewAttempt, createJob, createPolicy, enqueueWork, getJob, getPolicy,
   listJobEvents, listJobs, listPolicies, listReceipts, releaseReservation, revokePolicy,
-  transitionJobState, updatePolicyTerms
+   transitionJobState, updatePolicyTerms, listAgentRecords
 } from "@aetherx/db";
 import { canonicalBytes, hashAgreement, hashContentInput, parseEnvelope } from "@aetherx/protocol";
 import {
@@ -36,7 +36,7 @@ const cancelable = new Set(["REQUESTED", "QUOTING", "NEEDS_APPROVAL", "OFFER_ACC
 const publicEventKeys = new Set([
   "from", "to", "state", "revision", "reason", "providerId", "offerId", "offerVersion", "agreementHash",
   "amount", "policyRevision", "commitment", "attemptNumber", "sourceJobId", "newJobId", "offerHash",
-  "feeLamports", "spent", "outcome"
+  "feeLamports", "spent", "outcome", "recordKind", "agentId", "signature"
 ]);
 
 /** Events are audit summaries, not a channel for prompts, keys or signed bytes. */
@@ -191,7 +191,7 @@ export function createPostgresDashboardStore(pool: Pool, options: {
       state: job.state, providerId: job.providerId, agreementHash: job.agreementHash, amount: job.amount,
       createdAt: job.createdAt.toISOString(), updatedAt: job.updatedAt.toISOString(),
       brief: job.request["brief"] ?? "", productId: job.request["productId"] ?? agreement?.productId ?? "unknown",
-      agreement, offers, result, receipts, reservation: reservationRows.rows[0] ?? null,
+      agreement, offers, result, receipts, agentRecords: await listAgentRecords(db, ownerId, jobId), reservation: reservationRows.rows[0] ?? null,
       signingAuthorized, retryAllowed: intentRows.rows[0]?.retryAllowed === true && policy.revokedAt === null,
       proposal, approvalAllowed: proposal !== null && !signingAuthorized && cancelable.has(job.state) &&
         intrinsicBlock(proposal.offer) === null,

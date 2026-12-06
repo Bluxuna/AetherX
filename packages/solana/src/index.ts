@@ -9,6 +9,7 @@ export * from "./network.js";
 export * from "./transfer.js";
 export * from "./receipt.js";
 export * from "./bootstrap.js";
+export * from "./agent-records.js";
 
 /** This package neither signs nor broadcasts; the payment worker does. */
 export const settlementEnabled = false;

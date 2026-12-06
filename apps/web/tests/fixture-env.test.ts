@@ -38,10 +38,12 @@ describe("S5 explicit dashboard env-file launcher", () => {
     } finally { rmSync(directory, { recursive: true, force: true }); }
   });
 
-  it("keeps env loading confined to the dashboard command, not ordinary or browser tests", () => {
+  it("keeps env loading confined to opt-in fixture commands, not ordinary or browser tests", () => {
     const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
-    expect(manifest.scripts["dashboard:fixture"]).toBe("pnpm build && node --env-file=.env.dashboard --import tsx apps/web/e2e/server.ts");
+    expect(manifest.scripts["dashboard:fixture"]).toBe("pnpm build && AETHERX_S5_FIXTURE=1 node --env-file-if-exists=.env.agent-reply --import tsx apps/web/e2e/server.ts");
     expect(manifest.scripts["test"]).not.toContain(".env.dashboard");
     expect(manifest.scripts["test:e2e"]).not.toContain(".env.dashboard");
+    expect(manifest.scripts["test"]).not.toContain(".env.agent-reply");
+    expect(manifest.scripts["test:e2e"]).not.toContain(".env.agent-reply");
   });
 });

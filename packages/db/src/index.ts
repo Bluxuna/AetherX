@@ -66,6 +66,9 @@ export type {
 } from "./jobs.js";
 
 /** Process roles created by migration 0002; deployments add LOGIN members. */
-export const DATABASE_ROLES = ["aetherx_api", "aetherx_payment_worker", "aetherx_provider"] as const;
+export const DATABASE_ROLES = ["aetherx_api", "aetherx_payment_worker", "aetherx_provider", "aetherx_record_worker"] as const;
 
 export const persistenceEnabled = false;
+export { hasAgentRequest, listAgentRecords, queueAgentRequest, queueAgentResponse, recordPayload } from "./agent-records.js";
+export type { AgentRecordView, RecordRow } from "./agent-records.js";
+export { startPollingLoop } from "./polling.js";

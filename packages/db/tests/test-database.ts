@@ -10,7 +10,7 @@ import { migrate } from "../src/index.js";
 
 export const TEST_ADMIN_URL = process.env["AETHERX_TEST_DATABASE_URL"];
 
-const GROUPS = { api: "aetherx_api", worker: "aetherx_payment_worker", provider: "aetherx_provider" } as const;
+const GROUPS = { api: "aetherx_api", worker: "aetherx_payment_worker", provider: "aetherx_provider", record: "aetherx_record_worker" } as const;
 export type TestRole = keyof typeof GROUPS;
 
 export interface TestDatabase {

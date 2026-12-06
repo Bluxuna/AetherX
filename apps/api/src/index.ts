@@ -6,3 +6,5 @@ export type { RequestContext } from "./model-requests.js";
 export { createDashboardRoutes } from "./dashboard-routes.js";
 export { createPostgresDashboardStore } from "./dashboard-store.js";
 export type { DashboardStore } from "./dashboard-store.js";
+export { createPostgresRecordChannel } from "./record-channel.js";
+export { createAutomaticReplyRuntime } from "./automatic-replies.js";

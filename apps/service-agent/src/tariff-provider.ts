@@ -7,7 +7,7 @@ import {
   AgentEvent, DefaultRequestHandler, InMemoryTaskStore, JsonRpcTransportHandler, ServerCallContext
 } from "@a2a-js/sdk/server";
 import type { AgentExecutor } from "@a2a-js/sdk/server";
-import { acceptTask, updateTaskState } from "@aetherx/db";
+import { acceptTask, updateTaskState, hasAgentRequest, queueAgentResponse } from "@aetherx/db";
 import type { ProviderTaskState } from "@aetherx/db";
 import {
   canonicalBytes, COMMERCE_EXTENSION, deliverySchema, hashAgreement, MAX_MESSAGE_BYTES, offerSchema,
@@ -132,9 +132,19 @@ export interface TariffProviderOptions {
   /** Runs only after an authenticated ACCEPT of this provider's own quote. */
   contentGenerator: ContentGenerator;
   tasks: ProviderTaskStore;
+  /** Optional isolated record channel. Receives no key; queues only completed durable tasks. */
+  agentRecords?: { request(jobId: string, agreementHash: string): Promise<boolean>; complete(jobId: string): Promise<void> };
   requestTimeoutMs?: number;
   /** Loopback port; 0 (default) picks a free one. A restart reuses the port so the pinned endpoint stays the same. */
   port?: number;
+}
+
+/** Uses a provider-role pool; no RPC or signer enters the service agent. */
+export function createProviderRecordChannel(pool: Pool, providerId: string) {
+  return {
+    request: (jobId: string, agreementHash: string) => hasAgentRequest(pool, providerId, jobId, agreementHash),
+    async complete(jobId: string) { await queueAgentResponse(pool, providerId, jobId); }
+  };
 }
 
 /**
@@ -184,9 +194,15 @@ export async function startTariffProvider(options: TariffProviderOptions) {
     // Only this provider's own quote for these request fields can be accepted (changed terms need a new offer).
     if (!canonicalBytes(quoteFor(tariff, accepted)).equals(canonicalBytes(accepted))) throw new Error("Changed terms require new acceptance");
     if (Date.parse(agreement.deliveryDeadline) <= Date.now()) throw new Error("Delivery deadline passed");
+    if (options.agentRecords && !await options.agentRecords.request(agreement.jobId, agreementHash)) {
+      throw new Error("Finalized request record not received");
+    }
     let task = await tasks.begin(agreement.jobId, agreementHash);
     if (task === "conflict") throw new Error("The job already has a task for another agreement");
-    if (task.state === "COMPLETED" && task.delivery) return task.delivery;
+    if (task.state === "COMPLETED" && task.delivery) {
+      await options.agentRecords?.complete(agreement.jobId);
+      return task.delivery;
+    }
     if (task.state !== "SUBMITTED" && task.state !== "WORKING") throw new Error("The job's task ended without a delivery");
     const request = briefs.get(agreement.jobId);
     if (!request || request.inputHash !== agreement.inputHash) throw new Error("Unknown request: quote again");
@@ -209,6 +225,7 @@ export async function startTariffProvider(options: TariffProviderOptions) {
     }
     const completed = await tasks.move(task, "COMPLETED", delivery);
     if (completed === "stale") throw new Error("Task changed concurrently");
+    await options.agentRecords?.complete(agreement.jobId);
     return delivery;
   }
 

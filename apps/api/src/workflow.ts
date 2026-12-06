@@ -2,15 +2,16 @@ import { createPublicKey, randomBytes, randomUUID } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import {
-  acceptAgreement, authorizeSigning, createJob, getJob, getPolicy, recordDispatch, recordOffer, recordResult,
+  acceptAgreement, appendJobEvent, authorizeSigning, createJob, getJob, getPolicy, recordDispatch, recordOffer, recordResult,
   releaseReservation, reserveBudget, transitionJobState
 } from "@aetherx/db";
 import type { ModelClient, ModelResult } from "@aetherx/llm";
 import {
-  agreementSchema, canonicalBytes, COMMERCE_EXTENSION, parseStrictJson, PROTOCOL_VERSION, requestSchema, signEnvelope, verifyEnvelope
+  agreementSchema, canonicalBytes, COMMERCE_EXTENSION, hashContentInput, parseStrictJson, PROTOCOL_VERSION, requestSchema, signEnvelope, verifyEnvelope
 } from "@aetherx/protocol";
 import type { Agreement, CommerceEnvelope, ProviderRegistry } from "@aetherx/protocol";
 import type { Pool } from "pg";
+import type { JobRecord } from "@aetherx/db";
 import { connectLocalProvider, collectLocalOffers, deliverLocalFixture, fixtureMessage } from "./local-a2a.js";
 import { extractServiceRequest } from "./model-requests.js";
 import type { FixtureSelectionPolicy } from "./offer-selection.js";
@@ -47,6 +48,10 @@ export interface WorkflowConfig {
   maxClarifications: number;
   /** Time allowed for the selected provider's content work. */
   serviceTimeoutMs: number;
+  /** Optional SC-35 channel. Wait for request/completion records without holding database transactions. */
+  records?: { request(jobId: string): Promise<boolean>; response(jobId: string): Promise<boolean> };
+  /** Optional runtime shutdown/lock-loss signal; cannot recall an existing authorization. */
+  signal?: AbortSignal;
 }
 
 export interface ContentJobInput {
@@ -70,6 +75,7 @@ export type WorkflowOutcome = WorkflowMetrics & (
   | { status: "no-offer"; rejected: readonly { providerId: string; reason: string }[] }
   | { status: "refused"; step: "job" | "acceptance" | "reservation" | "dispatch" | "result" | "authorization"; reason: string }
   | { status: "delivery-pending"; reason: string }
+  | { status: "record-pending"; kind: "request" | "response" }
   | { status: "result-rejected"; reason: string }
   | { status: "payable"; intentId: string; providerId: string; agreementHash: string; amount: string; resultHash: string }
 );
@@ -111,6 +117,28 @@ async function policySnapshot(config: WorkflowConfig): Promise<FixtureSelectionP
 }
 
 export async function runContentJob(config: WorkflowConfig, input: ContentJobInput): Promise<WorkflowOutcome> {
+  return coordinateContentJob(config, input);
+}
+
+/**
+ * Consume an already-persisted dashboard goal without rewriting its immutable
+ * request. The caller supplies the trusted deadline, never the browser/model.
+ * Changed-term replacements require their separate exact-approval path.
+ */
+export async function runQueuedContentJob(config: WorkflowConfig, input: { jobId: string; deliveryDeadline: string }): Promise<WorkflowOutcome> {
+  const job = await getJob(config.pool, config.ownerId, input.jobId);
+  const refused = (): WorkflowOutcome => ({
+    timings: {}, extraction: null, status: "refused", step: "job", reason: "queued-goal-not-allowed"
+  });
+  if (!job || job.policyId !== config.policyId || job.state !== "REQUESTED" ||
+    Object.keys(job.request).length !== 2 || typeof job.request["brief"] !== "string" || typeof job.request["productId"] !== "string") return refused();
+  return coordinateContentJob(config, {
+    jobId: job.id, productId: job.request["productId"], goal: job.request["brief"],
+    deliveryDeadline: input.deliveryDeadline, clarificationsUsed: 0
+  }, job);
+}
+
+async function coordinateContentJob(config: WorkflowConfig, input: ContentJobInput, queuedJob?: JobRecord): Promise<WorkflowOutcome> {
   if (!Number.isInteger(config.maxClarifications) || config.maxClarifications < 0 || config.maxClarifications > 3) {
     throw new RangeError("maxClarifications must be 0..3");
   }
@@ -138,12 +166,13 @@ export async function runContentJob(config: WorkflowConfig, input: ContentJobInp
   if (!request) throw new Error("A ready extraction carries a request");
 
   // 2. The durable job, under the user's own policy.
-  const created = await time("db.createJob", () => createJob(config.pool, {
+  const created = queuedJob ? { status: "already-created" as const, policyRevision: queuedJob.policyRevision } : await time("db.createJob", () => createJob(config.pool, {
     ownerId: config.ownerId, jobId: input.jobId, policyId: config.policyId, request: { ...request }
   }));
   if (created.status === "refused") return { ...base(), status: "refused", step: "job", reason: created.reason };
   const quoting = await time("db.quoting", () => transitionJobState(config.pool, {
-    jobId: input.jobId, ownerId: config.ownerId, from: "REQUESTED", to: "QUOTING"
+    jobId: input.jobId, ownerId: config.ownerId, from: "REQUESTED", to: "QUOTING",
+    ...(queuedJob ? { expectedRevision: queuedJob.revision } : {})
   }));
   if (quoting === null) return { ...base(), status: "refused", step: "job", reason: "job-changed" };
 
@@ -178,6 +207,9 @@ export async function runContentJob(config: WorkflowConfig, input: ContentJobInp
     providerId: acceptance.agreement.providerId, amount: acceptance.agreement.payment.amount
   }));
   if (accepted.status === "refused") return { ...base(), status: "refused", step: "acceptance", reason: accepted.reason };
+  await appendJobEvent(config.pool, input.jobId, "OFFER_SELECTED", {
+    providerId: acceptance.agreement.providerId, reason: "Cheapest eligible signed offer from configured providers"
+  });
   const reserved = await time("db.reserve", () => reserveBudget(config.pool, config.ownerId, input.jobId));
   if (reserved.status === "refused") {
     await releaseOrCancel(config, input.jobId);
@@ -201,10 +233,25 @@ export async function resumeContentJob(config: WorkflowConfig, jobId: string): P
   const base = (): WorkflowMetrics => ({ timings, extraction: null });
   const job = await getJob(config.pool, config.ownerId, jobId);
   if (!job || !job.agreementBytes || !job.agreementHash) return { ...base(), status: "refused", step: "dispatch", reason: "job-missing" };
+  if (job.state === "RESULT_VALIDATED" && config.records) {
+    const agreement = agreementSchema.parse(parseStrictJson(job.agreementBytes.toString("utf8")));
+    return authorizeAfterRecords(config, jobId, agreement, job.agreementHash, "", base, time);
+  }
   if (job.state !== "WORKING") return { ...base(), status: "refused", step: "dispatch", reason: `job-${job.state.toLowerCase()}` };
   const agreement = agreementSchema.parse(parseStrictJson(job.agreementBytes.toString("utf8")));
   const agreementHash = job.agreementHash;
-  const request = requestSchema.parse(job.request);
+  if (job.request["productId"] !== agreement.productId || typeof job.request["brief"] !== "string" ||
+    hashContentInput({ serviceId: agreement.serviceId, productId: agreement.productId,
+      brief: job.request["brief"], outputSchemaVersion: agreement.outputSchemaVersion }) !== agreement.inputHash) {
+    return { ...base(), status: "refused", step: "dispatch", reason: "request-binding-mismatch" };
+  }
+  // Dashboard goals keep only their immutable brief/product. Reconstruct the
+  // agreed transport context from the accepted agreement, not a new extraction.
+  const request = requestSchema.parse({
+    jobId: agreement.jobId, buyerId: agreement.buyerId, serviceId: agreement.serviceId,
+    productId: agreement.productId, brief: job.request["brief"], inputHash: agreement.inputHash,
+    outputSchemaVersion: agreement.outputSchemaVersion, deliveryDeadline: agreement.deliveryDeadline
+  });
   const provider = config.providers.find((p) => p.providerId === agreement.providerId);
   if (!provider) return { ...base(), status: "refused", step: "dispatch", reason: "provider-not-configured" };
   return dispatchAndSettle(config, jobId, agreement, agreementHash, async (timeoutMs) => {
@@ -220,6 +267,9 @@ async function dispatchAndSettle(
   send: (timeoutMs: number) => Promise<CommerceEnvelope & { kind: "DELIVER" }>,
   base: () => WorkflowMetrics, time: ReturnType<typeof timer>
 ): Promise<WorkflowOutcome> {
+  if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
+  if (config.records && !await config.records.request(jobId)) return { ...base(), status: "record-pending", kind: "request" };
+  if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
   // 5. The dispatch record binds the job to its accepted provider and agreement; the call runs with no transaction open.
   const dispatch = await time("db.dispatch", () => recordDispatch(config.pool, { ownerId: config.ownerId, jobId }));
   if (dispatch.status === "refused") return { ...base(), status: "refused", step: "dispatch", reason: dispatch.reason };
@@ -236,6 +286,7 @@ async function dispatchAndSettle(
     return { ...base(), status: "delivery-pending", reason: "provider-failed-or-timed-out" };
   }
 
+  if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
   // 6. Independent validation before the job can become payable (S4-06/S4-07).
   const validation = await time("validation", async () => validateDelivery(delivered, agreement));
   const recorded = await time("db.result", () => recordResult(config.pool, {
@@ -251,12 +302,23 @@ async function dispatchAndSettle(
   if (recorded.status === "refused") return { ...base(), status: "refused", step: "result", reason: recorded.reason };
   if (recorded.status === "existing" && recorded.outcome === "REJECTED") return { ...base(), status: "result-rejected", reason: "already-rejected" };
 
+  return authorizeAfterRecords(config, jobId, agreement, agreementHash,
+    recorded.status === "validated" ? recorded.resultHash : "", base, time);
+}
+
+async function authorizeAfterRecords(
+  config: WorkflowConfig, jobId: string, agreement: Agreement, agreementHash: string, resultHash: string,
+  base: () => WorkflowMetrics, time: ReturnType<typeof timer>
+): Promise<WorkflowOutcome> {
+  if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
+  if (config.records && !await config.records.response(jobId)) return { ...base(), status: "record-pending", kind: "response" };
+  if (config.signal?.aborted) return { ...base(), status: "delivery-pending", reason: "coordinator-stopped" };
   // 7. The durable signing authorization (S2-09); the payment worker settles from here.
   const authorized = await time("db.authorize", () => authorizeSigning(config.pool, config.ownerId, jobId));
   if (authorized.status === "refused") return { ...base(), status: "refused", step: "authorization", reason: authorized.reason };
   return {
     ...base(), status: "payable", intentId: authorized.intentId, providerId: agreement.providerId, agreementHash,
-    amount: agreement.payment.amount, resultHash: recorded.status === "validated" ? recorded.resultHash : ""
+    amount: agreement.payment.amount, resultHash
   };
 }
 

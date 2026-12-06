@@ -1,0 +1,17 @@
+{
+  "name": "@aetherx/agent-record-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aetherx/db": "workspace:*",
+    "@aetherx/protocol": "workspace:*",
+    "@aetherx/solana": "workspace:*",
+    "@solana/kit": "8.6.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@solana-program/memo": "0.16.0",
+    "@types/pg": "8.23.1"
+  }
+}

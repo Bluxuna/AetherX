@@ -54,7 +54,7 @@ test("allowed purchase shows two offers, persisted timeline, safely rendered res
   await expect(page.getByTestId("agent-provider-a")).toContainText("Selected");
   await expect(page.getByTestId("agent-provider-b")).toContainText("Not selected");
   await page.getByRole("button", { name: "Step 4: Choose a specialist" }).click();
-  await expect(page.locator(".story-caption")).toContainText("Cheapest of two configured eligible fixture offers");
+  await expect(page.locator(".story-caption")).toContainText("Cheapest eligible signed offer from configured providers");
   await page.getByRole("button", { name: "Show latest", exact: true }).click();
   await expect(page.locator('.generated[lang="en"]')).toContainText("<img src=x onerror=alert('unsafe')>");
   expect(await page.locator(".generated img, .generated script").count()).toBe(0);
@@ -62,6 +62,89 @@ test("allowed purchase shows two offers, persisted timeline, safely rendered res
   expect(await page.getByRole("link", { name: /Explorer/ }).count()).toBe(0);
   await expect(page.getByText("Payment is already authorized.", { exact: false })).toBeVisible();
   await expect(page.getByLabel("Budget accounting")).toContainText("2.5 test tokens");
+  await expect(page.getByTestId("record-request")).toContainText("Simulated · finalized");
+  await expect(page.getByTestId("record-response")).toContainText("Simulated · finalized");
+  expect(await page.locator(".transaction-link img").count()).toBe(0);
+});
+
+test("task deep link restores persisted records after reload without executing again", async ({ page }) => {
+  await signIn(page);
+  await goal(page, "Blue mug with a shareable task link");
+  const jobId = await page.getByTestId("guided-job").getAttribute("data-job-id");
+  await expect(page.getByRole("link", { name: "Link to this task" })).toHaveAttribute("href", `#task=${jobId}`);
+  await page.reload();
+  await expect(page.getByTestId("guided-job")).toHaveAttribute("data-job-id", jobId!);
+  await expect(page.getByTestId("record-response")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`#task=${jobId}$`));
+});
+
+test("dashboard task automatically receives Agent B's answer and linked transaction in the same preview database", async ({ page }) => {
+  await signIn(page);
+  let taskPosts = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/jobs") taskPosts += 1;
+  });
+  await goal(page, "A red handmade mug for the automatic dashboard reply");
+  const jobId = await page.getByTestId("guided-job").getAttribute("data-job-id");
+  await expect(page.getByTestId("waiting-agent-b")).toBeVisible();
+  await expect(page.getByTestId("record-request")).toContainText("Agent A");
+  await expect(page.getByTestId("agent-b-answer")).toContainText("A red handmade mug");
+  await expect(page.getByTestId("record-response")).toContainText("Simulated · finalized");
+  await expect(page.getByTestId("job-state")).toHaveText("PAYMENT_FINALIZED");
+  const job = await (await page.request.get(`/jobs/${jobId}`)).json() as {
+    agentRecords: Array<{ record: { kind: string; requestSignature?: string }; signature: string }>;
+  };
+  const request = job.agentRecords.find((view) => view.record.kind === "request")!;
+  const response = job.agentRecords.find((view) => view.record.kind === "response")!;
+  expect(response.record.requestSignature).toBe(request.signature);
+  await expect(page.getByTestId("record-response-signature")).toContainText(response.signature);
+  expect(await page.getByRole("link", { name: /Explorer/ }).count()).toBe(0);
+  await page.reload();
+  await expect(page.getByTestId("guided-job")).toHaveAttribute("data-job-id", jobId!);
+  await expect(page.getByTestId("agent-b-answer")).toContainText("A red handmade mug");
+  expect(taskPosts).toBe(1);
+});
+
+test("automatic answer comes from the provider explicitly allowed by the user's new policy", async ({ page }) => {
+  await signIn(page);
+  await page.getByLabel("Choose a spending limit", { exact: true }).selectOption("");
+  await page.getByLabel("provider-b", { exact: true }).check();
+  await page.getByRole("button", { name: "Save new policy" }).click();
+  await expect(page.getByRole("button", { name: "Stop future spending" })).toBeVisible();
+  await goal(page, "A green ceramic mug from the second specialist");
+  await expect(page.getByTestId("agent-b-answer")).toContainText("green ceramic mug");
+  await expect(page.getByTestId("record-response")).toContainText("provider-b");
+  await expect(page.getByTestId("job-state")).toHaveText("PAYMENT_FINALIZED");
+  await expect(page.locator(".payment-panel")).toContainText("3 test tokens");
+});
+
+test("synthetic live-presentation fixture generates matching Devnet links and local QR images", async ({ page }) => {
+  // UI-branch coverage only: intercepted metadata does not make this a live run.
+  // All records remain synthetic, and no Explorer request is opened.
+  await page.route("**/dashboard", async (route) => {
+    const response = await route.fetch();
+    const metadata = await response.json() as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...metadata, executionMode: "live" } });
+  });
+  await signIn(page);
+  await goal(page, "Blue mug for transaction link branch coverage");
+  await expect(page.getByTestId("job-state")).toHaveText("PAYMENT_FINALIZED");
+  const jobId = await page.getByTestId("guided-job").getAttribute("data-job-id");
+  const job = await (await page.request.get(`/jobs/${jobId}`)).json() as {
+    agentRecords: Array<{ record: { kind: string }; signature: string }>;
+    receipts: Array<{ signature: string }>;
+  };
+  for (const view of job.agentRecords) {
+    const panel = page.getByTestId(`record-${view.record.kind}`);
+    const url = `https://explorer.solana.com/tx/${view.signature}?cluster=devnet`;
+    await expect(panel.getByRole("link", { name: `View ${view.record.kind} transaction on Devnet Explorer`, exact: true })).toHaveAttribute("href", url);
+    await panel.getByText("Signature and QR code", { exact: true }).click();
+    const image = panel.getByRole("img", { name: `View ${view.record.kind} transaction on Devnet Explorer QR code` });
+    await expect(image).toHaveAttribute("src", /^data:image\/png;base64,/);
+    await expect(image.locator("..")).toHaveAttribute("href", url);
+  }
+  await expect(page.locator(".payment-panel").getByRole("link", { name: "View finalized receipt on Devnet Explorer", exact: true }))
+    .toHaveAttribute("href", `https://explorer.solana.com/tx/${job.receipts[0]!.signature}?cluster=devnet`);
 });
 
 test("changed price remains blocked until explicit approval creates a distinct job", async ({ page }) => {
@@ -238,6 +321,7 @@ test("reduced motion disables automatic playback and animated messages", async (
   await expect(page.getByTestId("story-sentence")).toHaveText("You asked for Georgian and English product content.");
   await expect(page.getByRole("button", { name: "Play story", exact: true })).toBeVisible();
   expect(await page.locator(".message-packet").count()).toBe(0);
+  await expect(page.getByRole("button", { name: "Step 5: Check the result" })).toBeEnabled();
   await page.getByRole("button", { name: "Step 5: Check the result" }).click();
   await expect(page.getByRole("heading", { name: "Your content", exact: true })).toBeVisible();
 });

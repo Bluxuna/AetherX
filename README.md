@@ -161,19 +161,21 @@ Use Node.js `24.14.0`, pnpm `8.15.0`, and an administrator URL for a disposable
 local PostgreSQL server only. Never point the fixture at a server holding real
 data. Do not pass model or payment environment settings.
 
-Create a private, git-ignored `.env.dashboard` in the repository root containing
-only these fixture settings (already created on the current local workspace):
+The dashboard now shares the automatic reply fixture's private, git-ignored
+`.env.agent-reply` in the repository root (already created in this workspace):
 
 ```dotenv
-AETHERX_S5_FIXTURE=1
+AETHERX_AGENT_REPLY_FIXTURE=1
 AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres
 ```
 
-Restrict that file to your user. The command explicitly loads it through Node;
-it never loads `.env.api`, `.env.service-agent` or payment configuration.
+Restrict that file to your user. The command explicitly enables the S5 fixture
+and loads this file through Node; it never loads `.env.api`, `.env.service-agent`
+or payment configuration. The older `.env.dashboard` is left unchanged and is
+not used by the updated plain command.
 
 ```sh
-chmod 600 .env.dashboard
+chmod 600 .env.agent-reply
 pnpm install --frozen-lockfile
 pnpm dashboard:fixture
 ```
@@ -189,6 +191,15 @@ Open `http://127.0.0.1:4105/`. The fixture-only access credential is
 `offline-dashboard-credential`; it is not a deployment credential. Select
 `fixture-policy` or create a policy, then enter a goal and explicitly authorize
 it. Ctrl+C stops the launcher and drops its test database and temporary roles.
+
+Ordinary tasks now run through the automatic A2A/record runtime in this same
+database. Watch **Agent A · task request**, then **Agent B · automatic answer
+after completion**. The answer text, synthetic signature and original-request
+signature link update from persisted events; a separate simulated payment
+follows validation. These remain explicitly synthetic, with no real Explorer
+links or transaction QR codes. Records remain available across browser reloads
+while this preview is running. `pnpm agent:reply:fixture` remains a separate
+terminal smoke test and does not populate this dashboard.
 
 The dashboard now opens as a guided visual story:
 
@@ -244,6 +255,48 @@ secrets and no Devnet contact. Production API, provider and payment-worker entry
 points remain disabled; no full-stack production launcher is enabled.
 
 ## Tech stack
+
+### Agent request/completion records (SC-35)
+
+An optional local implementation now binds the selected provider's request and
+completed result to two separate Solana Devnet memo-only transactions. Records
+contain identifiers/hashes only; A2A carries the actual request/result. The
+provider's completion record is created after durable work, not merely receipt
+of a request. Validation and the service-payment transaction remain separate.
+
+The dashboard shows the two agent identities, exact record states and a task
+deep link. Real signatures get Devnet Explorer links and locally generated QR
+codes; the offline fixture shows synthetic records without real links or QR
+codes. Replay does not create another record or payment.
+
+`apps/agent-record-worker` is a separate disabled-startup signing boundary with
+dedicated record identities and fee allowances. It never loads the payment key.
+No record wallet was provisioned and no new Devnet record was sent. Live runtime
+integration/provisioning requires separate approval; the existing live demo is
+unchanged. [Implementation and handoff](knowledgebase/agent-record-evidence.md).
+
+**Automatic A → B → A replies:** the configured local runtime now watches A's
+verified finalized request, automatically runs B's accepted task, and publishes
+B's linked completion record after work. No manual per-job worker call is needed.
+Unknown or unauthorized requests cannot trigger B; restart reuses recorded work.
+
+Try the complete offline example with a disposable loopback PostgreSQL:
+
+```sh
+AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres pnpm agent:reply:fixture
+```
+
+The plain `pnpm agent:reply:fixture` command now explicitly loads the private,
+git-ignored `.env.agent-reply` file if present. This workspace's file points to
+the existing disposable PostgreSQL on port `55432` and has mode `0600`; it does
+not modify or load `.env.dashboard`. On another machine, create that file with
+`AETHERX_TEST_DATABASE_URL` set to its disposable loopback PostgreSQL URL.
+Shell settings take precedence. Never use a database server holding real data.
+
+The command prints two **synthetic** finalized signatures and their link, then
+cleans up. It uses fake model/RPC answers and ephemeral in-memory identities;
+no live model call, real Devnet send or payment occurs. Live provisioning and
+full-stack startup remain separately approved.
 
 | Area | Choice |
 | --- | --- |

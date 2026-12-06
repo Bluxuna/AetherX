@@ -10,6 +10,7 @@ import type { SessionRecord } from "../src/sessions.js";
 const credential = "local-dashboard-test-credential";
 const metadata: DashboardMetadata = { network: "devnet", executionMode: "offline", coordinatorAvailable: false, providers: [] };
 const job: JobView = {
+  agentRecords: [],
   id: "job-1", policyId: "policy-1", policyRevision: 1, revision: 1, state: "REQUESTED", providerId: null,
   agreementHash: null, amount: null, createdAt: "2026-12-06T00:00:00Z", updatedAt: "2026-12-06T00:00:00Z",
   brief: "Mug", productId: "mug", agreement: null, offers: [], result: null, receipts: [], reservation: null,

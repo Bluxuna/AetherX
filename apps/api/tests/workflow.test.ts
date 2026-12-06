@@ -8,7 +8,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createPolicy, getJob, listJobEvents } from "@aetherx/db";
+import { createJob, createPolicy, getJob, listJobEvents } from "@aetherx/db";
 import { createAzureModelClient, ModelClientError } from "@aetherx/llm";
 import { COMMERCE_EXTENSION, createProviderRegistry, hashAgreement, hashContentInput, PROTOCOL_VERSION, signEnvelope } from "@aetherx/protocol";
 import type { Agreement } from "@aetherx/protocol";
@@ -20,7 +20,7 @@ import type { TestDatabase } from "../../../packages/db/tests/test-database.js";
 import { createProviderContentGenerator } from "../../service-agent/src/model-content.js";
 import { createPostgresTaskStore, startTariffProvider } from "../../service-agent/src/tariff-provider.js";
 import { collectLocalOffers, deliverLocalFixture } from "../src/local-a2a.js";
-import { resumeContentJob, runContentJob } from "../src/workflow.js";
+import { resumeContentJob, runContentJob, runQueuedContentJob } from "../src/workflow.js";
 import type { WorkflowConfig } from "../src/workflow.js";
 
 const GOOD = { productId: "ceramic-mug", ka: "ხელნაკეთი კერამიკული ფინჯანი, 300 მლ, ლურჯი ჭიქურით.", en: "A handmade 300 ml ceramic mug with a blue glaze." };
@@ -133,6 +133,34 @@ describe.skipIf(!TEST_ADMIN_URL)("S4 coordinator workflow (actual database, loop
     await db?.drop();
   });
 
+  it("executes a queued dashboard brief without rewriting its immutable request", async () => {
+    const s = await setup();
+    const request = { productId: s.input.productId, brief: s.input.goal };
+    try {
+      await createJob(s.config.pool, { ownerId: s.config.ownerId, policyId: s.config.policyId, jobId: s.input.jobId, request });
+      const outcome = await runQueuedContentJob(s.config, { jobId: s.input.jobId, deliveryDeadline: s.input.deliveryDeadline });
+      expect(outcome).toMatchObject({ status: "payable", providerId: "provider-a" });
+      expect((await getJob(s.config.pool, s.config.ownerId, s.input.jobId))?.request).toEqual(request);
+      expect(s.extraction.fetch).toHaveBeenCalledTimes(1);
+      expect(s.contentA.fetch).toHaveBeenCalledTimes(1);
+    } finally { s.close(); }
+  });
+
+  it("rejects another owner's queued goal and changed-term replacements before model calls", async () => {
+    const s = await setup();
+    try {
+      await createJob(s.config.pool, { ownerId: s.config.ownerId, policyId: s.config.policyId, jobId: s.input.jobId,
+        request: { brief: s.input.goal, productId: s.input.productId, approval: { offerHash: "a".repeat(64) } } });
+      expect(await runQueuedContentJob({ ...s.config, ownerId: "other-user" }, {
+        jobId: s.input.jobId, deliveryDeadline: s.input.deliveryDeadline
+      })).toMatchObject({ status: "refused", reason: "queued-goal-not-allowed" });
+      expect(await runQueuedContentJob(s.config, {
+        jobId: s.input.jobId, deliveryDeadline: s.input.deliveryDeadline
+      })).toMatchObject({ status: "refused", reason: "queued-goal-not-allowed" });
+      expect(s.extraction.fetch).not.toHaveBeenCalled();
+    } finally { s.close(); }
+  });
+
   it("takes a goal to a durable signing authorization; only the cheaper selected provider generates content", async () => {
     const s = await setup();
     try {
@@ -155,6 +183,41 @@ describe.skipIf(!TEST_ADMIN_URL)("S4 coordinator workflow (actual database, loop
     } finally {
       s.close();
     }
+  });
+  it("waits for the request record before provider generation, then waits for completion before payment authorization", async () => {
+    const s = await setup();
+    const request = vi.fn(async () => false);
+    const response = vi.fn(async () => false);
+    const config = { ...s.config, records: { request, response } };
+    try {
+      expect(await runContentJob(config, s.input)).toMatchObject({ status: "record-pending", kind: "request" });
+      expect(s.contentA.fetch).not.toHaveBeenCalled();
+      expect(await money(s.input.jobId)).toMatchObject({ state: "WORKING", reservation: "RESERVED", intents: 0, tasks: 0 });
+      request.mockResolvedValue(true);
+      expect(await resumeContentJob(config, s.input.jobId)).toMatchObject({ status: "record-pending", kind: "response" });
+      expect(s.contentA.fetch).toHaveBeenCalledTimes(1);
+      expect(await money(s.input.jobId)).toMatchObject({ state: "RESULT_VALIDATED", reservation: "RESERVED", intents: 0, tasks: 1 });
+      response.mockResolvedValue(true);
+      expect(await resumeContentJob(config, s.input.jobId)).toMatchObject({ status: "payable" });
+      expect(s.contentA.fetch).toHaveBeenCalledTimes(1);
+      expect(s.extraction.fetch).toHaveBeenCalledTimes(1);
+      expect(await money(s.input.jobId)).toMatchObject({ state: "PAYMENT_PENDING", reservation: "RESERVED", intents: 1 });
+    } finally { s.close(); }
+  });
+  it("stops authorization on runtime shutdown and resumes without repeating provider work", async () => {
+    const s = await setup();
+    const abort = new AbortController();
+    const config = { ...s.config, signal: abort.signal, records: {
+      request: async () => true,
+      response: async () => { abort.abort(); return true; }
+    } };
+    try {
+      expect(await runContentJob(config, s.input)).toMatchObject({ status: "delivery-pending", reason: "coordinator-stopped" });
+      expect(await money(s.input.jobId)).toMatchObject({ state: "RESULT_VALIDATED", intents: 0 });
+      expect(await resumeContentJob({ ...config, signal: new AbortController().signal,
+        records: { request: async () => true, response: async () => true } }, s.input.jobId)).toMatchObject({ status: "payable" });
+      expect(s.contentA.fetch).toHaveBeenCalledTimes(1);
+    } finally { s.close(); }
   });
 
   it("asks one bounded clarification, then stops; unsupported work stops; neither creates a job or contacts a provider", async () => {

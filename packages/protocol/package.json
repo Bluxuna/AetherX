@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
-    "./dashboard": "./dist/dashboard.js"
+    "./dashboard": "./dist/dashboard.js",
+    "./agent-records": "./dist/agent-records.js"
   },
   "types": "./dist/index.d.ts",
   "dependencies": {

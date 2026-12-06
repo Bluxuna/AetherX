@@ -17,6 +17,8 @@
 - Keep payment keys out of API, provider, web, model inputs, logs, fixtures, and version control.
 - Use canonical base-unit strings and `bigint` for money, never floating-point amounts.
 - Keep provider task completion, result validation, and finalized payment separate.
+- SC-35 adds optional hash-only request/completion records. `apps/agent-record-worker` is an isolated, memo-only, disabled-startup signer boundary with dedicated identities, never the payment key. Providers/API only queue records. Unknown record signatures and their separate fee reservations are not reset or replaced automatically. Live record operation and key provisioning require separate approval.
+- SC-36 adds explicit-start automatic record/reply loops. Only finalized, owner/policy/provider-bound accepted requests may trigger work. Keep the coordinator's advisory-lock pool separate from its workflow pool, honor shutdown signals, and preserve durable attempt caps. `pnpm agent:reply:fixture` is offline only; runtime availability does not approve live startup.
 - Do not release unknown-payment reservations or create replacement signatures without conclusive non-execution and fresh authorization.
 
 ## Workspace and commands
@@ -40,6 +42,9 @@
 - `AETHERX_MCP_DATABASE_URL=<URL> node apps/mcp-server/dist/main.js` (after build): SC-31 read-only MCP server on stdio (five tools; read-only PostgreSQL transactions; no keys, no network port).
 - `node apps/api/local-a2a-demo.mjs <scenario>` (after build): SC-05-approved local fixture launcher; two separate loopback A2A providers. No model, database, payment, or production startup. Never expose the fixture providers publicly.
 - `pnpm dashboard:fixture`: SC-32/SC-33-approved loopback dashboard at `127.0.0.1:4105` (originally branch-local SC-29/SC-30); explicitly loads the private, ignored root `.env.dashboard` containing only fixture opt-in and a throwaway local administrator URL. PostgreSQL must already be running. Fresh test database and synthetic offers/results/chain receipts only; no model, RPC, payment key or transaction. Never expose publicly or pass model/payment environment settings. Ctrl+C drops its temporary database/roles. Do not load this file during ordinary tests or real app startup.
+- `AETHERX_TEST_DATABASE_URL=<disposable loopback administrator URL> pnpm agent:reply:fixture`: SC-36 automatic A → B → A offline example. Fresh database, ephemeral in-memory identities, two loopback A2A provider servers, fake model/RPC, two synthetic completion-linked records; stops and drops its test database/roles. No private env/key loading, Devnet contact or payment. Product modules must never import `apps/agent-record-worker/tests/automatic-*.ts`.
+- The plain `pnpm agent:reply:fixture` launcher now explicitly loads only the optional private, ignored `.env.agent-reply` fixture file (mode `0600`). It contains fixture opt-in and a disposable loopback administrator URL; never load model/payment/key env files or load this fixture file during ordinary tests or real startup. Inherited shell values take precedence. The earlier no-private-env-loading statement excludes this approved fixture-only follow-up.
+- SC-37 updates plain `pnpm dashboard:fixture` to explicitly set the S5 fixture opt-in and load `.env.agent-reply` as well; the older `.env.dashboard` loading statement is historical. Normal dashboard goals share one preview database with automatic loopback A2A request/completion workers. Legacy changed-term/failure scenarios stay synthetic and separate. A queued goal's immutable brief is never rewritten. No live model/RPC/payment or key-file loading is included.
 - `pnpm --filter @aetherx/spike-a2a spike`: run the isolated S0-06 A2A spike (SC-07; loopback only, after `pnpm build`).
 - `pnpm --filter @aetherx/spike-devnet spike` / `spike:local`: S0-08 Devnet test-token transfer spike, or its rehearsal on a local `solana-test-validator` (SC-07; Devnet/test funds only; keys in the git-ignored `spikes/devnet/.env`, never committed).
 
@@ -48,6 +53,7 @@
 - `apps/api`, `apps/service-agent`: Giorgi's coordinator and provider runtime boundaries.
 - `packages/protocol`, `packages/domain`, `packages/llm`: Giorgi's contracts, state rules, and future model adapter.
 - `apps/web`, `apps/payment-worker`, `apps/mcp-server` (SC-31), `infra`, bootstrap scripts, CI: Nini's areas.
+- `apps/agent-record-worker` (SC-35): Nini's isolated record-signing boundary; `packages/db/migrations/0018_agent_records.sql` adds its role and separate fee accounting. No key-file/environment loader or live launcher exists. Public record pins are provisioned only with separate approval. `@aetherx/protocol/agent-records` is browser-safe.
 - `packages/db`, `packages/solana`: shared areas with module ownership in the backlog.
 - `packages/config`: Nini's per-process runtime configuration. Add a variable there (with its process profile) and to `.env.example` together; tests enforce that they match.
 - Put offline fixtures in `packages/test-support`; never add actual credentials or signed payment bytes.

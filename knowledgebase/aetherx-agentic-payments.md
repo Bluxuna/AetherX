@@ -94,6 +94,18 @@ Solana provides the settlement component of the workflow:
 
 Full prompts, product briefs, negotiations, and results remain off-chain. Solana is not used to store every conversation message.
 
+### Approved extension: request and completion records (SC-35)
+
+After selecting a provider and accepting an agreement, the coordinator may publish a hash-only Devnet request record before dispatch. After finishing its durable task, the provider may publish a separate completion record containing the result hash and the original request signature. Dedicated agent record identities sign memo-only transactions through an isolated narrow signer; the payment key is never reused.
+
+The dashboard associates both records with the task, identifies their signers, and displays exact statuses, Devnet Explorer links and locally generated QR codes for real signatures. Synthetic records are explicitly labeled and have no real transaction links or QR codes. Each task has an authenticated deep link.
+
+A record proves a binding to bytes, not delivery, semantic quality or payment. Full task and result data still travel through A2A off-chain. Independent result validation and service settlement remain separate. The optional record path waits for a finalized request before work and a finalized, matching completion plus an accepted result before payment authorization. Local implementation is not live verification; record-key provisioning and every Devnet run require separate approval.
+
+Under SC-36, an explicit-start local runtime now automatically processes this path: A's verified finalized request triggers B's already-accepted task, and B's dedicated record worker automatically returns a linked completion transaction after work. Unknown or unauthorized requests do not trigger B. The runnable offline fixture uses synthetic model/RPC responses; live provisioning and execution are not verified. This is not arbitrary public transaction ingestion.
+
+Under SC-37, ordinary tasks submitted in the local dashboard now use this automatic workflow in the same running preview database. The UI shows the request, waiting state, provider's synthetic answer and linked completion signature, followed by separate simulated settlement. The immutable user brief is retained; both records remain accessible across browser reloads. Production/live integration and gate acceptance remain unverified.
+
 For the MVP, the job-to-transaction association may remain in the application database. An on-chain agreement reference or hash can be added only if implemented and useful; it must not be claimed as an existing feature.
 
 The application must demonstrate more than wallet connection or a standalone payment button: the payment must result from the agent's accepted, permission-checked service agreement.
