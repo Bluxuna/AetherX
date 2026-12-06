@@ -4,7 +4,8 @@
     "composite": false,
     "declaration": false,
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    "jsx": "react-jsx"
   },
-  "include": ["packages/*/tests/**/*.ts", "apps/*/tests/**/*.ts", "infra/**/*.ts", "vitest.config.ts"]
+  "include": ["packages/*/tests/**/*.ts", "apps/*/tests/**/*.ts", "apps/web/e2e/**/*.ts", "apps/web/vite.config.ts", "playwright.config.ts", "infra/**/*.ts", "vitest.config.ts"]
 }

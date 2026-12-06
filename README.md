@@ -31,7 +31,8 @@ database rules.
 | A persisted job settled by the payment worker (S3-12) | [Explorer](https://explorer.solana.com/tx/48byPJWWCThcbU7MgD7P91kP37Ycxs7FyXzv1ST6RSK6ucsbLzMCNMpuUrWVK6kuF3XT8F4cK33J2VEHU2EffPpN?cluster=devnet) |
 | Bilingual evaluation: 20 realistic briefs (9 in Georgian) plus malformed, ambiguous, unsupported, and prompt-injection cases, with measured latency and tokens | [S4-10/S4-11](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation) |
 | Vague goals now get a clarification question, re-checked live on the same 28 fixtures | [S4-03 fix](knowledgebase/ai-evidence.md#s4-03-fix--content-intentv2-sc-31-2026-12-06t0808z) |
-| 1157 automated tests: protocol, PostgreSQL rules, A2A transport, payment worker crash/retry boundaries, MCP and AP2; CI runs them against a pinned PostgreSQL | `pnpm check` |
+| Historical S4 check: 1157 automated tests for protocol, PostgreSQL rules, A2A transport, payment worker crash/retry boundaries, MCP and AP2 | `pnpm check`; current merge verification is in [dashboard evidence](knowledgebase/dashboard-evidence.md) |
+| Guided dashboard with authenticated HTTP/SSE, explicit approvals and synthetic execution; sixteen browser checks in the original S5 verification | [S5 evidence](knowledgebase/dashboard-evidence.md); not a live dashboard payment |
 
 ## Architecture
 
@@ -57,6 +58,7 @@ flowchart LR
 | Protocol (`packages/protocol`) | Strict schemas, RFC 8785 canonical JSON, Ed25519 signatures, agreement hashes | No |
 | Solana (`packages/solana`) | Devnet-only network and account checks, narrow `transferChecked` + memo construction, receipt parsing | No |
 | MCP server (`apps/mcp-server`) | Read-only MCP tools for an assistant: jobs, budgets, Devnet receipts, AP2-shaped mandates; stdio only | No: read-only PostgreSQL transactions, no keys |
+| Dashboard (`apps/web`, embeddable API routes) | Authenticated policy controls, persisted timeline, explicit changed-terms approvals, validated results and verified receipts | No keys, model calls, RPC or signing; live runtime integration remains pending |
 
 ### AI's role
 
@@ -92,7 +94,7 @@ timeouts, and failed validation never reach payment.
 | Azure `DeepSeek-V4-Pro` calls (evaluation and live runs) | Product briefs are synthetic demo data |
 | Solana Devnet transfers of a test-token mint we created | Test tokens are not USDC or real value |
 | A2A 1.0 over HTTP between separate provider servers | Providers run on local loopback ports, not on public hosts |
-| PostgreSQL with per-process roles and triggers | The web dashboard (S5) is not built; the demo is a terminal command |
+| PostgreSQL with per-process roles and triggers | The dashboard is implemented locally, but its execution fixture is synthetic and not connected to the live S4 runtime |
 | Ed25519 signatures, canonical agreement hashes, receipt verification | AP2 is simulated: AP2-shaped Intent/Cart/Payment mandates built from our records, not AP2 on the wire |
 | A read-only MCP server (stdio), tested with an MCP client | No callbacks or refunds |
 
@@ -124,7 +126,7 @@ node scripts/live-demo.mjs changed-terms  # changed price or recipient refused b
 ```
 
 **Live mode** makes 2 model calls and sends one real 0.5-test-token Devnet
-transfer:
+transfer. Every live run requires separate approval:
 
 ```sh
 AETHERX_MODEL_ENV_FILE=$PWD/.env \
@@ -148,6 +150,99 @@ AETHERX_MCP_DATABASE_URL="$AETHERX_DEMO_DATABASE_URL" node apps/mcp-server/dist/
 Its tools are `list_jobs`, `get_job`, `get_receipts`, `get_budget`, and
 `get_ap2_mandates`. None of them can create, sign, or pay.
 
+## Run the S5 offline dashboard
+
+The React/Vite dashboard and authenticated PostgreSQL HTTP/SSE integration now
+exist. This launcher uses a **fresh throwaway database and synthetic provider,
+model and chain evidence**. It makes no model/RPC calls, loads no payment keys
+and sends no transactions. Never expose it publicly.
+
+Use Node.js `24.14.0`, pnpm `8.15.0`, and an administrator URL for a disposable
+local PostgreSQL server only. Never point the fixture at a server holding real
+data. Do not pass model or payment environment settings.
+
+Create a private, git-ignored `.env.dashboard` in the repository root containing
+only these fixture settings (already created on the current local workspace):
+
+```dotenv
+AETHERX_S5_FIXTURE=1
+AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres
+```
+
+Restrict that file to your user. The command explicitly loads it through Node;
+it never loads `.env.api`, `.env.service-agent` or payment configuration.
+
+```sh
+chmod 600 .env.dashboard
+pnpm install --frozen-lockfile
+pnpm dashboard:fixture
+```
+
+PostgreSQL must already be running. The launcher does not start the database.
+Explicit variables inherited from the shell take precedence over the env file.
+
+The example URL assumes a disposable, loopback-only PostgreSQL server with test
+authentication. See [the test database instructions](knowledgebase/persistence-evidence.md#running-the-database-tests-locally)
+for a password-authenticated local container.
+
+Open `http://127.0.0.1:4105/`. The fixture-only access credential is
+`offline-dashboard-credential`; it is not a deployment credential. Select
+`fixture-policy` or create a policy, then enter a goal and explicitly authorize
+it. Ctrl+C stops the launcher and drops its test database and temporary roles.
+
+The dashboard now opens as a guided visual story:
+
+1. Click **Happy path** or describe your product.
+2. Inspect the selected spending limit and check explicit task consent.
+3. Click **Start my task**.
+4. Watch the assistant/specialist cards and six short recorded steps.
+5. Use **Pause story**, **Replay story**, or **Show latest** to control the view.
+6. Inspect the result and payment; use **Technical details** only when needed.
+
+In offline mode the demo spending preset is selected for convenience, but task
+consent is never automatic. Animations replay recorded facts; they do not
+contact agents, call a model, authorize another job or send another payment.
+Changed terms open a review dialog with explicit **Approve changes** and
+**Decline changes** actions. Closing the dialog does neither.
+
+Fixture scenarios use a marker in the brief:
+
+| Marker | Observable behavior |
+| --- | --- |
+| Ordinary product brief | Two synthetic offers, immutable acceptance, escaped bilingual result and simulated finalized receipt. |
+| `changed-price` | A price change from `"2500000"` to `"4000000"` base units requires explicit approval; approval creates a distinct job. |
+| `changed-recipient` | A recipient outside the registry pin cannot be approved. |
+| `unknown-payment` | Unknown payment, reservation held, no blind retry. |
+| `expired-payment` | Injected conclusive expiry permits an explicit fresh attempt authorization; the dashboard never signs automatically. |
+| `confirmed-payment` | Confirmed receipt, not finalized, reservation held. |
+| `failed-payment` | Conclusively failed payment, no verified-success receipt. |
+| `queue-only` | Persisted queued job without execution; useful for cancellation and SSE replay. |
+
+These markers are **test-fixture behavior, not model interpretation**. Synthetic
+receipts suppress Explorer links and are explicitly labeled. The dashboard's
+live-mode branch links only backend-verified receipt signatures to Devnet
+Explorer; no live S5 verification is claimed.
+
+Browser verification:
+
+```sh
+pnpm exec playwright install chromium
+AETHERX_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres pnpm test:e2e
+```
+
+The sixteen browser checks use real HTTP, sessions and PostgreSQL with synthetic
+execution. Tests use port `4106`, leaving a running preview at `4105` intact.
+CI installs pinned Chromium and runs them. GitHub CI has not been verified for
+the S5 changes.
+
+S5 is **in review, not complete**: dashboard integration with the live S4 runtime,
+actual teammate usability feedback, review/merge and S5-GATE acceptance remain.
+See [dashboard evidence and the runtime handoff](knowledgebase/dashboard-evidence.md).
+
+`pnpm infra:check` verifies the worker's Compose isolation with placeholder
+secrets and no Devnet contact. Production API, provider and payment-worker entry
+points remain disabled; no full-stack production launcher is enabled.
+
 ## Tech stack
 
 | Area | Choice |
@@ -159,7 +254,8 @@ Its tools are `list_jobs`, `get_job`, `get_receipts`, `get_budget`, and
 | Contracts | Zod 4.6.7, RFC 8785 canonical JSON, Ed25519 and SHA-256 from Node `crypto` |
 | Database | PostgreSQL 18.7 with `pg` 8.23.1; migrations, roles, and triggers in `packages/db` |
 | Solana | `@solana/kit` 8.6.0, `@solana-program/token` 0.18.0, SPL Memo; Devnet only |
-| Quality | Vitest 5.1.2, ESLint 10, GitHub Actions CI with PostgreSQL |
+| Web | React 19.3.1, Vite 8.4.1, native CSS, browser-safe `@aetherx/protocol/dashboard` schemas |
+| Quality | Vitest 5.1.2, ESLint 10, Playwright 1.65.2, GitHub Actions CI with PostgreSQL and Chromium |
 
 Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](knowledgebase/stack-pins.md).
 
@@ -168,7 +264,7 @@ Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](kno
 - **Ambiguous goals.** The first live evaluation classified vague goals as ready. The `content-intent:v2` prompt fixed this on re-evaluation (S4-03). The content evaluation and live runs predate v2.
 - **Malformed model output.** About one content call in five returned JSON that failed the strict schema. The job then stays unpaid.
 - **Quality checks are structural only.** They check fields, product, and script. Human review of 18 outputs found no invented facts and correct English, but 7 of 16 Georgian texts had an issue (for example, one changed fact and one grammar error) that these checks cannot catch ([S4-10](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation)).
-- **No production deployment yet.** There is no dashboard, no public provider hosts, and no full Compose stack (S5, S7).
+- **No production deployment yet.** The local dashboard is not connected to the live S4 runtime. No public provider hosts or full Compose stack exist (S5, S7).
 - **Scaling has not been measured.** Single-run timings are in [S4-11](knowledgebase/ai-evidence.md#s4-11--cost-and-latency).
 - **Standards.** MCP is a read-only side server, and AP2 is a simulation of its data model ([evidence](knowledgebase/standards-evidence.md)). Callbacks and refunds are not built. See the [requirements mapping](knowledgebase/sprints.md#s0-02-official-requirements-mapping).
 
@@ -178,7 +274,7 @@ Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](kno
 - [Product concept (English)](knowledgebase/aetherx-agentic-payments.md) · [ქართულად](knowledgebase/aetherx-agentic-payments.ka.md).
 - [Architecture](knowledgebase/aetherx-architecture.md) · [backlog and progress](knowledgebase/sprints.md).
 - [Project overview](knowledgebase/project-overview.md): problem, users, solution, why Solana, and commercial hypotheses.
-- Evidence: [settlement](knowledgebase/settlement-evidence.md) · [persistence](knowledgebase/persistence-evidence.md) · [AI and execution](knowledgebase/ai-evidence.md) · [MCP and AP2](knowledgebase/standards-evidence.md).
+- Evidence: [settlement](knowledgebase/settlement-evidence.md) · [persistence](knowledgebase/persistence-evidence.md) · [AI and execution](knowledgebase/ai-evidence.md) · [MCP and AP2](knowledgebase/standards-evidence.md) · [dashboard](knowledgebase/dashboard-evidence.md).
 - [Development log](knowledgebase/development-log.md): the former README with dated history and earlier demos.
 - [Repository instructions](AGENTS.md).
 

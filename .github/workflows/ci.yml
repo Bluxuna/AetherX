@@ -70,3 +70,9 @@ jobs:
 
       - name: Type check, lint, test, and build
         run: pnpm check
+
+      - name: Install pinned Chromium for offline browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test dashboard with throwaway PostgreSQL and synthetic execution
+        run: pnpm test:e2e

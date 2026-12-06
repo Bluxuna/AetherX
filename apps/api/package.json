@@ -8,7 +8,8 @@
     "@aetherx/db": "workspace:*",
     "@aetherx/domain": "workspace:*",
     "@aetherx/llm": "workspace:*",
-    "@aetherx/protocol": "workspace:*"
+    "@aetherx/protocol": "workspace:*",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@aetherx/test-support": "workspace:*",

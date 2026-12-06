@@ -14,14 +14,14 @@ _Recorded at 2026-12-06T08:08:44Z (UTC) under [SC-31](sprints.md#scope-changes-a
 
 | Component | Exists now | Still proposed or not built |
 | --- | --- | --- |
-| Coordinator (`apps/api`) | `runContentJob` in `src/workflow.ts`: 1 extraction call, durable job, deterministic quotes and selection, immutable acceptance, atomic reservation, dispatch, independent result validation, signing authorization. `resumeContentJob` resumes a `WORKING` job. Demo session routes on `node:http`. | No running API service: `apiEnabled = false`. No job/policy HTTP routes. No SSE. |
+| Coordinator (`apps/api`) | `runContentJob` in `src/workflow.ts`: 1 extraction call, durable job, deterministic quotes and selection, immutable acceptance, atomic reservation, dispatch, independent result validation, signing authorization. `resumeContentJob` resumes a `WORKING` job. Demo sessions and embeddable authenticated dashboard job/policy routes and SSE on `node:http`. | No running production API service: `apiEnabled = false`. Dashboard integration with the live S4 runtime remains pending. |
 | Provider agents (`apps/service-agent`) | Tariff providers on A2A 1.0 (`@a2a-js/sdk`) with signed commerce messages, a durable PostgreSQL task store, and model content generation only after a valid acceptance. | `serviceAgentEnabled = false`. In the live test and the demo, both providers run on separate loopback ports inside one process. No public hosts. |
 | Model (`packages/llm`) | Azure `DeepSeek-V4-Pro` through Chat Completions in JSON mode, using native `fetch`. Exactly 2 calls per job. Bounded output tokens. No automatic retry. | The OpenAI SDK / Responses API / `gpt-6.1-terra` choice in §2 and §8 was not used. |
-| Database (`packages/db`) | PostgreSQL 18.7 with plain `pg` (no ORM). Migrations 0001–0016, per-process roles, and triggers. 0016 requires a validated result before a job becomes payable. | Kysely was not adopted. |
+| Database (`packages/db`) | PostgreSQL 18.7 with plain `pg` (no ORM). Migrations 0001–0017, per-process roles, and triggers. 0016 requires a validated result before a job becomes payable; 0017 adds append-only human approvals and owner-checked dashboard locking. | Kysely was not adopted. |
 | Payment worker (`apps/payment-worker`) | Only key holder. Persists signed bytes under a fenced lease before sending. Broadcasts only those bytes, reconciles to finalized, and verifies the receipt from the transaction. | Entry point disabled. In S4-12 and in the demo, it ran in the same process after the agent phase, not in its Compose network. |
 | Solana (`packages/solana`) | Devnet-only checks. Exactly `transferChecked` + memo `aetherx:v1:<agreement hash>`, with no compute-budget instructions. Test mint `stNM8D5n…` (6 decimals, original SPL Token program). | — |
-| Web dashboard (`apps/web`) | Boundary file only (`dashboardEnabled = false`). | All of §9 (S5). The demo is the terminal script `scripts/live-demo.mjs`. |
-| Infrastructure (`infra`) | `compose.yaml` with PostgreSQL, an egress proxy, and the payment worker (isolation slice, `pnpm infra:check`). CI on GitHub Actions with PostgreSQL. | Full Compose stack (S7-01). Pino/observability. Playwright/Supertest. |
+| Web dashboard (`apps/web`) | React/Vite guided dashboard with recorded-event replay, explicit policy/approval controls, validated-result and verified-receipt views; opt-in loopback fixture and Playwright checks. | Live S4 runtime integration and human usability acceptance remain open. The separate live demo is `scripts/live-demo.mjs`. |
+| Infrastructure (`infra`) | `compose.yaml` with PostgreSQL, an egress proxy, and the payment worker (isolation slice, `pnpm infra:check`). CI on GitHub Actions with PostgreSQL and S5 Chromium tests configured. | Full Compose stack (S7-01). Pino/observability. Supertest. S5 GitHub CI execution is not verified. |
 | MCP / AP2 adapters | `apps/mcp-server` (read-only stdio MCP server, five tools); `packages/protocol/src/ap2.ts` (AP2 mandate simulation) | Built under SC-31 ([evidence](standards-evidence.md)); neither is in the payment path, and AP2 is a data-model simulation, not AP2 on the wire. |
 
 **Live evidence:**
@@ -33,6 +33,13 @@ _Recorded at 2026-12-06T08:08:44Z (UTC) under [SC-31](sprints.md#scope-changes-a
 - Ambiguous goals were first classified `ready`; fixed by the `content-intent:v2` prompt (S4-03, SC-31).
 - 5 of 23 content calls returned invalid output.
 - S4-10 human review found no invented facts and correct English, but Georgian issues in 7 of 16 realistic outputs (4 affecting meaning or grammar) that structural checks cannot catch ([observations](ai-evidence.md#s4-10--bilingual-evaluation)).
+
+**Merged-tree update (2026-12-06T09:06:50Z):** The local feature branch combines
+the S4 live implementation and the S5 offline dashboard. Historical statements
+below that no UI, React/Vite, SSE or Playwright exists describe the pre-S5 tree.
+React/Vite, native CSS, SSE and Playwright now exist; Tailwind, Pino and Supertest
+remain unimplemented. The merge does not wire the live S4 runtime into the UI.
+See [merge evidence](dashboard-evidence.md#remote-main-synchronization-2026-12-06t090650z).
 
 ## 1. Current Architecture and Evidence
 
@@ -458,7 +465,13 @@ Parallelize independent quote requests, not financial writes. Cache static provi
 
 ## 9. User Experience and Observability
 
-> **Update (2026-12-06):** None of these views and no SSE stream exist yet (S5). The demo prints the same steps in a terminal (`scripts/live-demo.mjs`, [run evidence](settlement-evidence.md#demo-command-run-sc-30)).
+S5 local implementation now exists under SC-32 (originally branch-local SC-29). See [dashboard evidence](dashboard-evidence.md)
+for its HTTP/SSE contracts, native CSS choice, approval transaction and S4 runtime
+handoff. Synthetic browser tests do not complete the live integration gate.
+
+The separate S4 demo prints its steps in a terminal (`scripts/live-demo.mjs`,
+[run evidence](settlement-evidence.md#demo-command-run-sc-30)). The merge does not connect
+that live runtime to the dashboard.
 
 Provide three main views:
 

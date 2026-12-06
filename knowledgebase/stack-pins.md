@@ -39,6 +39,14 @@ This file is the single list of versions the product should use. It separates th
 
 ## Tested
 
+S5 additions (2026-12-06T07:46:57Z, SC-29): the frontend/browser rows below are
+tested by 1150 passing local tests and eleven Playwright checks, with frozen
+installation and Vite build. See [dashboard evidence](dashboard-evidence.md).
+These are local compatibility checks, not deployment or live-workflow evidence.
+
+SC-31 guided-story follow-up (2026-12-06T08:21:24Z): the same versions passed
+1171 tests and sixteen browser checks. No dependency version changed.
+
 Evidence: `pnpm check` on `main` (457 tests, nine files) and the GitHub Actions runs recorded in [sprints.md](sprints.md#completion-evidence).
 
 | Area | Package or tool | Version | Where it is used |
@@ -49,6 +57,11 @@ Evidence: `pnpm check` on `main` (457 tests, nine files) and the GitHub Actions 
 | Node types | `@types/node` | `24.10.1` | All packages |
 | Lint | `eslint` / `@eslint/js` / `typescript-eslint` | `10.16.0` / `10.0.1` / `8.74.0` | `pnpm lint` |
 | Tests | `vitest` | `5.1.2` | `pnpm test` |
+| Browser UI | `react` / `react-dom` | `19.3.1` / `19.3.1` | `apps/web`, S5 dashboard |
+| Browser types | `@types/react` / `@types/react-dom` | `19.3.3` / `19.3.0` | Strict JSX type checking |
+| Web build | `vite` | `8.4.1` | S5 browser build and loopback fixture middleware |
+| Browser tests | `@playwright/test` | `1.65.2` | S5 Chromium checks; bundled Chromium `159.0.8154.6`, Playwright revision `1255` |
+| TypeScript fixture launcher | `tsx` | `4.23.15` | Opt-in local S5 fixture server only |
 | Contracts | `zod` | `4.6.7` | `packages/protocol` runtime validation |
 | Canonical JSON | `canonicalize` | `5.1.0` (needs Node `>=22`) | RFC 8785 agreement hashing |
 | Signing and hashing | Node.js `crypto` (Ed25519, SHA-256) | built into Node `24.14.0` | Envelopes and agreement hashes; no extra package |
@@ -104,9 +117,9 @@ These come from [architecture §2](aetherx-architecture.md#2-recommended-stack).
 | --- | --- | --- | --- |
 | Model (superseded) | OpenAI Node SDK, Responses API structured outputs; candidate `gpt-6.1-terra` | — | Replaced by the tested choice in the model section below; no OpenAI SDK is installed. |
 | Database access layer | Kysely | S2 | PostgreSQL and `pg` are now tested (above); Kysely is not installed. The A2A SDK's optional store peers accept `kysely ^0.28.17 \|\| ^0.29.0` and `pg ^8.0.0`; `pg` `8.23.1` is inside that range. |
-| Web UI | React, Vite, Tailwind CSS | S5 | `apps/web` has no dependencies yet. |
+| UI styling | Tailwind CSS | Optional | S5 uses a small native stylesheet instead; React/Vite are tested above. Tailwind is not installed. |
 | HTTP tests | Supertest | S2, S5 | Current HTTP tests use real loopback requests instead (`apps/api/tests/session-routes.test.ts`). |
-| End-to-end tests | Playwright | S5, S6 | Not installed. |
+| Extended end-to-end coverage | Playwright | S6 | S5 Playwright is installed/tested above; S6 adversarial/live coverage remains separate. |
 | Logs | Pino with redaction | S2, S6 | Not installed. |
 | Deployment | Full Docker Compose stack with built images | S6, S7 | `infra/compose.yaml` has only the S3-03 isolation slice (PostgreSQL, egress proxy, payment worker). |
 
