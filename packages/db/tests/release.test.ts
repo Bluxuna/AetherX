@@ -12,7 +12,7 @@ import {
   RELEASE_STATES, authorizeSigning, claimSettlementLease, releaseReservation, transitionJobState
 } from "../src/index.js";
 import type { ReleaseState } from "../src/index.js";
-import { ADDRESS, FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, fakeSignature, seedValidatedJob } from "./test-database.js";
+import { ADDRESS, FAILED_WITH_EVIDENCE, TEST_ADMIN_URL, createTestDatabase, fakeSignature, seedValidatedJob, withTriggersDisabled } from "./test-database.js";
 import type { TestDatabase } from "./test-database.js";
 
 let db: TestDatabase;
@@ -32,7 +32,8 @@ async function seed(state?: string): Promise<string> {
   const bytes = Buffer.from(JSON.stringify({ jobId, buyerId: "buyer-1", providerId: "provider-a", serviceId: "product-content", payment }));
   await seedValidatedJob(db.owner, { jobId, agreementBytes: bytes, agreementHash: createHash("sha256").update(bytes).digest("hex"),
     amount: AMOUNT, mint: ADDRESS[0], recipientOwner: ADDRESS[1], recipientTokenAccount: ADDRESS[2] });
-  if (state) await db.owner.query("UPDATE aetherx.jobs SET state = $2 WHERE id = $1", [jobId, state]);
+  // Payment states need a verified receipt (0015); these tests only need the job to be in the state.
+  if (state) await withTriggersDisabled(db.owner, [["jobs", "jobs_payment_receipt"]], "UPDATE aetherx.jobs SET state = $2 WHERE id = $1", [jobId, state]);
   return jobId;
 }
 
@@ -222,13 +223,14 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-11 reservation release (actual database)", 
 
     const confirmed = await authorized();
     await attempt(confirmed.intentId, 1, "FAILED");
-    await db.owner.query("UPDATE aetherx.jobs SET state = 'PAYMENT_CONFIRMED' WHERE id = $1", [confirmed.jobId]);
+    await withTriggersDisabled(db.owner, [["jobs", "jobs_payment_receipt"]], "UPDATE aetherx.jobs SET state = 'PAYMENT_CONFIRMED' WHERE id = $1", [confirmed.jobId]);
     expect(await releaseReservation(api, "user-1", confirmed.jobId, "PAYMENT_FAILED")).toEqual({ status: "refused", reason: "invalid-transition" });
     expect(await money(confirmed.jobId)).toMatchObject(HELD);
 
     const paid = await authorized();
     await attempt(paid.intentId, 1, "FINALIZED");
-    await db.owner.query("UPDATE aetherx.budget_reservations SET state = 'SPENT' WHERE job_id = $1", [paid.jobId]);
+    await withTriggersDisabled(db.owner, [["budget_reservations", "budget_reservations_spend_receipt"]],
+      "UPDATE aetherx.budget_reservations SET state = 'SPENT' WHERE job_id = $1", [paid.jobId]);
     expect(await releaseReservation(api, "user-1", paid.jobId, "PAYMENT_FAILED")).toEqual({ status: "refused", reason: "reservation-spent" });
     expect(await releaseReservation(api, "user-1", paid.jobId, "CANCELED")).toEqual({ status: "refused", reason: "reservation-spent" });
 
@@ -268,7 +270,9 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-11 reservation release (actual database)", 
     await attempt(intentId, 1, "CONFIRMED");
     expect(await code(db.owner.query("UPDATE aetherx.budget_reservations SET state = 'SPENT' WHERE job_id = $1", [jobId]))).toBe("AXR01");
     await db.owner.query("UPDATE aetherx.payment_attempts SET state = 'FINALIZED' WHERE intent_id = $1", [intentId]);
-    expect(await code(worker.query("UPDATE aetherx.budget_reservations SET state = 'SPENT' WHERE job_id = $1", [jobId]))).toBe("none");
+    // A finalized attempt alone is no longer enough: S3-10 also needs its verified finalized receipt (receipts.test.ts).
+    expect(await code(worker.query("UPDATE aetherx.budget_reservations SET state = 'SPENT' WHERE job_id = $1", [jobId]))).toBe("AXV01");
+    expect(await money(jobId)).toMatchObject(HELD);
   });
 
   it("serializes with the signing authorization: an authorization that commits first keeps the reservation", async () => {

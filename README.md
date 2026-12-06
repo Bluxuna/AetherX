@@ -371,13 +371,17 @@ bringing progress to **14/96** (Nini **7/48**); S0-08 completed through PR #10,
 giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, giving
 **17/96** (Nini **10/48**); S2-01 and S3-03 completed through PR #15, giving
 **19/96** (Nini **12/48**); S3-05–S3-08 completed through PR #17, giving
-**23/96** (Nini **16/48**). The protected transport and
-session handlers remain IN_REVIEW. All eight sprint gates remain unchecked; technical completion
-does not authorize live work or payments.
+**23/96** (Nini **16/48**); S2-09 and the remaining S2 tasks completed through
+PRs #18 and #19, giving **34/96**; S3-01 and S3-09–S3-12 are complete with
+uncommitted evidence, giving **39/96** (Giorgi **17/48**, Nini **22/48**). S2-GATE and S3-GATE
+are accepted at the user's decision (SC-27), so S2 and S3 are done; the other
+six gates remain open. The protected transport and
+session handlers remain IN_REVIEW. Technical completion and gate acceptance
+do not authorize further live work or payments.
 
 See [foundation evidence](knowledgebase/foundation-evidence.md) for actual
-versions, check results, known limits, and the review handoff. All sprint gates
-remain unaccepted. The original offline agreement batch passed 165 tests;
+versions, check results, known limits, and the review handoff. Only S2-GATE and
+S3-GATE are accepted (SC-27). The original offline agreement batch passed 165 tests;
 combined configuration/agreement checks passed 197 tests. Current local A2A
 checks pass 246 tests, including 38 new transport/provider/integration cases. See the
 [agreement evidence](knowledgebase/foundation-evidence.md#offline-agreement-selection-and-acceptance-s1-09s1-10).
@@ -400,13 +404,20 @@ complete, tested with fake RPCs, nothing sent. The signing authorization itself
 is serialized with policy revocation on the policy row lock (S2-09, complete).
 Every job state change now writes its timeline event in the same transaction,
 and durable work items use fenced leases with no transaction open during
-external calls (S2-10, in review). A reservation is released only before the
+external calls (S2-10, complete). A reservation is released only before the
 signing authorization or after conclusive non-execution, never while a payment
-may still execute (S2-11, in review). Durable demo sessions, owner checks on
+may still execute (S2-11, complete). Durable demo sessions, owner checks on
 every API operation, policies with database-owned revisions, immutable
 agreements, message replay checks, stable provider tasks, and atomic budget
-reservation are in review too (S2-02–S2-08), with combined durability tests
-(S2-12). See
+reservation are complete too (S2-02–S2-08), with combined durability tests
+(S2-12); all S2 tasks merged through PR #19. All S3 tasks are complete too
+(uncommitted at this record): receipts verified from the landed transaction
+itself (S3-09), a reservation spent exactly once at a finalized receipt with
+network fees on the separate SOL allowance (S3-10), a crash and concurrency
+test matrix (S3-11), a reproducible Devnet bootstrap check (`pnpm devnet:check`,
+S3-01), and one real Devnet settlement of a persisted fixture job through the
+worker steps, verified independently (S3-12,
+[Explorer](https://explorer.solana.com/tx/48byPJWWCThcbU7MgD7P91kP37Ycxs7FyXzv1ST6RSK6ucsbLzMCNMpuUrWVK6kuF3XT8F4cK33J2VEHU2EffPpN?cluster=devnet)). See
 [settlement evidence](knowledgebase/settlement-evidence.md) and
 [persistence evidence](knowledgebase/persistence-evidence.md).
 Exact tested versions are listed in [stack-pins.md](knowledgebase/stack-pins.md)

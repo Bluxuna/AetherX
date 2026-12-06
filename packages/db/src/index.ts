@@ -12,6 +12,7 @@
  * S2-08: atomic budget reservation before paid work.
  * S2-03: every API operation on a user's records takes the authenticated owner.
  * S2-12: durability (restart, rollback, replay and concurrency) is tested on an actual server.
+ * S3-09/S3-10: verified receipts, spending a reservation exactly once at finalization, and network fees.
  * No in-memory store may authorize payments.
  */
 export { SIGNING_REFUSALS, authorizeNewAttempt, authorizeSigning, revokePolicy } from "./authorization.js";
@@ -27,6 +28,10 @@ export type {
 export { RELEASE_REFUSALS, RELEASE_STATES, releaseReservation } from "./release.js";
 export type { ReleaseRefusal, ReleaseState, ReservationRelease } from "./release.js";
 export { RESERVATION_REFUSALS, reserveBudget } from "./budget.js";
+export { listAttemptsAwaitingFee, listReceipts, loadReceiptCandidate, recordFailedAttemptFee, recordVerifiedReceipt } from "./receipts.js";
+export type {
+  FeeCandidate, FeeRecording, Receipt, ReceiptCandidate, ReceiptCommitment, ReceiptRecording, VerifiedReceiptInput
+} from "./receipts.js";
 export type { BudgetReservation, ReservationRefusal } from "./budget.js";
 export { DISPATCH_REFUSALS, getDispatch, recordDispatch, recordDispatchTask } from "./dispatch.js";
 export type { Dispatch, DispatchRecord, DispatchRefusal, DispatchTaskRecord } from "./dispatch.js";

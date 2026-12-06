@@ -15,6 +15,7 @@
     "build": "tsc -b",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "config:check": "node packages/config/dist/cli.js",
+    "devnet:check": "node packages/solana/dist/bootstrap-cli.js",
     "infra:check": "node infra/check-isolation.ts"
   },
   "devDependencies": {

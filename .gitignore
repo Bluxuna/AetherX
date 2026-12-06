@@ -15,3 +15,7 @@ test-results/
 *.keypair.json
 spikes/**/keys/
 test-ledger/
+
+# Local Claude Code agent worktrees and settings (never commit)
+.claude/worktrees/
+.claude/settings.local.json
