@@ -20,7 +20,7 @@ import {
   processWork, recordDispatch, recordDispatchTask, releaseReservation, reserveBudget, revokePolicy, transitionJobState
 } from "../src/index.js";
 import type { InboundMessage } from "../src/index.js";
-import { ADDRESS, TEST_ADMIN_URL, createTestDatabase } from "./test-database.js";
+import { ADDRESS, TEST_ADMIN_URL, createTestDatabase, seedAcceptedResult } from "./test-database.js";
 import type { TestDatabase } from "./test-database.js";
 
 let db: TestDatabase;
@@ -104,6 +104,7 @@ describe.skipIf(!TEST_ADMIN_URL)("S2-12 durability and access controls (actual d
     expect(await recordDispatchTask(pools.api, { ownerId: "user-1", jobId, taskId })).toMatchObject({ status: "recorded" });
 
     pools = restart();
+    await seedAcceptedResult(db.owner, jobId);
     expect(await transitionJobState(pools.api, { jobId, ownerId: "user-1", from: "WORKING", to: "DELIVERED", evidence: { deliveryBoundToAgreement: true } }))
       .toBe(3);
     pools = restart();

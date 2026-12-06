@@ -168,6 +168,19 @@ export async function withoutReleaseGuards(owner: pg.Client, sql: string, params
 }
 
 /**
+ * An ACCEPTED result row for a seeded job (S4-06, migration 0016), so a test
+ * can move the job to DELIVERED or RESULT_VALIDATED. Seed agreements are not
+ * full agreements, so the binding check is skipped; only for test setup.
+ */
+export async function seedAcceptedResult(owner: pg.Client, jobId: string): Promise<void> {
+  await withTriggersDisabled(owner, [["results", "results_guard"]],
+    `INSERT INTO aetherx.results (job_id, result, result_hash, verifier_outcome, provider_id, agreement_hash, input_hash,
+        output_schema_version, offer_version, delivery_digest)
+     SELECT id, '{}'::jsonb, repeat('0', 64), 'ACCEPTED', provider_id, agreement_hash, repeat('0', 64), 'product-content:v1', 1, repeat('0', 64)
+       FROM aetherx.jobs WHERE id = $1`, [jobId]);
+}
+
+/**
  * Runs one statement as the schema owner with the named triggers disabled, in
  * a single transaction (DDL is transactional, so nothing else sees them off).
  * Only for setting up states a test needs that the triggers now refuse.

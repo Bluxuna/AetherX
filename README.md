@@ -357,6 +357,35 @@ IN_REVIEW, not complete. Existing S1-07/S0 changes are preserved.
 The earlier uncommitted S1-07 transport check passed with **337 tests**
 (91 new offline transport cases). See
 [transport evidence](knowledgebase/foundation-evidence.md#pinned-https-provider-transport-s1-07).
+### Live AI workflow (S4, SC-29)
+
+The coordinator workflow (`apps/api/src/workflow.ts`, `runContentJob`) takes one
+goal through:
+1. extraction;
+2. two separate tariff providers (`apps/service-agent/src/tariff-provider.ts`)
+   with durable provider tasks;
+3. the selected provider's content;
+4. result validation (`result-validation.ts`; migration 0016 makes a validated
+   result the only way to become payable);
+5. a durable signing authorization.
+
+Settlement stays with the payment worker. Two opt-in tests use the live model.
+Each run needs its own approval:
+
+- **S4-10 bilingual evaluation:** `apps/api/tests/live-evaluation.test.ts`, at
+  most 54 calls.
+- **S4-12 full live run:** `apps/payment-worker/tests/live-workflow.test.ts`,
+  2 model calls plus one real Devnet transfer.
+
+Both read only `OPENAI_*`/`LLM_*` from a git-ignored, owner-only env file and
+refuse to overwrite their report. The variables are in `AGENTS.md`.
+
+One live run reached a finalized, independently verified Devnet payment. Its
+results and the evaluation outputs awaiting human review are in
+[ai-evidence.md](knowledgebase/ai-evidence.md). Still open: ambiguous goals were
+classified ready (S4-03), and the bilingual quality has not yet had a human
+review (S4-10).
+
 S1-07 was then merged through PR #11 and is complete under SC-28 (26-mutation
 check, three new regression cases; see the
 [completion record](knowledgebase/foundation-evidence.md#s1-07-completion-sc-28)).
@@ -376,7 +405,8 @@ giving **15/96** (Nini **8/48**); S3-02 and S3-04 completed through PR #14, givi
 **23/96** (Nini **16/48**); S2-09 and the remaining S2 tasks completed through
 PRs #18 and #19, giving **34/96**; S3-01 and S3-09–S3-12 completed through
 PR #20, giving **39/96**; S1-07 and S0-04 completed under SC-28, giving
-**41/96** (Giorgi **19/48**, Nini **22/48**). S2-GATE and S3-GATE are accepted
+**41/96**; nine S4 tasks completed under SC-29, giving **50/96** (Giorgi
+**27/48**, Nini **23/48**). S2-GATE and S3-GATE are accepted
 at the user's decision (SC-27) and S1-GATE under SC-28, so S1, S2, and S3 are
 done; the other five gates remain open. The protected transport (S1-07) and
 session handlers (S2-02) are complete. Technical completion and gate acceptance

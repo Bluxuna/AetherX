@@ -35,6 +35,9 @@ importers:
       '@a2a-js/sdk':
         specifier: 1.3.0
         version: 1.3.0(express@5.3.0)
+      '@aetherx/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@aetherx/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -45,12 +48,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/protocol
     devDependencies:
-      '@aetherx/db':
-        specifier: workspace:*
-        version: link:../../packages/db
       '@aetherx/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
 
   apps/payment-worker:
     dependencies:
@@ -88,6 +91,9 @@ importers:
       '@a2a-js/sdk':
         specifier: 1.3.0
         version: 1.3.0(express@5.3.0)
+      '@aetherx/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@aetherx/llm':
         specifier: workspace:*
         version: link:../../packages/llm
@@ -98,6 +104,9 @@ importers:
       '@aetherx/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
 
   apps/web: {}
 
