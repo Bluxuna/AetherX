@@ -167,7 +167,7 @@ Exact pins, and which ones are tested versus assumed, are in [stack-pins.md](kno
 
 - **Ambiguous goals.** The first live evaluation classified vague goals as ready. The `content-intent:v2` prompt fixed this on re-evaluation (S4-03). The content evaluation and live runs predate v2.
 - **Malformed model output.** About one content call in five returned JSON that failed the strict schema. The job then stays unpaid.
-- **Quality checks are structural only.** They check fields, product, and script. Human review of the bilingual quality is in progress (S4-10).
+- **Quality checks are structural only.** They check fields, product, and script. Human review of 18 outputs found no invented facts and correct English, but 7 of 16 Georgian texts had an issue (for example, one changed fact and one grammar error) that these checks cannot catch ([S4-10](knowledgebase/ai-evidence.md#s4-10--bilingual-evaluation)).
 - **No production deployment yet.** There is no dashboard, no public provider hosts, and no full Compose stack (S5, S7).
 - **Scaling has not been measured.** Single-run timings are in [S4-11](knowledgebase/ai-evidence.md#s4-11--cost-and-latency).
 - **Standards.** MCP is a read-only side server, and AP2 is a simulation of its data model ([evidence](knowledgebase/standards-evidence.md)). Callbacks and refunds are not built. See the [requirements mapping](knowledgebase/sprints.md#s0-02-official-requirements-mapping).

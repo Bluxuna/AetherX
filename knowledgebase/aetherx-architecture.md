@@ -27,12 +27,12 @@ _Recorded at 2026-12-06T08:08:44Z (UTC) under [SC-31](sprints.md#scope-changes-a
 **Live evidence:**
 - [S4-12 workflow](ai-evidence.md#s4-12--live-end-to-end-agent-workflow) ([transaction](https://explorer.solana.com/tx/54DLUMfeo7YsSNVp3HJMy6Wd19APoJobd8aBwtetmKejXHAuDYR9SP1TxSbw6mSmsbecrqzZPSnVQVhF2MRtKQnW?cluster=devnet));
 - [S3-12 settlement](settlement-evidence.md#s3-12--one-complete-devnet-settlement);
-- [demo run](demo-runbook.md#verification-run-live).
+- [demo run](settlement-evidence.md#demo-command-run-sc-30).
 
 **Known gaps:**
 - Ambiguous goals were first classified `ready`; fixed by the `content-intent:v2` prompt (S4-03, SC-31).
 - 5 of 23 content calls returned invalid output.
-- Human quality review (S4-10) is pending.
+- S4-10 human review found no invented facts and correct English, but Georgian issues in 7 of 16 realistic outputs (4 affecting meaning or grammar) that structural checks cannot catch ([observations](ai-evidence.md#s4-10--bilingual-evaluation)).
 
 ## 1. Current Architecture and Evidence
 
@@ -458,7 +458,7 @@ Parallelize independent quote requests, not financial writes. Cache static provi
 
 ## 9. User Experience and Observability
 
-> **Update (2026-12-06):** None of these views and no SSE stream exist yet (S5). The demo prints the same steps in a terminal (`scripts/live-demo.mjs`, [run sheet](demo-runbook.md)).
+> **Update (2026-12-06):** None of these views and no SSE stream exist yet (S5). The demo prints the same steps in a terminal (`scripts/live-demo.mjs`, [run evidence](settlement-evidence.md#demo-command-run-sc-30)).
 
 Provide three main views:
 
